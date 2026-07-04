@@ -2,7 +2,7 @@
 id: 1
 title: "Walking skeleton: scaffold, Docker Compose, bot answers /start"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/1
-status: in test
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-1-walking-skeleton
@@ -30,3 +30,4 @@ None - can start immediately
 - 2026-07-04 — implementation complete, handed off for review (in review). Scaffold, /healthz, /start, Alembic, Docker Compose, CI all in place and unit-tested; `docker compose up` itself could not be exercised live in the implementer's sandbox (no Docker daemon available there) — `docker compose config` resolves cleanly and the app/Alembic logic was verified by other means, but the tester stage should confirm a real `docker compose up`. See .superpowers/sdd/reports/issue-1-report.md for details.
 - 2026-07-04 — in test (live compose smoke)
 - 2026-07-04 — test passed (details in report)
+- 2026-07-04 — done (merged to main)
