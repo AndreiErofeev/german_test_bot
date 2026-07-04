@@ -11,12 +11,12 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.utils.token import TokenValidationError
 
-from backend.bot.handlers import router
+from backend.bot.handlers import create_router
 
 
 def build_dispatcher() -> Dispatcher:
     dp = Dispatcher()
-    dp.include_router(router)
+    dp.include_router(create_router())
     return dp
 
 

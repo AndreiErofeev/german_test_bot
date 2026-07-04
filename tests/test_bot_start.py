@@ -3,13 +3,14 @@ Bot API method calls in-memory, and `Dispatcher.feed_update` drives the real
 routing (Router + CommandStart filter) exactly as production does.
 """
 
-from aiogram import Bot, Dispatcher
+from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import SendMessage, TelegramMethod
 from aiogram.methods.base import TelegramType
 from aiogram.types import Chat, Message, Update
 
-from backend.bot.handlers import GREETING, router
+from backend.bot.handlers import GREETING
+from backend.bot.setup import build_dispatcher
 
 
 class RecordingSession(BaseSession):
@@ -64,8 +65,7 @@ def _start_update(chat_id: int = 42) -> Update:
 async def test_start_command_replies_with_static_greeting():
     session = RecordingSession()
     bot = Bot(token="123456:TEST-TOKEN", session=session)
-    dp = Dispatcher()
-    dp.include_router(router)
+    dp = build_dispatcher()
 
     await dp.feed_update(bot, _start_update(chat_id=42))
 
