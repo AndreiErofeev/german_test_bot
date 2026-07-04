@@ -21,3 +21,6 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# SDD scratch (ledger, reports)
+.superpowers/
