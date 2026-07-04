@@ -1,0 +1,6 @@
+# Local/dev reverse proxy: plain HTTP on :80 in front of the app.
+# Prod TLS/domain config (auto-HTTPS, real hostname) is set up in the
+# Lightsail deploy issue.
+:80 {
+	reverse_proxy app:8000
+}
