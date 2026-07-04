@@ -2,7 +2,7 @@
 id: 1
 title: "Walking skeleton: scaffold, Docker Compose, bot answers /start"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/1
-status: ready
+status: in progress
 agent_model: sonnet
 blocked_by: []
 branch: issue-1-walking-skeleton
@@ -26,3 +26,4 @@ None - can start immediately
 ## Status log
 
 - 2026-07-04 — ticket created (ready)
+- 2026-07-04 — implementation started (in progress)
