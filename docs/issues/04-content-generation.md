@@ -11,7 +11,7 @@ branch: issue-4-content-generation
 > **Note:** Executed as parallel Haiku sub-agents, one per (language x ~50-question chunk).
 
 ## What to build
-Generate the static content per design §7 tier 1: for each of the 460 questions — translations of question+options into EN/RU/TR, and a short pedagogical explanation of the correct answer in DE/EN/RU/TR. Output into content/ JSON matching the validation schema, plus migrations/seed for question_translations and explanations tables.
+Generate the static content per design §7 tier 1: for each of the 460 questions — translations of question+options into EN/RU/TR, and a short pedagogical explanation of the correct answer in DE/EN/RU/TR. Explanation should also give hint how easily to memorize question-answer. Output into content/ JSON matching the validation schema, plus migrations/seed for question_translations and explanations tables.
 
 **Execution: parallel Haiku sub-agents, one per (language × ~50-question chunk)** — ≈30 small tasks so no single agent handles more than 50 questions. Each agent gets: its question chunk (German text, options, correct answer) and writes translation + explanation together per question. A coordinating task merges chunks and runs validation.
 
