@@ -28,18 +28,29 @@ async def lifespan(app: FastAPI):
         else:
             app.state.bot = bot
             if settings.env == "dev":
-                polling_task = asyncio.create_task(app.state.dispatcher.start_polling(bot))
+                # handle_signals=False: uvicorn owns SIGINT/SIGTERM in this
+                # one-process setup; aiogram's default (True) would replace
+                # uvicorn's handlers and break Ctrl-C / docker compose down.
+                polling_task = asyncio.create_task(
+                    app.state.dispatcher.start_polling(bot, handle_signals=False)
+                )
                 logger.info("Started Telegram long-polling (dev mode).")
 
     try:
         yield
     finally:
         if polling_task:
+            # If polling already died (e.g. Telegram rejected the token),
+            # cancel() is a no-op on the finished task and awaiting it would
+            # re-raise its stored exception — log it instead of letting it
+            # escape and fail application shutdown.
             polling_task.cancel()
             try:
                 await polling_task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                logger.exception("Telegram polling task failed.")
         if app.state.bot:
             await app.state.bot.session.close()
 
