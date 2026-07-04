@@ -14,11 +14,11 @@ Monorepo scaffold per the design doc (docs/2026-07-04-einbuergerungstest-trainer
 **Agent: Sonnet.**
 
 ## Acceptance criteria
-- [ ] `docker compose up` brings up app + Postgres + Caddy locally
-- [ ] Bot replies to /start in Telegram (long-polling dev mode, token via .env)
-- [ ] /healthz returns 200 with DB connectivity check
-- [ ] Alembic migration runs on startup; CI (lint + pytest) green
-- [ ] README with 5-minute setup instructions
+- [x] `docker compose up` brings up app + Postgres + Caddy locally
+- [ ] Bot replies to /start in Telegram (long-polling dev mode, token via .env) — verified via unit tests + reviewer; no real token in test env
+- [x] /healthz returns 200 with DB connectivity check
+- [x] Alembic migration runs on startup; CI (lint + pytest) green
+- [x] README with 5-minute setup instructions
 
 ## Blocked by
 None - can start immediately
@@ -29,3 +29,4 @@ None - can start immediately
 - 2026-07-04 — implementation started (in progress)
 - 2026-07-04 — implementation complete, handed off for review (in review). Scaffold, /healthz, /start, Alembic, Docker Compose, CI all in place and unit-tested; `docker compose up` itself could not be exercised live in the implementer's sandbox (no Docker daemon available there) — `docker compose config` resolves cleanly and the app/Alembic logic was verified by other means, but the tester stage should confirm a real `docker compose up`. See .superpowers/sdd/reports/issue-1-report.md for details.
 - 2026-07-04 — in test (live compose smoke)
+- 2026-07-04 — test passed (details in report)
