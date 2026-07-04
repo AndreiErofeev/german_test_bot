@@ -30,7 +30,7 @@ A trainer for the German naturalization test (Einbürgerungstest), delivered as 
 | Pre-generation model | Premium model (one-time, ~$10–20 total) | The 1,840 pre-generated texts are served to every user forever; quality is bought once, not gambled per-request |
 | Monetization | Freemium. Free: full question bank, translations, unlimited pre-generated explanations, live tutor **trial: 5 messages lifetime total**, then upgrade prompt. Premium (~€4/mo): unlimited tutor + full stats. Rails: Telegram Stars in TG, Stripe on web | Test costs €25, prep lasts weeks → capped willingness to pay, churn by design; volume product. Lifetime trial (vs daily cap) makes the upgrade moment explicit. Stars payout is TON crypto (accepted hassle); Stripe margins ~2-3% |
 | Ads | Placeholder slots shipped in v1, feature-flagged **off** (`ads_enabled=false`) | Enabling later is a config flip + creative, not a build. When enabled: non-personalized/affiliate first (no GDPR consent banner needed); personalized ads would require a consent flow |
-| Feedback channel | `/feedback` in bot + form on web/Mini App → stored in DB **and** forwarded to admin's Telegram chat | Users must be able to reach the owner; admin chat forwarding = zero extra infrastructure |
+| Feedback channel | `/feedback` in bot + form on web/Mini App → stored in DB **and** posted by the bot into a private admin Telegram group (invisible to users) | Users must be able to reach the owner without opening the owner's personal chat; a group scales to multiple admins and keeps history in one place |
 | Prompt-injection posture | v1: zero free text to LLM ("Explain" button serves pre-generated content only). v1.5: free-text follow-ups with guardrails | Stakes are low (no tools, no sensitive context); real risk is cost abuse → caps + prepaid ceiling |
 
 ## 3. Scope
@@ -96,7 +96,17 @@ Money & AI:
 - `payments` — user_id, provider (`stars`|`stripe`), amount, status, external_event_id (idempotency), created_at; plus subscription state (provider, current_period_end).
 
 Support:
-- `feedback` — user_id, text, context (screen/question the user was on), created_at, status (`new`|`answered`). Every submission is also forwarded live to the admin's Telegram chat (ADMIN_CHAT_ID env var).
+- `feedback` — user_id, text, context (screen/question the user was on), created_at, status (`new`|`answered`). Every submission is also posted live by the bot into a private admin group (`FEEDBACK_CHAT_ID` env var — create the group, add the bot, use its chat ID), formatted:
+
+  ```
+  💬 Feedback
+  From: Maria (@maria_m) · id 123456789 · lang en · Bundesland BY
+  Context: question 127 (practice)
+  ———
+  test question
+  ```
+
+  Later nicety (not v1): replying to that message in the group relays the reply back to the user through the bot — a full support bridge with zero extra infrastructure.
 
 ## 6. UX flows
 
@@ -107,7 +117,7 @@ Support:
 - `/exam`: 33 questions, 60-min timer, feedback only at the end → result card (score, pass/fail, weakest topics, share button — sharing into group chats is the growth loop).
 - `/stats`: compact text + "Open dashboard" → Mini App.
 - Daily reminder (opt-in), batched under Telegram's ~30 msg/s broadcast limit with jitter.
-- `/feedback`: prompts for a message (ForceReply) → saved to `feedback` table + forwarded to admin chat; user gets a "thanks, I read everything" confirmation.
+- `/feedback`: prompts for a message (ForceReply) → saved to `feedback` table + posted to the private admin group (format in §5); user gets a "thanks, I read everything" confirmation.
 - `/language`, `/land`, `/premium`, `/delete_me`.
 - Ad slot (flagged off in v1): optional sponsor line appended to exam result cards.
 
@@ -166,7 +176,7 @@ Model eval (week 1): 20 sample questions × candidate models (deepseek-v4-flash,
 
 - **Content tests (CI, highest value):** 300 general + 160 state questions; exactly 4 options, exactly 1 correct each; a translation and an explanation exist per (question × language); image files resolve.
 - **Unit:** SRS math (growth, reset, floors, due queries), exam scoring, trial-quota logic (5 lifetime, premium bypass).
-- **API:** FastAPI TestClient; `initData` HMAC validation against known-good vectors; feedback submission + admin forwarding.
+- **API:** FastAPI TestClient; `initData` HMAC validation against known-good vectors; feedback submission + admin-group posting.
 - **Bot:** aiogram handlers with mocked Bot API (onboarding, answer, explain, exam, feedback).
 - **Red-team suite (v1.5, CI):** injection prompts vs the tutor template, asserting refusals (§7).
 - **Frontend:** Vitest units + one Playwright smoke (practice + exam).
