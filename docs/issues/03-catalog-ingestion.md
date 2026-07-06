@@ -2,7 +2,7 @@
 id: 3
 title: "Catalog ingestion: BAMF questions + images → validated content JSON → DB"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/3
-status: ready
+status: done
 agent_model: opus
 blocked_by: [1]
 branch: issue-3-catalog-ingestion
@@ -26,3 +26,6 @@ Ingestion pipeline per design §4/§5: pull the official BAMF catalog (published
 
 - 2026-07-04 — ticket created (not started)
 - 2026-07-04 — ready (blocker #1 done)
+- 2026-07-04 — in progress (starting ingestion pipeline)
+- 2026-07-06 — in review (460/460 ingested + validated, seed + endpoint verified live)
+- 2026-07-06 — done (merged to main)

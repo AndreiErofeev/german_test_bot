@@ -1,0 +1,5096 @@
+{
+  "general": {
+    "1": {
+      "options": [
+        "hier Religionsfreiheit gilt.",
+        "die Menschen Steuern zahlen.",
+        "die Menschen das Wahlrecht haben.",
+        "hier Meinungsfreiheit gilt."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "2": {
+      "options": [
+        "Geschichtsunterricht teilnimmt.",
+        "Religionsunterricht teilnimmt.",
+        "Politikunterricht teilnimmt.",
+        "Sprachunterricht teilnimmt."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "Alle Einwohner / Einwohnerinnen und der Staat müssen sich an die Gesetze halten.",
+        "Der Staat muss sich nicht an die Gesetze halten.",
+        "Nur Deutsche müssen die Gesetze befolgen.",
+        "Die Gerichte machen die Gesetze."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "Waffenbesitz",
+        "Faustrecht",
+        "Meinungsfreiheit",
+        "Selbstjustiz"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "Man darf Geld annehmen, wenn man dafür einen bestimmten Kandidaten / eine bestimmte Kandidatin wählt.",
+        "Nur Personen, die noch nie im Gefängnis waren, dürfen wählen.",
+        "Der Wähler darf bei der Wahl weder beeinflusst noch zu einer bestimmten Stimmabgabe gezwungen werden und keine Nachteile durch die Wahl haben.",
+        "Alle wahlberechtigten Personen müssen wählen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "Volksgesetz",
+        "Bundesgesetz",
+        "Deutsches Gesetz",
+        "Grundgesetz"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Glaubens- und Gewissensfreiheit.",
+        "Unterhaltung.",
+        "Arbeit.",
+        "Wohnung."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "Die Würde des Menschen ist unantastbar.",
+        "Alle sollen gleich viel Geld haben.",
+        "Jeder Mensch darf seine Meinung sagen.",
+        "Alle sind vor dem Gesetz gleich."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "9": {
+      "options": [
+        "Schutz der Familie",
+        "Menschenwürde",
+        "Asyl",
+        "Meinungsfreiheit"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "die Prügelstrafe",
+        "die Folter",
+        "die Todesstrafe",
+        "die Geldstrafe"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "11": {
+      "options": [
+        "Grundgesetz",
+        "Bundesverfassung",
+        "Gesetzbuch",
+        "Verfassungsvertrag"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "12": {
+      "options": [
+        "Ja, wenn mehr als die Hälfte der Abgeordneten im Bundestag dafür sind.",
+        "Ja, aber dazu müssen zwei Drittel der Abgeordneten im Bundestag dafür sein.",
+        "Nein, denn die Pressefreiheit ist ein Grundrecht. Sie kann nicht abgeschafft werden.",
+        "Nein, denn nur der Bundesrat kann die Pressefreiheit abschaffen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "13": {
+      "options": [
+        "die regierenden Parteien.",
+        "die Fraktion mit den meisten Abgeordneten.",
+        "alle Parteien, die bei der letzten Wahl die 5%-Hürde erreichen konnten.",
+        "alle Abgeordneten, die nicht zu der Regierungspartei/den Regierungsparteien gehören."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "14": {
+      "options": [
+        "Passanten auf der Straße beschimpfen darf",
+        "meine Meinung im Internet äußern kann",
+        "Nazi-, Hamas- oder Islamischer Staat-Symbole öffentlich tragen darf",
+        "meine Meinung nur dann äußern darf, solange ich der Regierung nicht widerspreche"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "15": {
+      "options": [
+        "Militärdienst",
+        "Zwangsarbeit",
+        "freie Berufswahl",
+        "Arbeit im Ausland"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "16": {
+      "options": [
+        "bei der öffentlichen Verbreitung falscher Behauptungen über einzelne Personen",
+        "bei Meinungsäußerungen über die Bundesregierung",
+        "bei Diskussionen über Religionen",
+        "bei Kritik am Staat"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "17": {
+      "options": [
+        "Meinungsfreiheit der Einwohner und Einwohnerinnen.",
+        "Petitionen der Bürger und Bürgerinnen.",
+        "Versammlungsfreiheit der Einwohner und Einwohnerinnen.",
+        "Ungleichbehandlung der Bürger und Bürgerinnen durch den Staat."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "18": {
+      "options": [
+        "die Unantastbarkeit der Menschenwürde",
+        "das Recht auf Leben",
+        "Religionsfreiheit",
+        "Meinungsfreiheit"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "19": {
+      "options": [
+        "Man darf sich seinen Wohnort selbst aussuchen.",
+        "Man kann seinen Beruf wechseln.",
+        "Man darf sich für eine andere Religion entscheiden.",
+        "Man darf sich in der Öffentlichkeit nur leicht bekleidet bewegen."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "20": {
+      "options": [
+        "tolerant.",
+        "rechtsstaatlich orientiert.",
+        "gesetzestreu.",
+        "verfassungswidrig."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "21": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/general_021.png"
+    },
+    "22": {
+      "options": [
+        "Monarchie",
+        "Diktatur",
+        "Republik",
+        "Fürstentum"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "23": {
+      "options": [
+        "in kleinen Familienunternehmen beschäftigt.",
+        "ehrenamtlich für ein Bundesland tätig.",
+        "selbständig mit einer eigenen Firma tätig.",
+        "bei einer Firma oder Behörde beschäftigt."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "24": {
+      "options": [
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "25": {
+      "options": [
+        "Elsass-Lothringen",
+        "Nordrhein-Westfalen",
+        "Mecklenburg-Vorpommern",
+        "Sachsen-Anhalt"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "26": {
+      "options": [
+        "eine kommunistische Republik.",
+        "ein demokratischer und sozialer Bundesstaat.",
+        "eine kapitalistische und soziale Monarchie.",
+        "ein sozialer und sozialistischer Bundesstaat."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "27": {
+      "options": [
+        "ein sozialistischer Staat.",
+        "ein Bundesstaat.",
+        "eine Diktatur.",
+        "eine Monarchie."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "28": {
+      "options": [
+        "das Militär",
+        "die Wirtschaft",
+        "das wahlberechtigte Volk",
+        "die Verwaltung"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "29": {
+      "options": [
+        "Löwe",
+        "Adler",
+        "Bär",
+        "Pferd"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "30": {
+      "options": [
+        "regelmäßige Wahlen",
+        "Pressezensur",
+        "Meinungsfreiheit",
+        "verschiedene Parteien"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "31": {
+      "options": [
+        "Einheit.",
+        "Koalition.",
+        "Ministerium.",
+        "Fraktion."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "32": {
+      "options": [
+        "Gesetzgebung",
+        "Regierung",
+        "Presse",
+        "Rechtsprechung"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "33": {
+      "options": [
+        "sind Staat und Religionsgemeinschaften voneinander getrennt.",
+        "bilden die Religionsgemeinschaften den Staat.",
+        "ist der Staat abhängig von den Religionsgemeinschaften.",
+        "bilden Staat und Religionsgemeinschaften eine Einheit."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "34": {
+      "options": [
+        "eine Demokratie",
+        "ein Rechtsstaat",
+        "eine Monarchie",
+        "ein Sozialstaat"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "35": {
+      "options": [
+        "Kirchensteuern",
+        "Sozialabgaben",
+        "Spendengeldern",
+        "Vereinsbeiträgen"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "36": {
+      "options": [
+        "die Krankenversicherung",
+        "die Autoversicherung",
+        "die Gebäudeversicherung",
+        "die Haftpflichtversicherung"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "37": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Senator/ Senatorin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "38": {
+      "options": [
+        "Staatenverbund.",
+        "Bundesstaat.",
+        "Staatenbund.",
+        "Zentralstaat."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "39": {
+      "options": [
+        "einen eigenen Außenminister / eine eigene Außenministerin",
+        "eine eigene Währung",
+        "eine eigene Armee",
+        "eine eigene Regierung"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "40": {
+      "options": [
+        "Völker, hört die Signale ...",
+        "Einigkeit und Recht und Freiheit ...",
+        "Freude schöner Götterfunken ...",
+        "Deutschland einig Vaterland ..."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "41": {
+      "options": [
+        "weil dadurch die unterschiedlichen Meinungen der Bürger und Bürgerinnen vertreten werden",
+        "damit Bestechung in der Politik begrenzt wird",
+        "um politische Demonstrationen zu verhindern",
+        "um wirtschaftlichen Wettbewerb anzuregen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "42": {
+      "options": [
+        "die Regierung",
+        "das Parlament",
+        "die Gerichte",
+        "die Polizei"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "43": {
+      "options": [
+        "wenn ihr Wahlkampf zu teuer ist",
+        "wenn sie gegen die Verfassung kämpft",
+        "wenn sie Kritik am Staatsoberhaupt äußert",
+        "wenn ihr Programm eine neue Richtung vorschlägt"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "44": {
+      "options": [
+        "Abgeordnete des EU-Parlaments",
+        "den Bundespräsidenten / die Bundespräsidentin",
+        "Landtagsabgeordnete",
+        "Bundestagsabgeordnete"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "45": {
+      "options": [
+        "Sozialversicherung",
+        "Unfallversicherung",
+        "Hausratversicherung",
+        "Haftpflicht- und Feuerversicherung"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "46": {
+      "options": [
+        "Er baut Straßen und Schulen.",
+        "Er verkauft Lebensmittel und Kleidung.",
+        "Er versorgt alle Einwohner und Einwohnerinnen kostenlos mit Zeitungen.",
+        "Er produziert Autos und Busse."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "47": {
+      "options": [
+        "Er bezahlt für alle Staatsangehörigen Urlaubsreisen.",
+        "Er zahlt Kindergeld.",
+        "Er unterstützt Museen.",
+        "Er fördert Sportler und Sportlerinnen."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "48": {
+      "options": [
+        "der Bundesrat",
+        "der Bundespräsident / die Bundespräsidentin",
+        "die Bürgerversammlung",
+        "die Regierung"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "49": {
+      "options": [
+        "die Lehrer und Lehrerinnen",
+        "die Bundesländer",
+        "das Familienministerium",
+        "die Universitäten"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "50": {
+      "options": [
+        "freie Zentralwirtschaft.",
+        "soziale Marktwirtschaft.",
+        "gelenkte Zentralwirtschaft.",
+        "Planwirtschaft."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "51": {
+      "options": [
+        "Menschen sich kritisch über die Regierung äußern können.",
+        "Bürger friedlich demonstrieren gehen dürfen.",
+        "Menschen von einer Privatpolizei ohne Grund verhaftet werden.",
+        "jemand ein Verbrechen begeht und deshalb verhaftet wird."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "52": {
+      "options": [
+        "Volke aus.",
+        "Bundestag aus.",
+        "preußischen König aus.",
+        "Bundesverfassungsgericht aus."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "53": {
+      "options": [
+        "Der Staat hat Recht.",
+        "Es gibt nur rechte Parteien.",
+        "Die Bürger und Bürgerinnen entscheiden über Gesetze.",
+        "Der Staat muss die Gesetze einhalten."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "54": {
+      "options": [
+        "Legislative",
+        "Judikative",
+        "Exekutive",
+        "Direktive"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "55": {
+      "options": [
+        "den Bundestagssitz in Berlin",
+        "das Bundesverfassungsgericht in Karlsruhe",
+        "das Bundesratsgebäude in Berlin",
+        "das Bundeskanzleramt in Berlin"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/general_055.png"
+    },
+    "56": {
+      "options": [
+        "Pfarramt",
+        "Ordnungsamt",
+        "Finanzamt",
+        "Auswärtiges Amt"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "57": {
+      "options": [
+        "der / die älteste Abgeordnete im Parlament",
+        "der Ministerpräsident / die Ministerpräsidentin des größten Bundeslandes",
+        "ein ehemaliger Bundeskanzler / eine ehemalige Bundeskanzlerin",
+        "ein Abgeordneter / eine Abgeordnete der stärksten Fraktion"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "58": {
+      "options": [
+        "der Präsident / die Präsidentin des Bundesverfassungsgerichtes",
+        "der Bundespräsident / die Bundespräsidentin",
+        "der Bundesratspräsident / die Bundesratspräsidentin",
+        "der Bundestagspräsident / die Bundestagspräsidentin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "59": {
+      "options": [
+        "vor etwa 300 Jahren",
+        "vor etwa 700 Jahren",
+        "vor etwa 1150 Jahren",
+        "vor etwa 1700 Jahren"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "60": {
+      "options": [
+        "Exekutive.",
+        "Legislative.",
+        "Direktive.",
+        "Judikative."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "61": {
+      "options": [
+        "Der König / die Königin herrscht über das Volk.",
+        "Das Bundesverfassungsgericht steht über der Verfassung.",
+        "Die Interessenverbände üben die Souveränität zusammen mit der Regierung aus.",
+        "Die Staatsgewalt geht vom Volke aus."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "62": {
+      "options": [
+        "Kommunalwahl.",
+        "Landtagswahl.",
+        "Europawahl.",
+        "Bundestagswahl."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "63": {
+      "options": [
+        "die Polizei",
+        "die Gerichte",
+        "das Finanzamt",
+        "die Ministerien"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "64": {
+      "options": [
+        "vier Besatzungszonen.",
+        "einen Oststaat und einen Weststaat.",
+        "16 Kantone.",
+        "Bund, Länder und Kommunen."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "65": {
+      "options": [
+        "Gesetze zu entwerfen.",
+        "die Bundesregierung zu kontrollieren.",
+        "den Bundeskanzler / die Bundeskanzlerin zu wählen.",
+        "das Bundeskabinett zu bilden."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "66": {
+      "options": [
+        "Berlin und München",
+        "Hamburg und Essen",
+        "Nürnberg und Stuttgart",
+        "Worms und Speyer"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "67": {
+      "options": [
+        "Verteidigungspolitik",
+        "Außenpolitik",
+        "Wirtschaftspolitik",
+        "Schulpolitik"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "68": {
+      "options": [
+        "weil es in Deutschland nur staatliche Schulen gibt",
+        "weil alle Schüler und Schülerinnen einen Schulabschluss haben müssen",
+        "weil es in den Bundesländern verschiedene Schulen gibt",
+        "weil es nach dem Grundgesetz seine Aufgabe ist"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "69": {
+      "options": [
+        "Stadträte",
+        "Landräte",
+        "Gemeinden",
+        "Bezirksämter"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "70": {
+      "options": [
+        "Er / Sie führt die Regierungsgeschäfte.",
+        "Er / Sie kontrolliert die Regierungspartei.",
+        "Er / Sie wählt die Minister / Ministerinnen aus.",
+        "Er / Sie schlägt den Kanzler / die Kanzlerin zur Wahl vor."
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/general_070.png"
+    },
+    "71": {
+      "options": [
+        "in Bonn, weil sich dort das Bundeskanzleramt und der Bundestag befinden.",
+        "auf Schloss Meseberg, dem Gästehaus der Bundesregierung, um Staatsgäste zu empfangen.",
+        "auf Schloss Bellevue, dem Amtssitz des Bundespräsidenten / der Bundespräsidentin, um Staatsgäste zu empfangen.",
+        "in Berlin, weil sich dort das Bundeskanzleramt und der Bundestag befinden."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "72": {
+      "options": [
+        "Gerhard Schröder",
+        "Angela Merkel",
+        "Ursula von der Leyen",
+        "Friedrich Merz"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "73": {
+      "options": [
+        "CDU/CSU und AfD.",
+        "Die Linke und Bündnis 90/Die Grünen.",
+        "Bündnis 90/Die Grünen und SPD.",
+        "Die Linke und CDU/CSU."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "74": {
+      "options": [
+        "Bundesversammlung",
+        "Volkskammer",
+        "Bundestag",
+        "Bundesgerichtshof"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "75": {
+      "options": [
+        "Frank-Walter Steinmeier",
+        "Bärbel Bas",
+        "Bodo Ramelow",
+        "Joachim Gauck"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "76": {
+      "options": [
+        "Christliche Deutsche Union",
+        "Club Deutscher Unternehmer",
+        "Christlicher Deutscher Umweltschutz",
+        "Christlich Demokratische Union"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "77": {
+      "options": [
+        "die deutsche Polizei",
+        "ein deutscher Hafen",
+        "eine deutsche Bürgerinitiative",
+        "die deutsche Armee"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "78": {
+      "options": [
+        "Sozialistische Partei Deutschlands",
+        "Sozialpolitische Partei Deutschlands",
+        "Sozialdemokratische Partei Deutschlands",
+        "Sozialgerechte Partei Deutschlands"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "79": {
+      "options": [
+        "Friedliche Demonstrative Partei",
+        "Freie Deutschland Partei",
+        "Führende Demokratische Partei",
+        "Freie Demokratische Partei"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "80": {
+      "options": [
+        "Oberlandesgericht",
+        "Amtsgericht",
+        "Bundesverfassungsgericht",
+        "Verwaltungsgericht"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "81": {
+      "options": [
+        "der Bundesrat",
+        "die Bundesversammlung",
+        "das Volk",
+        "der Bundestag"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "82": {
+      "options": [
+        "der Bundestagspräsident / die Bundestagspräsidentin",
+        "der Bundespräsident / die Bundespräsidentin",
+        "der Bundesratspräsident / die Bundesratspräsidentin",
+        "der Bundeskanzler / die Bundeskanzlerin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "83": {
+      "options": [
+        "das Volk",
+        "die Bundesversammlung",
+        "der Bundestag",
+        "die Bundesregierung"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "84": {
+      "options": [
+        "regiert das Land.",
+        "entwirft die Gesetze.",
+        "repräsentiert das Land.",
+        "überwacht die Einhaltung der Gesetze."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "85": {
+      "options": [
+        "die Abgeordneten des Bundestages",
+        "die Minister und Ministerinnen der Bundesregierung",
+        "die Regierungsvertreter der Bundesländer",
+        "die Parteimitglieder"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "86": {
+      "options": [
+        "die Bundesversammlung",
+        "der Bundesrat",
+        "das Bundesparlament",
+        "das Bundesverfassungsgericht"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "87": {
+      "options": [
+        "der Bundeskanzler / die Bundeskanzlerin",
+        "der Bundespräsident / die Bundespräsidentin",
+        "der Bundesratspräsident / die Bundesratspräsidentin",
+        "der Bundestagspräsident / die Bundestagspräsidentin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "88": {
+      "options": [
+        "kontrolliert die Regierung.",
+        "entscheidet, wer Bundesminister / Bundesministerin wird.",
+        "bestimmt, wer im Bundesrat sitzt.",
+        "schlägt die Regierungschefs / Regierungschefinnen der Länder vor."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "89": {
+      "options": [
+        "Verband",
+        "Ältestenrat",
+        "Fraktion",
+        "Opposition"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "90": {
+      "options": [
+        "den Bundesrat.",
+        "die Bundesversammlung.",
+        "den Bundestag.",
+        "die Bundesregierung."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "91": {
+      "options": [
+        "schwieriger, wenn sich dadurch die Mehrheit im Bundestag ändert.",
+        "leichter, wenn dadurch neue Parteien in den Bundesrat kommen.",
+        "schwieriger, wenn dadurch die Mehrheit im Bundesrat verändert wird.",
+        "leichter, wenn es sich um ein reiches Bundesland handelt."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "92": {
+      "options": [
+        "Christlich Sichere Union",
+        "Christlich Süddeutsche Union",
+        "Christlich Sozialer Unternehmerverband",
+        "Christlich Soziale Union"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "93": {
+      "options": [
+        "weniger Erststimmen kann sie haben.",
+        "mehr Direktkandidaten der Partei ziehen ins Parlament ein.",
+        "größer ist das Risiko, eine Koalition bilden zu müssen.",
+        "mehr Sitze erhält die Partei im Parlament."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "94": {
+      "options": [
+        "16",
+        "18",
+        "21",
+        "23"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "95": {
+      "options": [
+        "Wahlpflicht",
+        "Schulpflicht",
+        "Schweigepflicht",
+        "Religionspflicht"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "96": {
+      "options": [
+        "Kürzung sozialer Leistungen",
+        "bis zu 100 Sozialstunden",
+        "gar nicht, Holocaustleugnung ist erlaubt",
+        "mit Freiheitsstrafe bis zu fünf Jahren oder mit Geldstrafe"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "97": {
+      "options": [
+        "Sozialversicherung",
+        "Sozialhilfe",
+        "Kindergeld",
+        "Wohngeld"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "98": {
+      "options": [
+        "dürfen sie nicht mehr an den Sitzungen des Parlaments teilnehmen.",
+        "kann die Regierung ihre Mehrheit verlieren.",
+        "muss der Bundespräsident / die Bundespräsidentin zuvor sein / ihr Einverständnis geben.",
+        "dürfen die Wähler / Wählerinnen dieser Abgeordneten noch einmal wählen."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "99": {
+      "options": [
+        "Arbeitgeber / Arbeitgeberinnen und Arbeitnehmer / Arbeitnehmerinnen",
+        "nur Arbeitnehmer / Arbeitnehmerinnen",
+        "alle Staatsangehörigen",
+        "nur Arbeitgeber / Arbeitgeberinnen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "100": {
+      "options": [
+        "die Lebensversicherung",
+        "die gesetzliche Rentenversicherung",
+        "die Arbeitslosenversicherung",
+        "die Pflegeversicherung"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "101": {
+      "options": [
+        "Jugendlichen.",
+        "Arbeitnehmer und Arbeitnehmerinnen.",
+        "Rentner und Rentnerinnen.",
+        "Arbeitgeber und Arbeitgeberinnen."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "102": {
+      "options": [
+        "Bundesverdienstkreuz",
+        "Bundesadler",
+        "Vaterländischen Verdienstorden",
+        "Ehrentitel \"Held der Deutschen Demokratischen Republik\""
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "103": {
+      "options": [
+        "der Bundestagsfraktionen von CDU und CSU",
+        "von SPD, FDP und Bündnis 90/Die Grünen in einer Regierung",
+        "von CSU, Die LINKE und Bündnis 90/Die Grünen in einer Regierung",
+        "der Bundestagsfraktionen von CDU und SPD"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "104": {
+      "options": [
+        "Die Frau ist lange krank und arbeitsunfähig.",
+        "Die Frau kam oft zu spät zur Arbeit.",
+        "Die Frau erledigt private Sachen während der Arbeitszeit.",
+        "Die Frau bekommt ein Kind und ihr Chef weiß das."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "105": {
+      "options": [
+        "Sie helfen alten Menschen bei der Stimmabgabe in der Wahlkabine.",
+        "Sie schreiben die Wahlbenachrichtigungen vor der Wahl.",
+        "Sie geben Zwischenergebnisse an die Medien weiter.",
+        "Sie zählen die Stimmen nach dem Ende der Wahl."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "106": {
+      "options": [
+        "Sie helfen Kindern und alten Menschen beim Wählen.",
+        "Sie schreiben Karten und Briefe mit der Angabe des Wahllokals.",
+        "Sie geben Zwischenergebnisse an Journalisten weiter.",
+        "Sie zählen die Stimmen nach dem Ende der Wahl."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "107": {
+      "options": [
+        "2 Jahre",
+        "4 Jahre",
+        "6 Jahre",
+        "8 Jahre"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "108": {
+      "options": [
+        "in der Bundesrepublik Deutschland wohnt und wählen möchte.",
+        "Bürger / Bürgerin der Bundesrepublik Deutschland ist und mindestens 18 Jahre alt ist.",
+        "seit mindestens 3 Jahren in der Bundesrepublik Deutschland lebt.",
+        "Bürger / Bürgerin der Bundesrepublik Deutschland ist und mindestens 21 Jahre alt ist."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "109": {
+      "options": [
+        "alle drei Jahre",
+        "alle vier Jahre",
+        "alle fünf Jahre",
+        "alle sechs Jahre"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "110": {
+      "options": [
+        "2 Jahre",
+        "3 Jahre",
+        "4 Jahre",
+        "5 Jahre"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "111": {
+      "options": [
+        "die Politik Israels öffentlich kritisieren",
+        "das Aufhängen einer israelischen Flagge auf dem Privatgrundstück",
+        "eine Diskussion über die Politik Israels",
+        "der öffentliche Aufruf zur Vernichtung Israels"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "112": {
+      "options": [
+        "speziell.",
+        "geheim.",
+        "berufsbezogen.",
+        "geschlechtsabhängig."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "113": {
+      "options": [
+        "die meisten Stimmen bekommt.",
+        "die meisten Männer mehrheitlich gewählt haben.",
+        "die meisten Stimmen bei den Arbeitern / Arbeiterinnen bekommen hat.",
+        "die meisten Erststimmen für ihren Kanzlerkandidaten / ihre Kanzlerkandidatin erhalten hat."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "114": {
+      "options": [
+        "eine Pflicht.",
+        "ein Recht.",
+        "ein Zwang.",
+        "eine Last."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "115": {
+      "options": [
+        "Man kann gewählt werden.",
+        "Man muss wählen gehen.",
+        "Man kann wählen.",
+        "Man muss zur Auszählung der Stimmen gehen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "116": {
+      "options": [
+        "aktive Wahlkampagne.",
+        "aktives Wahlverfahren.",
+        "aktiver Wahlkampf.",
+        "aktives Wahlrecht."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "117": {
+      "options": [
+        "3%",
+        "4%",
+        "5%",
+        "6%"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "118": {
+      "options": [
+        "nur Deutsche",
+        "nur Israelis",
+        "nur religiöse Menschen",
+        "alle Menschen"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "119": {
+      "options": [
+        "Alle verurteilten Straftäter / Straftäterinnen dürfen nicht wählen.",
+        "Wenn ich wählen gehen möchte, muss mein Arbeitgeber / meine Arbeitgeberin mir frei geben.",
+        "Jede Person kann ohne Zwang entscheiden, ob sie wählen möchte und wen sie wählen möchte.",
+        "Ich kann frei entscheiden, wo ich wählen gehen möchte."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "120": {
+      "options": [
+        "Zensuswahlrecht.",
+        "Dreiklassenwahlrecht.",
+        "Mehrheits- und Verhältniswahlrecht.",
+        "allgemeines Männerwahlrecht."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "121": {
+      "options": [
+        "5%-Hürde.",
+        "Zulassungsgrenze.",
+        "Basiswert.",
+        "Richtlinie."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "122": {
+      "options": [
+        "frei, gleich, geheim.",
+        "offen, sicher, frei.",
+        "geschlossen, gleich, sicher.",
+        "sicher, offen, freiwillig."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "123": {
+      "options": [
+        "Abstimmungsregelung im Bundestag für kleine Parteien",
+        "Anwesenheitskontrolle im Bundestag für Abstimmungen",
+        "Mindestanteil an Wählerstimmen, um ins Parlament zu kommen",
+        "Anwesenheitskontrolle im Bundesrat für Abstimmungen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "124": {
+      "options": [
+        "des Bundeskanzlers / der Bundeskanzlerin.",
+        "der Parlamente der Länder.",
+        "des Parlaments für Deutschland.",
+        "des Bundespräsidenten / der Bundespräsidentin."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "125": {
+      "options": [
+        "die Bürger und Bürgerinnen zu zwingen, ihre Stimme abzugeben.",
+        "nach dem Willen der Wählermehrheit den Wechsel der Regierung zu ermöglichen.",
+        "im Land bestehende Gesetze beizubehalten.",
+        "den Armen mehr Macht zu geben."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "126": {
+      "options": [
+        "eine Wahlbenachrichtigung von der Gemeinde",
+        "eine Wahlerlaubnis vom Bundespräsidenten / von der Bundespräsidentin",
+        "eine Benachrichtigung von der Bundesversammlung",
+        "eine Benachrichtigung vom Pfarramt"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "127": {
+      "options": [
+        "die Programme von vielen kleinen Parteien viele Gemeinsamkeiten haben.",
+        "die Bürger und Bürgerinnen bei vielen kleinen Parteien die Orientierung verlieren können.",
+        "viele kleine Parteien die Regierungsbildung erschweren.",
+        "die kleinen Parteien nicht so viel Geld haben, um die Politiker und Politikerinnen zu bezahlen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "128": {
+      "options": [
+        "Abgeordnete.",
+        "Kanzler / Kanzlerinnen.",
+        "Botschafter / Botschafterinnen.",
+        "Ministerpräsidenten / Ministerpräsidentinnen."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "129": {
+      "options": [
+        "der Bundeskanzler / die Bundeskanzlerin.",
+        "der Ministerpräsident / die Ministerpräsidentin eines Bundeslandes.",
+        "der Bundestag.",
+        "der Bundespräsident / die Bundespräsidentin."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "130": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/general_130.png"
+    },
+    "131": {
+      "options": [
+        "der Leiter / die Leiterin einer Schule.",
+        "der Chef / die Chefin einer Bank.",
+        "das Oberhaupt einer Gemeinde.",
+        "der / die Vorsitzende einer Partei."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "132": {
+      "options": [
+        "Sie arbeiten als Soldaten / Soldatinnen.",
+        "Sie arbeiten freiwillig und unbezahlt in Vereinen und Verbänden.",
+        "Sie arbeiten in der Bundesregierung.",
+        "Sie arbeiten in einem Krankenhaus und verdienen dabei Geld."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "133": {
+      "options": [
+        "Der Ehemann wählt für seine Frau mit.",
+        "Man kann durch Briefwahl seine Stimme abgeben.",
+        "Man kann am Wahltag telefonisch seine Stimme abgeben.",
+        "Kinder ab dem Alter von 14 Jahren dürfen wählen."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "134": {
+      "options": [
+        "Ich beteilige mich an einer Bürgerinitiative für die Erhaltung der Buslinie oder gründe selber eine Initiative.",
+        "Ich werde Mitglied in einem Sportverein und trainiere Radfahren.",
+        "Ich wende mich an das Finanzamt, weil ich als Steuerzahler / Steuerzahlerin ein Recht auf die Buslinie habe.",
+        "Ich schreibe einen Brief an das Forstamt der Gemeinde."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "135": {
+      "options": [
+        "große Unternehmen",
+        "kleine Unternehmen",
+        "Selbständige",
+        "Arbeitnehmer und Arbeitnehmerinnen"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "136": {
+      "options": [
+        "falscher Nebenkostenabrechnung.",
+        "ungerechtfertigter Kündigung durch Ihren Chef / Ihre Chefin.",
+        "Problemen mit den Nachbarn / Nachbarinnen.",
+        "Schwierigkeiten nach einem Verkehrsunfall."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "137": {
+      "options": [
+        "das Familiengericht",
+        "das Strafgericht",
+        "das Arbeitsgericht",
+        "das Amtsgericht"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "138": {
+      "options": [
+        "weiter arbeiten und freundlich zum Chef / zur Chefin sein",
+        "ein Mahnverfahren gegen den Arbeitgeber / die Arbeitgeberin führen",
+        "Kündigungsschutzklage erheben",
+        "den Arbeitgeber / die Arbeitgeberin bei der Polizei anzeigen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "139": {
+      "options": [
+        "zu einer anderen Religion übertritt.",
+        "eine Straftat begangen hat und angeklagt wird.",
+        "eine andere Meinung als die der Regierung vertritt.",
+        "sein Auto falsch geparkt hat und es abgeschleppt wird."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "140": {
+      "options": [
+        "entscheidet mit Richtern / Richterinnen über Schuld und Strafe.",
+        "gibt Bürgern / Bürgerinnen rechtlichen Rat.",
+        "stellt Urkunden aus.",
+        "verteidigt den Angeklagten / die Angeklagte."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "141": {
+      "options": [
+        "ein Rechtsanwalt / eine Rechtsanwältin",
+        "ein Richter / eine Richterin",
+        "ein Schöffe / eine Schöffin",
+        "ein Staatsanwalt / eine Staatsanwältin"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "142": {
+      "options": [
+        "vertritt Bürger und Bürgerinnen vor einem Gericht.",
+        "arbeitet an einem Gericht und spricht Urteile.",
+        "ändert Gesetze.",
+        "betreut Jugendliche vor Gericht."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "143": {
+      "options": [
+        "Judikative.",
+        "Exekutive.",
+        "Operative.",
+        "Legislative."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "144": {
+      "options": [
+        "vollziehenden Gewalt.",
+        "rechtsprechenden Gewalt.",
+        "planenden Gewalt.",
+        "gesetzgebenden Gewalt."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "145": {
+      "options": [
+        "Judikative",
+        "Exekutive",
+        "Presse",
+        "Legislative"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "146": {
+      "options": [
+        "Programm",
+        "Prozedur",
+        "Protokoll",
+        "Prozess"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "147": {
+      "options": [
+        "Deutschland regieren",
+        "Recht sprechen",
+        "Pläne erstellen",
+        "Gesetze erlassen"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "148": {
+      "options": [
+        "das Land zu verteidigen",
+        "die Bürgerinnen und Bürger abzuhören",
+        "die Gesetze zu beschließen",
+        "die Einhaltung von Gesetzen zu überwachen"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "149": {
+      "options": [
+        "ein jüdisches Fest besuchen",
+        "die israelische Regierung kritisieren",
+        "den Holocaust leugnen",
+        "gegen Juden Fußball spielen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "150": {
+      "options": [
+        "der Stellvertreter / die Stellvertreterin des Stadtoberhaupts.",
+        "ein ehrenamtlicher Richter / eine ehrenamtliche Richterin.",
+        "ein Mitglied eines Gemeinderats.",
+        "eine Person, die Jura studiert hat."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "151": {
+      "options": [
+        "Großbritannien",
+        "die DDR",
+        "die Bundesrepublik Deutschland",
+        "die USA"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "152": {
+      "options": [
+        "1918 bis 1923",
+        "1932 bis 1950",
+        "1933 bis 1945",
+        "1945 bis 1989"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "153": {
+      "options": [
+        "Tod Adolf Hitlers",
+        "Beginn des Berliner Mauerbaus",
+        "Wahl von Konrad Adenauer zum Bundeskanzler",
+        "Ende des Zweiten Weltkriegs in Europa"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "154": {
+      "options": [
+        "1933",
+        "1945",
+        "1949",
+        "1961"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "155": {
+      "options": [
+        "1888 bis 1918",
+        "1921 bis 1934",
+        "1933 bis 1945",
+        "1949 bis 1963"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "156": {
+      "options": [
+        "1923",
+        "1927",
+        "1933",
+        "1936"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "157": {
+      "options": [
+        "eine Diktatur.",
+        "einen demokratischen Staat.",
+        "eine Monarchie.",
+        "ein Fürstentum."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "158": {
+      "options": [
+        "Diktatur.",
+        "Demokratie.",
+        "Monarchie.",
+        "Räterepublik."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "159": {
+      "options": [
+        "freie Wahlen",
+        "Pressezensur",
+        "willkürliche Verhaftungen",
+        "Verfolgung der Juden"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "160": {
+      "options": [
+        "der Erste Weltkrieg",
+        "der Zweite Weltkrieg",
+        "der Vietnamkrieg",
+        "der Golfkrieg"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "161": {
+      "options": [
+        "des staatlichen Rassismus",
+        "der Meinungsfreiheit",
+        "der allgemeinen Religionsfreiheit",
+        "der Entwicklung der Demokratie"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "162": {
+      "options": [
+        "eine Goldmedaille bei den Olympischen Spielen 1936.",
+        "den Bau des Reichstagsgebäudes.",
+        "den Aufbau der Wehrmacht.",
+        "das Attentat auf Hitler am 20. Juli 1944."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "163": {
+      "options": [
+        "1925",
+        "1930",
+        "1938",
+        "1945"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "164": {
+      "options": [
+        "Mit dem Angriff auf Polen beginnt der Zweite Weltkrieg.",
+        "Die Nationalsozialisten verlieren eine Wahl und lösen den Reichstag auf.",
+        "Jüdische Geschäfte und Synagogen werden durch Nationalsozialisten und ihre Anhänger zerstört.",
+        "Hitler wird Reichspräsident und lässt alle Parteien verbieten."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "165": {
+      "options": [
+        "Konrad Adenauer",
+        "Kurt Georg Kiesinger",
+        "Helmut Schmidt",
+        "Willy Brandt"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "166": {
+      "options": [
+        "beim Arbeiteraufstand 1953 in der DDR",
+        "bei den Demonstrationen 1968 in der Bundesrepublik Deutschland",
+        "bei den Anti-Atomkraft-Demonstrationen 1985 in der Bundesrepublik Deutschland",
+        "bei den Montagsdemonstrationen 1989 in der DDR"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "167": {
+      "options": [
+        "Sowjetunion, Großbritannien, Polen, Schweden",
+        "Frankreich, Sowjetunion, Italien, Japan",
+        "USA, Sowjetunion, Spanien, Portugal",
+        "USA, Sowjetunion, Großbritannien, Frankreich"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "168": {
+      "options": [
+        "USA",
+        "Sowjetunion",
+        "Frankreich",
+        "Japan"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "169": {
+      "options": [
+        "1939",
+        "1945",
+        "1949",
+        "1951"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "170": {
+      "options": [
+        "das Verbot von Parteien",
+        "das Recht zur freien Entfaltung der Persönlichkeit",
+        "Pressefreiheit",
+        "den Schutz der Menschenwürde"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "171": {
+      "options": [
+        "steuert sich allein nach Angebot und Nachfrage.",
+        "wird vom Staat geplant und gesteuert, Angebot und Nachfrage werden nicht berücksichtigt.",
+        "richtet sich nach der Nachfrage im Ausland.",
+        "richtet sich nach Angebot und Nachfrage, aber der Staat sorgt für einen sozialen Ausgleich."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "172": {
+      "options": [
+        "amerikanischen Besatzungszone",
+        "französischen Besatzungszone",
+        "britischen Besatzungszone",
+        "sowjetischen Besatzungszone"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "173": {
+      "options": [
+        "des Nordatlantikpakts (NATO).",
+        "der Vereinten Nationen (VN).",
+        "der Europäischen Union (EU).",
+        "des Warschauer Pakts."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "174": {
+      "options": [
+        "1947",
+        "1949",
+        "1953",
+        "1956"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "175": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "176": {
+      "options": [
+        "1=Großbritannien, 2=Sowjetunion, 3=Frankreich, 4=USA",
+        "1=Sowjetunion, 2=Großbritannien, 3=USA, 4=Frankreich",
+        "1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich",
+        "1=Großbritannien, 2=USA, 3=Sowjetunion, 4=Frankreich"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/general_176.png"
+    },
+    "177": {
+      "options": [
+        "München",
+        "Berlin",
+        "Dresden",
+        "Frankfurt/Oder"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "178": {
+      "options": [
+        "Für Frankreich war eine Versorgung der West-Berliner Bevölkerung mit dem Flugzeug kostengünstiger.",
+        "Die amerikanischen Soldaten / Soldatinnen hatten beim Landtransport Angst vor Überfällen.",
+        "Für Großbritannien war die Versorgung über die Luftbrücke schneller.",
+        "Die Sowjetunion unterbrach den gesamten Verkehr auf dem Landwege."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "179": {
+      "options": [
+        "mit dem Tod Adolf Hitlers",
+        "durch die bedingungslose Kapitulation Deutschlands",
+        "mit dem Rückzug der Deutschen aus den besetzten Gebieten",
+        "durch eine Revolution in Deutschland"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "180": {
+      "options": [
+        "Ludwig Erhard.",
+        "Willy Brandt.",
+        "Konrad Adenauer.",
+        "Gerhard Schröder."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "181": {
+      "options": [
+        "Er hat sich den ehemaligen Alliierten unterworfen.",
+        "Er bat Polen und die polnischen Juden um Vergebung.",
+        "Er zeigte seine Demut vor dem Warschauer Pakt.",
+        "Er sprach ein Gebet am Grab des Unbekannten Soldaten."
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/general_181.png"
+    },
+    "182": {
+      "options": [
+        "Basilika",
+        "Moschee",
+        "Synagoge",
+        "Kirche"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "183": {
+      "options": [
+        "40er Jahre",
+        "50er Jahre",
+        "70er Jahre",
+        "80er Jahre"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "184": {
+      "options": [
+        "eine Resolution der Vereinten Nationen",
+        "ein Beschluss des Zionistenkongresses",
+        "ein Vorschlag der Bundesregierung",
+        "ein Vorschlag der UdSSR"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "185": {
+      "options": [
+        "des Warschauer Pakts gegen den Westen",
+        "Norddeutschlands gegen Süddeutschland",
+        "Nazi-Deutschlands gegen die Alliierten",
+        "Europas gegen die USA"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "186": {
+      "options": [
+        "1. Mai",
+        "17. Juni",
+        "20. Juli",
+        "9. November"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "187": {
+      "options": [
+        "Preußen",
+        "Bundesrepublik Deutschland",
+        "\"Drittes Reich\"",
+        "DDR"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/general_187.png"
+    },
+    "188": {
+      "options": [
+        "1953",
+        "1956",
+        "1959",
+        "1961"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "189": {
+      "options": [
+        "1919",
+        "1933",
+        "1961",
+        "1990"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "190": {
+      "options": [
+        "Dritter Deutscher Rundfunk",
+        "Die Deutsche Republik",
+        "Dritte Deutsche Republik",
+        "Deutsche Demokratische Republik"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "191": {
+      "options": [
+        "1987",
+        "1989",
+        "1992",
+        "1995"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "192": {
+      "options": [
+        "Brandenburg",
+        "Bayern",
+        "Saarland",
+        "Hessen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "193": {
+      "options": [
+        "ohne Bürgermeister.",
+        "ein eigener Staat.",
+        "durch eine Mauer geteilt.",
+        "nur mit dem Flugzeug erreichbar."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "194": {
+      "options": [
+        "Einheit.",
+        "Nation.",
+        "Bundesländer.",
+        "Städte."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "195": {
+      "options": [
+        "Hessen",
+        "Sachsen-Anhalt",
+        "Nordrhein-Westfalen",
+        "Saarland"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "196": {
+      "options": [
+        "von einer Diktatur zur Demokratie.",
+        "von einer liberalen Marktwirtschaft zum Sozialismus.",
+        "von einer Monarchie zur Sozialdemokratie.",
+        "von einem religiösen Staat zu einem kommunistischen Staat."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "197": {
+      "options": [
+        "Thüringen",
+        "Hessen",
+        "Bayern",
+        "Bremen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "198": {
+      "options": [
+        "Bayern",
+        "Niedersachsen",
+        "Sachsen",
+        "Baden-Württemberg"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "199": {
+      "options": [
+        "das Parlament.",
+        "das Ministerium für Staatssicherheit.",
+        "eine regierende Partei.",
+        "das Ministerium für Volksbildung."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "200": {
+      "options": [
+        "Hessen",
+        "Schleswig-Holstein",
+        "Mecklenburg-Vorpommern",
+        "Saarland"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "201": {
+      "options": [
+        "Niedersachsen, Nordrhein-Westfalen, Hessen, Schleswig-Holstein, Brandenburg",
+        "Mecklenburg-Vorpommern, Brandenburg, Sachsen, Sachsen-Anhalt, Thüringen",
+        "Bayern, Baden-Württemberg, Rheinland-Pfalz, Thüringen, Sachsen",
+        "Sachsen, Thüringen, Hessen, Niedersachen, Brandenburg"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "202": {
+      "options": [
+        "zu den Westmächten",
+        "zum Warschauer Pakt",
+        "zur NATO",
+        "zu den blockfreien Staaten"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "203": {
+      "options": [
+        "Marktwirtschaft",
+        "Planwirtschaft",
+        "Angebot und Nachfrage",
+        "Kapitalismus"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "204": {
+      "options": [
+        "Die Bundesrepublik hat die DDR besetzt.",
+        "Die heutigen fünf östlichen Bundesländer sind der Bundesrepublik Deutschland beigetreten.",
+        "Die westlichen Bundesländer sind der DDR beigetreten.",
+        "Die DDR hat die Bundesrepublik Deutschland besetzt."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "205": {
+      "options": [
+        "zur Europäischen Union.",
+        "zum Warschauer Pakt.",
+        "zur OPEC.",
+        "zur Europäischen Verteidigungsgemeinschaft."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "206": {
+      "options": [
+        "an berühmte deutsche Politikerinnen und Politiker",
+        "an die Opfer des Nationalsozialismus",
+        "an Verkehrstote",
+        "an bekannte jüdische Musiker"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "207": {
+      "options": [
+        "in der NATO",
+        "im Rheinbund",
+        "im Warschauer Pakt",
+        "im Europabündnis"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "208": {
+      "options": [
+        "der Geheimdienst im \"Dritten Reich\"",
+        "eine berühmte deutsche Gedenkstätte",
+        "der Geheimdienst der DDR",
+        "ein deutscher Sportverein während des Zweiten Weltkrieges"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "209": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/general_209.png"
+    },
+    "210": {
+      "options": [
+        "der feierliche Beitritt zum Warschauer Pakt",
+        "landesweite Streiks und ein Volksaufstand",
+        "der 1. SED-Parteitag",
+        "der erste Besuch Fidel Castros"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "211": {
+      "options": [
+        "Helmut Kohl",
+        "Willy Brandt",
+        "Michail Gorbatschow",
+        "Ludwig Erhard"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "212": {
+      "options": [
+        "Bundesstaat Deutschland",
+        "Bundesländer Deutschland",
+        "Bundesrepublik Deutschland",
+        "Bundesbezirk Deutschland"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "213": {
+      "options": [
+        "70 Millionen",
+        "78 Millionen",
+        "84 Millionen",
+        "90 Millionen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "214": {
+      "options": [
+        "schwarz-rot-gold",
+        "rot-weiß-schwarz",
+        "schwarz-rot-grün",
+        "schwarz-gelb-rot"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "215": {
+      "options": [
+        "Gerhard Schröder",
+        "Helmut Kohl",
+        "Konrad Adenauer",
+        "Helmut Schmidt"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "216": {
+      "options": [
+        "der Bundesadler.",
+        "die Fahne der Stadt Berlin.",
+        "der Reichsadler.",
+        "die Reichskrone."
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/general_216.png"
+    },
+    "217": {
+      "options": [
+        "1919 bis 1927",
+        "1933 bis 1945",
+        "1945 bis 1961",
+        "1949 bis 1990"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "218": {
+      "options": [
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "219": {
+      "options": [
+        "1933",
+        "1949",
+        "1971",
+        "1990"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "220": {
+      "options": [
+        "an das Ende des Zweiten Weltkrieges",
+        "an die Verabschiedung des Grundgesetzes",
+        "an die Wiedervereinigung Deutschlands",
+        "an die Opfer des Nationalsozialismus (Tag der Befreiung des Vernichtungslagers Auschwitz)"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "221": {
+      "options": [
+        "Deutsche können in viele Länder Europas ohne Passkontrolle reisen.",
+        "Alle Menschen können ohne Personenkontrolle in Deutschland einreisen.",
+        "Deutsche können ohne Passkontrolle in jedes Land reisen.",
+        "Deutsche können in jedem Land mit dem Euro bezahlen."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "222": {
+      "options": [
+        "Ungarn",
+        "Portugal",
+        "Spanien",
+        "Schweiz"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "223": {
+      "options": [
+        "Rumänien",
+        "Bulgarien",
+        "Polen",
+        "Griechenland"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "224": {
+      "options": [
+        "Europäische Unternehmen",
+        "Europäische Union",
+        "Einheitliche Union",
+        "Euro Union"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "225": {
+      "options": [
+        "Tschechien",
+        "Norwegen",
+        "Spanien",
+        "Österreich"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "226": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/general_226.png"
+    },
+    "227": {
+      "options": [
+        "Finnland",
+        "Dänemark",
+        "Norwegen",
+        "Schweden"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "228": {
+      "options": [
+        "NATO-Osterweiterung",
+        "EU-Osterweiterung",
+        "Deutsche Wiedervereinigung",
+        "Europäische Gemeinschaft"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "229": {
+      "options": [
+        "Spanien",
+        "Bulgarien",
+        "Norwegen",
+        "Luxemburg"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "230": {
+      "options": [
+        "5 Jahre.",
+        "6 Jahre.",
+        "7 Jahre.",
+        "8 Jahre."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "231": {
+      "options": [
+        "Damit sind amerikanische Einwanderer in Europa gemeint.",
+        "Der Begriff meint den Einwanderungsstopp nach Europa.",
+        "Damit sind europäische Auswanderer in den USA gemeint.",
+        "Der Begriff meint den Zusammenschluss europäischer Staaten zur EU."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "232": {
+      "options": [
+        "die Europäische Kommission",
+        "die Länder, die in die EU eintreten dürfen",
+        "die Abgeordneten des Europäischen Parlaments",
+        "die europäische Verfassung"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "233": {
+      "options": [
+        "Tschechien",
+        "Bulgarien",
+        "Griechenland",
+        "Portugal"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "234": {
+      "options": [
+        "London",
+        "Paris",
+        "Berlin",
+        "Straßburg"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "235": {
+      "options": [
+        "Freundschaft zwischen England und Deutschland",
+        "Reisefreiheit in alle Länder der EU",
+        "Frieden und Sicherheit in den Ländern der EU",
+        "einheitliche Feiertage in den Ländern der EU"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/general_235.png"
+    },
+    "236": {
+      "options": [
+        "21",
+        "23",
+        "25",
+        "27"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "237": {
+      "options": [
+        "Beitritt Deutschlands zur NATO",
+        "Gründung der Europäischen Wirtschaftsgemeinschaft (EWG)",
+        "Verpflichtung Deutschlands zu Reparationsleistungen",
+        "Festlegung der Oder-Neiße-Linie als Ostgrenze"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "238": {
+      "options": [
+        "Paris, London und Den Haag",
+        "Straßburg, Luxemburg und Brüssel",
+        "Rom, Bern und Wien",
+        "Bonn, Zürich und Mailand"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "239": {
+      "options": [
+        "durch die \"Hamburger Verträge\"",
+        "durch die \"Römischen Verträge\"",
+        "durch die \"Pariser Verträge\"",
+        "durch die \"Londoner Verträge\""
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "240": {
+      "options": [
+        "1995",
+        "1998",
+        "2002",
+        "2005"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "241": {
+      "options": [
+        "Sie muss an ihre Krankenkasse schreiben.",
+        "Sie muss einen Antrag bei der Elterngeldstelle stellen.",
+        "Sie muss nichts tun, denn sie bekommt automatisch Elterngeld.",
+        "Sie muss das Arbeitsamt um Erlaubnis bitten."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "242": {
+      "options": [
+        "der Staat",
+        "die Bundesländer",
+        "die Eltern/die Erziehungsberechtigten",
+        "die Schulen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "243": {
+      "options": [
+        "Sie müssen die Demonstration anmelden.",
+        "Sie müssen nichts tun. Man darf in Deutschland jederzeit überall demonstrieren.",
+        "Sie können gar nichts tun, denn Demonstrationen sind in Deutschland grundsätzlich verboten.",
+        "Maik und Sybille müssen einen neuen Verein gründen, weil nur Vereine demonstrieren dürfen."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "244": {
+      "options": [
+        "das Abitur",
+        "ein Diplom",
+        "die Prokura",
+        "eine Gesellenprüfung"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "245": {
+      "options": [
+        "Hans (20 Jahre) und Marie (19 Jahre)",
+        "Tom (20 Jahre) und Klaus (45 Jahre)",
+        "Sofie (35 Jahre) und Lisa (40 Jahre)",
+        "Anne (13 Jahre) und Tim (25 Jahre)"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "246": {
+      "options": [
+        "16",
+        "18",
+        "19",
+        "21"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "247": {
+      "options": [
+        "Elternzeit",
+        "Mutterschutz",
+        "Geburtsvorbereitung",
+        "Wochenbett"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "248": {
+      "options": [
+        "des Staates.",
+        "der Eltern.",
+        "der Großeltern.",
+        "der Schulen."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "249": {
+      "options": [
+        "der Staat",
+        "die Eltern",
+        "die Verwandten",
+        "die Schulen"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "250": {
+      "options": [
+        "katholisch ist.",
+        "gut ausgebildet ist.",
+        "eine Frau ist.",
+        "Mitglied einer Partei ist."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "251": {
+      "options": [
+        "geht das niemanden etwas an.",
+        "geht das nur die Familie etwas an.",
+        "kann man dafür nicht bestraft werden.",
+        "kann man dafür bestraft werden."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "252": {
+      "options": [
+        "darf man zur gleichen Zeit nur mit einem Partner / einer Partnerin verheiratet sein.",
+        "kann man mehrere Ehepartner / Ehepartnerinnen gleichzeitig haben.",
+        "darf man nicht wieder heiraten, wenn man einmal verheiratet war.",
+        "darf eine Frau nicht wieder heiraten, wenn ihr Mann gestorben ist."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "253": {
+      "options": [
+        "beim Einwohnermeldeamt",
+        "beim Standesamt",
+        "beim Ordnungsamt",
+        "beim Gewerbeamt"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "254": {
+      "options": [
+        "Der Scheidungsprozess dauert ein Jahr",
+        "Die Ehegatten sind ein Jahr verheiratet, dann ist die Scheidung möglich",
+        "Das Besuchsrecht für die Kinder gilt ein Jahr",
+        "Die Ehegatten führen mindestens ein Jahr getrennt ihr eigenes Leben. Danach ist die Scheidung möglich"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "255": {
+      "options": [
+        "Ordnungsamt.",
+        "Schulamt.",
+        "Jugendamt.",
+        "Gesundheitsamt."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "256": {
+      "options": [
+        "eine Erlaubnis der Polizei",
+        "eine Genehmigung einer Partei",
+        "eine Genehmigung des Einwohnermeldeamts",
+        "eine Gaststättenerlaubnis von der zuständigen Behörde"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "257": {
+      "options": [
+        "einer Hochschule.",
+        "einem Abendgymnasium.",
+        "einer Hauptschule.",
+        "einer Privatuniversität."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "258": {
+      "options": [
+        "Es entscheidet, welche Schule das Kind besucht.",
+        "Es kann ein Kind, das geschlagen wird oder hungern muss, aus der Familie nehmen.",
+        "Es bezahlt das Kindergeld an die Eltern.",
+        "Es kontrolliert, ob das Kind einen Kindergarten besucht."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "259": {
+      "options": [
+        "Rentenberechnung.",
+        "Lehrstellensuche.",
+        "Steuererklärung.",
+        "Krankenversicherung."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "260": {
+      "options": [
+        "Recht auf unbegrenzte Freizeit.",
+        "Wahlfreiheit für alle Fächer.",
+        "Anspruch auf Schulgeld.",
+        "Anwesenheitspflicht."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "261": {
+      "options": [
+        "einer Hochschule",
+        "einem Abendgymnasium",
+        "einer Hauptschule",
+        "einer Privatuniversität"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "262": {
+      "options": [
+        "Niemand darf z.B. wegen einer Behinderung benachteiligt werden.",
+        "Man darf andere Personen benachteiligen, wenn ausreichende persönliche Gründe hierfür vorliegen.",
+        "Niemand darf gegen Personen klagen, wenn sie benachteiligt wurden.",
+        "Es ist für alle Gesetz, benachteiligten Gruppen jährlich Geld zu spenden."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "263": {
+      "options": [
+        "werden bestraft.",
+        "werden wie Erwachsene behandelt.",
+        "teilen die Strafe mit ihren Eltern.",
+        "werden nicht bestraft."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "264": {
+      "options": [
+        "am Rosenmontag",
+        "am Maifeiertag",
+        "beim Oktoberfest",
+        "an Pfingsten"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "265": {
+      "options": [
+        "zum Einwohnermeldeamt",
+        "zum Ordnungsamt",
+        "zur Agentur für Arbeit",
+        "zum Standesamt"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "266": {
+      "options": [
+        "wenn die Sonne untergeht",
+        "wenn die Nachbarn schlafen gehen",
+        "um 0 Uhr, Mitternacht",
+        "um 22 Uhr"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "267": {
+      "options": [
+        "Sie müssen die Entscheidung der volljährigen Tochter respektieren.",
+        "Sie haben das Recht, die Tochter in die elterliche Wohnung zurückzuholen.",
+        "Sie können zur Polizei gehen und die Tochter anzeigen.",
+        "Sie suchen einen anderen Mann für die Tochter."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "268": {
+      "options": [
+        "Sie muss mindestens zehn Jahre in Deutschland leben, bevor sie den Führerschein machen kann.",
+        "Wenn sie kein Deutsch kann, darf sie keinen Führerschein haben.",
+        "Sie muss den Führerschein in dem Land machen, in dem man ihre Sprache spricht.",
+        "Sie kann die Theorie-Prüfung vielleicht in ihrer Muttersprache machen. Es gibt mehr als zehn Sprachen zur Auswahl."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "269": {
+      "options": [
+        "monatliches Taschengeld.",
+        "einen Platz in einem Sportverein.",
+        "einen Kindergartenplatz.",
+        "einen Ferienpass."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "270": {
+      "options": [
+        "für den Religionsunterricht.",
+        "nur für Jugendliche.",
+        "zur Weiterbildung.",
+        "nur für Rentner und Rentnerinnen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "271": {
+      "options": [
+        "bunte Eier verstecken",
+        "einen Tannenbaum schmücken",
+        "sich mit Masken und Kostümen verkleiden",
+        "Kürbisse vor die Tür stellen"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "272": {
+      "options": [
+        "Mann und Frau sind geschieden und leben mit neuen Partnern zusammen.",
+        "Zwei Frauen leben zusammen.",
+        "Ein alleinerziehender Vater lebt mit seinen zwei Kindern zusammen.",
+        "Ein Mann ist mit zwei Frauen zur selben Zeit verheiratet."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "273": {
+      "options": [
+        "zum Arzt / zur Ärztin.",
+        "zum Gesundheitsamt.",
+        "zum Einwohnermeldeamt.",
+        "zum Jugendamt."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "274": {
+      "options": [
+        "das Schweigerecht",
+        "das Briefgeheimnis",
+        "die Schweigepflicht",
+        "die Meinungsfreiheit"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "275": {
+      "options": [
+        "die Einwilligung der Eltern",
+        "ein Attest eines Arztes / einer Ärztin",
+        "die Einwilligung der Kinder",
+        "die Unterstützung eines Anwalts / einer Anwältin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "276": {
+      "options": [
+        "Ich kann nichts tun.",
+        "Ich muss mir diese Behandlung gefallen lassen.",
+        "Ich drohe der Person.",
+        "Ich kann mich beim Behördenleiter / bei der Behördenleiterin beschweren."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "277": {
+      "options": [
+        "kein Englisch spricht.",
+        "zu hohe Gehaltsvorstellungen hat.",
+        "keine Erfahrungen in diesem Beruf hat.",
+        "Mutter ist."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "278": {
+      "options": [
+        "im Rollstuhl sitzt.",
+        "keine Erfahrung hat.",
+        "zu hohe Gehaltsvorstellungen hat.",
+        "kein Englisch spricht."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "279": {
+      "options": [
+        "Regeln für die Benutzung öffentlicher Verkehrsmittel.",
+        "alle Mieter und Mieterinnen im Haus.",
+        "Regeln, an die sich alle Bewohner und Bewohnerinnen halten müssen.",
+        "die Adresse des nächsten Ordnungsamtes."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "280": {
+      "options": [
+        "nichts machen.",
+        "den Bescheid wegwerfen.",
+        "Einspruch einlegen.",
+        "warten, bis ein anderer Bescheid kommt."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "281": {
+      "options": [
+        "Meinungsfreiheit.",
+        "Gleichbehandlung.",
+        "Versammlungsfreiheit.",
+        "Freizügigkeit."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "282": {
+      "options": [
+        "Vereinstrainer / Vereinstrainerin",
+        "Wahlhelfer / Wahlhelferin",
+        "Bibliotheksaufsicht",
+        "Lehrer / Lehrerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "283": {
+      "options": [
+        "Ich lasse die Rechnung liegen.",
+        "Ich lege Widerspruch bei der Behörde ein.",
+        "Ich schicke die Rechnung an die Behörde zurück.",
+        "Ich gehe mit der Rechnung zum Finanzamt."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "284": {
+      "options": [
+        "Es ist egal, was man lernt.",
+        "Erwachsene müssen auch nach der Ausbildung immer weiter lernen.",
+        "Kinder lernen in der Schule alles, was im Beruf wichtig ist. Nach der Schule muss man nicht weiter lernen.",
+        "Alle müssen früher aufhören zu arbeiten, weil sich alles ändert."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "285": {
+      "options": [
+        "Lohnsteuer",
+        "Beiträge zur Arbeitslosenversicherung",
+        "Beiträge zur Renten- und Krankenversicherung",
+        "Umsatzsteuer"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "286": {
+      "options": [
+        "der Betriebsrat",
+        "der Betriebsprüfer / die Betriebsprüferin",
+        "die Betriebsgruppe",
+        "das Betriebsmanagement"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "287": {
+      "options": [
+        "die Gehaltszahlungen",
+        "die Arbeitszeit",
+        "die Kündigungsfrist",
+        "die Versícherungspflicht"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "288": {
+      "options": [
+        "aus der Mitgliedschaft in der Europäischen Union (EU)",
+        "aus den nationalsozialistischen Verbrechen gegen Juden",
+        "aus dem Grundgesetz der Bundesrepublik Deutschland",
+        "aus der christlichen Tradition"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "289": {
+      "options": [
+        "seine Deutschkenntnisse zu gering sind.",
+        "er zu hohe Gehaltsvorstellungen hat.",
+        "er eine dunkle Haut hat.",
+        "er keine Erfahrungen im Beruf hat."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "290": {
+      "options": [
+        "eine Anzeige schreiben",
+        "den Fernseher reklamieren",
+        "das Gerät ungefragt austauschen",
+        "die Garantie verlängern"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "291": {
+      "options": [
+        "es eine Kirchensteuer gibt, die an die Einkommen- und Lohnsteuer geknüpft ist.",
+        "das für die Statistik in Deutschland wichtig ist.",
+        "man mehr Steuern zahlen muss, wenn man nicht zu einer Kirche gehört.",
+        "die Kirche für die Steuererklärung verantwortlich ist."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "292": {
+      "options": [
+        "Es dürfen keine Moscheen gebaut werden.",
+        "Alle Menschen glauben an Gott.",
+        "Jeder kann glauben, was er möchte.",
+        "Der Staat entscheidet, an welchen Gott die Menschen glauben."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "293": {
+      "options": [
+        "Kürbisse vor die Tür stellen",
+        "einen Tannenbaum schmücken",
+        "Eier bemalen",
+        "Raketen in die Luft schießen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "294": {
+      "options": [
+        "christlicher Feiertag.",
+        "deutscher Gedenktag.",
+        "internationaler Trauertag.",
+        "bayerischer Brauch."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "295": {
+      "options": [
+        "der Hinduismus",
+        "das Christentum",
+        "der Buddhismus",
+        "der Islam"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "296": {
+      "options": [
+        "den Buß- und Bettag.",
+        "das Erntedankfest.",
+        "die Adventszeit.",
+        "Allerheiligen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "297": {
+      "options": [
+        "Italien",
+        "Polen",
+        "Marokko",
+        "Türkei"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "298": {
+      "options": [
+        "Vietnam, Polen, Mosambik.",
+        "Frankreich, Rumänien, Somalia.",
+        "Chile, Ungarn, Simbabwe.",
+        "Nordkorea, Mexiko, Ägypten."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "299": {
+      "options": [
+        "Schwarzarbeiter / Schwarzarbeiterinnen.",
+        "Gastarbeiter / Gastarbeiterinnen.",
+        "Zeitarbeiter /Zeitarbeiterinnen.",
+        "Schichtarbeiter / Schichtarbeiterinnen."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "300": {
+      "options": [
+        "Italien",
+        "Spanien",
+        "Portugal",
+        "Türkei"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "BW": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/BW_001.png"
+    },
+    "2": {
+      "options": [
+        "Mecklenburgische Seenplatte",
+        "Neckar-Odenwald-Kreis",
+        "Nordfriesland",
+        "Altötting"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "schwarz-gold",
+        "weiß-blau",
+        "grün-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale",
+        "bei der Landeszentrale für politische Bildung",
+        "bei den Kirchen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Heidelberg.",
+        "Stuttgart.",
+        "Karlsruhe.",
+        "Mannheim."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/BW_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Finanzminister/ Finanzministerin",
+        "Justizminister/ Justizministerin",
+        "Innenminister/ Innenministerin",
+        "Außenminister/ Außenministerin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "BY": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/BY_001.png"
+    },
+    "2": {
+      "options": [
+        "Prignitz",
+        "Rhein-Sieg-Kreis",
+        "Nordfriesland",
+        "Altötting"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "weiß-blau",
+        "grün-weiß-rot",
+        "schwarz-gelb"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Landeszentrale für politische Bildung",
+        "bei der Verbraucherzentrale",
+        "bei den Kirchen"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Ingolstadt.",
+        "Regensburg.",
+        "Nürnberg.",
+        "München."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/BY_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "BE": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/BE_001.png"
+    },
+    "2": {
+      "options": [
+        "Altona",
+        "Prignitz",
+        "Pankow",
+        "Mecklenburgische Seenplatte"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "weiß-rot",
+        "grün-weiß-rot",
+        "schwarz-gold"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "beim Ordnungsamt der Gemeinde",
+        "bei den Kirchen",
+        "bei der Verbraucherzentrale",
+        "bei der Landeszentrale für politische Bildung"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Berlin",
+        "Saarland",
+        "Brandenburg",
+        "Hessen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/BE_008.png"
+    },
+    "9": {
+      "options": [
+        "Ministerpräsident/ Ministerpräsidentin",
+        "Oberbürgermeister/ Oberbürgermeisterin",
+        "Präsident/ Präsidentin des Senats",
+        "Regierender Bürgermeister/ Regierende Bürgermeisterin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Finanzsenator / Finanzsenatorin",
+        "Innensenator / Innensenatorin",
+        "Senator / Senatorin für Außenbeziehungen",
+        "Justizsenator / Justizsenatorin"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "BB": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/BB_001.png"
+    },
+    "2": {
+      "options": [
+        "Prignitz",
+        "Rhein-Sieg-Kreis",
+        "Vogtlandkreis",
+        "Amberg-Sulzbach"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "rot-weiß",
+        "grün-weiß-rot",
+        "schwarz-gelb"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Landeszentrale für politische Bildung",
+        "bei der Verbraucherzentrale"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Potsdam.",
+        "Cottbus.",
+        "Brandenburg.",
+        "Frankfurt/Oder."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/BB_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "HB": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/HB_001.png"
+    },
+    "2": {
+      "options": [
+        "Altona",
+        "Hemelingen",
+        "Pankow",
+        "Babelsberg"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "rot-weiß",
+        "grün-weiß-rot",
+        "schwarz-gold"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Landeszentrale für politische Bildung",
+        "bei den Kirchen",
+        "bei der Verbraucherzentrale"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Bremen",
+        "München",
+        "Frankfurt",
+        "Erfurt"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/HB_008.png"
+    },
+    "9": {
+      "options": [
+        "Ministerpräsident/ Ministerpräsidentin",
+        "Erster Bürgermeister/ Erste Bürgermeisterin",
+        "Präsident/ Präsidentin des Senats",
+        "Regierender Bürgermeister/ Regierende Bürgermeisterin"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Senator / Senatorin für Außenbeziehungen",
+        "Finanzsenator / Finanzsenatorin",
+        "Justizsenator / Justizsenatorin",
+        "Innensenator / Innensenatorin"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "HH": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/HH_001.png"
+    },
+    "2": {
+      "options": [
+        "Altona",
+        "Hemelingen",
+        "Pankow",
+        "Mecklenburgische Seenplatte"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "weiß-rot",
+        "grün-weiß-rot",
+        "schwarz-gelb"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale",
+        "bei den Kirchen",
+        "bei der Landeszentrale für politische Bildung"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Hamburg",
+        "Sachsen",
+        "Bayern",
+        "Thüringen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/HH_008.png"
+    },
+    "9": {
+      "options": [
+        "Ministerpräsident / Ministerpräsidentin",
+        "Erster Bürgermeister / Erste Bürgermeisterin",
+        "Regierender Senator / Regierende Senatorin",
+        "Oberbürgermeister / Oberbürgermeisterin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizsenator / Justizsenatorin",
+        "Senator / Senatorin für Außenbeziehungen",
+        "Finanzsenator / Finanzsenatorin",
+        "Innensenator / Innensenatorin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "HE": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/HE_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Altötting",
+        "Prignitz",
+        "Main-Taunus-Kreis"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "rot-weiß",
+        "schwarz-gold",
+        "grün-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei der Landeszentrale für politische Bildung",
+        "bei der Verbraucherzentrale",
+        "beim Ordnungsamt der Gemeinde",
+        "bei den Kirchen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Kassel.",
+        "Darmstadt.",
+        "Frankfurt.",
+        "Wiesbaden."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/HE_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "MV": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/MV_001.png"
+    },
+    "2": {
+      "options": [
+        "Prignitz",
+        "Mecklenburgische Seenplatte",
+        "Vogtlandkreis",
+        "Rhein-Sieg-Kreis"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "schwarz-rot-gold",
+        "blau-weiß-gelb-rot",
+        "grün-weiß-rot",
+        "schwarz-gelb"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei der Landeszentrale für politische Bildung",
+        "bei den Kirchen",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Greifswald.",
+        "Schwerin.",
+        "Rostock.",
+        "Wismar."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/MV_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "NI": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/NI_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Rhein-Sieg-Kreis",
+        "Nordfriesland",
+        "Vogtlandkreis"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "weiß-blau",
+        "schwarz-rot-gold",
+        "schwarz-gelb",
+        "blau-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei der Landeszentrale für politische Bildung",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale",
+        "bei den Kirchen"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Hannover.",
+        "Braunschweig.",
+        "Wolfsburg.",
+        "Osnabrück."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/NI_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "NW": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/NW_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Rhein-Sieg-Kreis",
+        "Nordfriesland",
+        "Vogtlandkreis"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "rot-weiß",
+        "grün-weiß-rot",
+        "schwarz-gold",
+        "blau-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale",
+        "bei der Landeszentrale für politische Bildung"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Köln.",
+        "Bonn.",
+        "Düsseldorf.",
+        "Dortmund."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/NW_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "RP": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/RP_001.png"
+    },
+    "2": {
+      "options": [
+        "Westerwaldkreis",
+        "Altötting",
+        "Emsland",
+        "Prignitz"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "weiß-rot",
+        "schwarz-rot-gold",
+        "schwarz-gelb",
+        "grün-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "bei der Verbraucherzentrale",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Landeszentrale für politische Bildung"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Mainz.",
+        "Kaiserslautern.",
+        "Ludwigshafen.",
+        "Koblenz."
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/RP_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "SL": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/SL_001.png"
+    },
+    "2": {
+      "options": [
+        "Mecklenburgische Seenplatte",
+        "Altötting",
+        "Neunkirchen",
+        "Rhein-Sieg-Kreis"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "weiß-blau",
+        "schwarz-rot-gold",
+        "schwarz-gelb",
+        "grün-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "bei der Landeszentrale für politische Bildung",
+        "bei der Verbraucherzentrale",
+        "beim Ordnungsamt der Gemeinde"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Neunkirchen.",
+        "Homburg.",
+        "Saarbrücken.",
+        "Völklingen."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/SL_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "SN": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/SN_001.png"
+    },
+    "2": {
+      "options": [
+        "Vogtlandkreis",
+        "Altötting",
+        "Uckermark",
+        "Nordfriesland"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "weiß-grün",
+        "grün-weiß-rot",
+        "schwarz-gelb"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei der Landeszentrale für politische Bildung",
+        "beim Ordnungsamt der Gemeinde",
+        "bei den Kirchen",
+        "bei der Verbraucherzentrale"
+      ],
+      "correct_index": 0,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Leipzig.",
+        "Dresden.",
+        "Chemnitz.",
+        "Zwickau."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/SN_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "ST": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/ST_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Altötting",
+        "Uckermark",
+        "Börde"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "gelb-schwarz",
+        "grün-weiß-rot",
+        "weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "bei der Landeszentrale für politische Bildung",
+        "beim Ordnungsamt der Gemeinde",
+        "bei der Verbraucherzentrale"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Halle.",
+        "Dessau.",
+        "Magdeburg.",
+        "Wittenberg."
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/ST_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister / Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "SH": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 2,
+      "is_image": true,
+      "image": "images/SH_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Mecklenburgische Seenplatte",
+        "Nordfriesland",
+        "Rhein-Sieg-Kreis"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "weiß-blau",
+        "blau-weiß-rot",
+        "weiß-rot",
+        "grün-weiß-rot"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei der Verbraucherzentrale",
+        "beim Ordnungsamt der Gemeinde",
+        "beim Landesbeauftragten für politische Bildung",
+        "bei den Kirchen"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Husum.",
+        "Flensburg.",
+        "Lübeck.",
+        "Kiel."
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "is_image": true,
+      "image": "images/SH_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  },
+  "TH": {
+    "1": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 3,
+      "is_image": true,
+      "image": "images/TH_001.png"
+    },
+    "2": {
+      "options": [
+        "Ammerland",
+        "Altötting",
+        "Nordfriesland",
+        "Wartburgkreis"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "3": {
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "4": {
+      "options": [
+        "14",
+        "16",
+        "18",
+        "20"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "5": {
+      "options": [
+        "blau-weiß-rot",
+        "weiß-rot",
+        "grün-weiß-rot",
+        "schwarz-gold"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "6": {
+      "options": [
+        "bei den Kirchen",
+        "bei der Verbraucherzentrale",
+        "bei der Landeszentrale für politische Bildung",
+        "beim Ordnungsamt der Gemeinde"
+      ],
+      "correct_index": 2,
+      "is_image": false,
+      "image": null
+    },
+    "7": {
+      "options": [
+        "Eisenach.",
+        "Erfurt.",
+        "Gera.",
+        "Jena."
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    },
+    "8": {
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 1,
+      "is_image": true,
+      "image": "images/TH_008.png"
+    },
+    "9": {
+      "options": [
+        "Erster Minister/ Erste Ministerin",
+        "Premierminister/ Premierministerin",
+        "Bürgermeister/ Bürgermeisterin",
+        "Ministerpräsident/ Ministerpräsidentin"
+      ],
+      "correct_index": 3,
+      "is_image": false,
+      "image": null
+    },
+    "10": {
+      "options": [
+        "Justizminister/ Justizministerin",
+        "Außenminister/ Außenministerin",
+        "Finanzminister/ Finanzministerin",
+        "Innenminister/ Innenministerin"
+      ],
+      "correct_index": 1,
+      "is_image": false,
+      "image": null
+    }
+  }
+}

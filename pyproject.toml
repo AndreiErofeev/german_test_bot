@@ -23,10 +23,19 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.27",
     "ruff>=0.6",
+    # tests/test_cross_check.py re-runs the PDF↔portal identity check in CI
+    # against the committed artifacts (no network) and imports the pipeline.
+    "pymupdf>=1.24",
+    "requests>=2.32",
+]
+# To (re)run the BAMF ingestion in pipelines/ (scrapes bamf.de — never in CI).
+pipeline = [
+    "pymupdf>=1.24",
+    "requests>=2.32",
 ]
 
 [tool.setuptools.packages.find]
-include = ["backend*"]
+include = ["backend*", "pipelines*"]
 
 [tool.ruff]
 line-length = 100
@@ -38,3 +47,9 @@ select = ["E", "F", "I", "UP"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+filterwarnings = [
+    # pymupdf's SWIG bindings emit these on import under Python 3.11 —
+    # third-party noise, not ours (tests/test_cross_check.py imports fitz).
+    "ignore:builtin type Swig:DeprecationWarning",
+    "ignore:builtin type swig:DeprecationWarning",
+]
