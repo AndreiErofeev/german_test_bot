@@ -1,77 +1,204 @@
-"""Handler test with no network: a fake aiogram session records outgoing
-Bot API method calls in-memory, and `Dispatcher.feed_update` drives the real
-routing (Router + CommandStart filter) exactly as production does.
+"""`/start` onboarding: UI language -> translation language -> Bundesland,
+buttons only, stored on backend.core.models.User. A returning, fully
+onboarded user gets a continue-or-redo choice instead of a silent reset.
+
+Uses a fake aiogram Bot API transport (tests/telegram_fakes.py) so
+`Dispatcher.feed_update` drives the real routing exactly as production does.
 """
 
-from aiogram import Bot
-from aiogram.client.session.base import BaseSession
-from aiogram.methods import SendMessage, TelegramMethod
-from aiogram.methods.base import TelegramType
-from aiogram.types import Chat, Message, Update
+import pytest
+from aiogram.methods import EditMessageText, SendMessage
+from sqlalchemy import select
 
-from backend.bot.handlers import GREETING
 from backend.bot.setup import build_dispatcher
+from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANGS, t
+from backend.core.models import Question, User
+from tests.telegram_fakes import callback_update, make_bot, start_update
 
 
-class RecordingSession(BaseSession):
-    """Fake Bot API transport: no network, just records what was sent."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.calls: list[TelegramMethod] = []
-
-    async def close(self) -> None:
-        pass
-
-    async def make_request(
-        self, bot: Bot, method: TelegramMethod[TelegramType], timeout: int | None = None
-    ) -> TelegramType:
-        self.calls.append(method)
-        if isinstance(method, SendMessage):
-            return Message.model_construct(
-                message_id=1,
-                date=0,
-                chat=Chat(id=method.chat_id, type="private"),
-                text=method.text,
-            )
-        raise NotImplementedError(f"unhandled method in test: {method!r}")
-
-    async def stream_content(
-        self,
-        url: str,
-        headers: dict | None = None,
-        timeout: int = 30,
-        chunk_size: int = 65536,
-        raise_for_status: bool = True,
-    ):
-        raise NotImplementedError
+async def _seed_question(db_session, **overrides) -> Question:
+    defaults = dict(
+        catalog_number=1,
+        scope="general",
+        text_de="Welche Farben hat die deutsche Flagge?",
+        options=["Schwarz-Rot-Gold", "Blau-Weiß", "Grün-Weiß-Rot", "Schwarz-Rot-Grün"],
+        correct_index=0,
+        topic=None,
+        image_path=None,
+        image_credit=None,
+        catalog_version="2025-05-07",
+    )
+    defaults.update(overrides)
+    question = Question(**defaults)
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+    return question
 
 
-def _start_update(chat_id: int = 42) -> Update:
-    return Update.model_validate(
-        {
-            "update_id": 1,
-            "message": {
-                "message_id": 10,
-                "date": 0,
-                "chat": {"id": chat_id, "type": "private"},
-                "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
-                "text": "/start",
-            },
-        }
+async def _get_user(db_session, tg_user_id: int) -> User:
+    result = await db_session.execute(select(User).where(User.tg_user_id == tg_user_id))
+    return result.scalar_one()
+
+
+async def test_fresh_user_start_shows_ui_language_step_with_button_only_choices(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, start_update(chat_id=42))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == CHOOSE_UI_LANG_PROMPT
+    labels = {btn.text for row in sent[0].reply_markup.inline_keyboard for btn in row}
+    assert labels == {"Deutsch", "English", "Русский", "Türkçe"}
+    await bot.session.close()
+
+
+@pytest.mark.parametrize("lang", UI_LANGS)
+async def test_choosing_ui_lang_advances_to_localized_translation_step(lang, db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, start_update(update_id=1, chat_id=42))
+
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=2, chat_id=42, message_id=10, data=f"onb:ui:{lang}"),
     )
 
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 1
+    assert edits[0].text == t(lang, "choose_translation_lang")
+    await bot.session.close()
 
-async def test_start_command_replies_with_static_greeting():
-    session = RecordingSession()
-    bot = Bot(token="123456:TEST-TOKEN", session=session)
-    dp = build_dispatcher()
 
-    await dp.feed_update(bot, _start_update(chat_id=42))
+async def test_choosing_translation_lang_advances_to_bundesland_step(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, start_update(update_id=1, chat_id=42))
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data="onb:ui:en")
+    )
 
-    sent = [call for call in session.calls if isinstance(call, SendMessage)]
+    await dp.feed_update(
+        bot, callback_update(update_id=3, chat_id=42, message_id=10, data="onb:tr:none")
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[-1].text == t("en", "choose_bundesland")
+    buttons = [btn for row in edits[-1].reply_markup.inline_keyboard for btn in row]
+    assert len(buttons) == 16
+    assert all(btn.callback_data.startswith("onb:bl:") for btn in buttons)
+    await bot.session.close()
+
+
+async def test_rerunning_start_mid_onboarding_resumes_at_the_next_missing_step(
+    db_session, db_sessionmaker
+):
+    # ui_lang is set but translation_lang/bundesland aren't — e.g. the user
+    # abandoned onboarding after step 1 and comes back later.
+    user = User(tg_user_id=42, ui_lang="en")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, start_update(chat_id=42))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text == GREETING
-    assert sent[0].chat_id == 42
+    assert sent[0].text == t("en", "choose_translation_lang")
+    await bot.session.close()
 
+
+async def test_full_onboarding_stores_all_three_choices_and_sends_first_question(
+    db_session, db_sessionmaker
+):
+    await _seed_question(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, start_update(update_id=1, chat_id=42))
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data="onb:ui:en")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=3, chat_id=42, message_id=10, data="onb:tr:none")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=4, chat_id=42, message_id=10, data="onb:bl:BY")
+    )
+
+    user = await _get_user(db_session, 42)
+    assert user.ui_lang == "en"
+    assert user.translation_lang == "none"
+    assert user.bundesland == "BY"
+
+    sent_messages = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    # the initial /start prompt, plus the first practice question
+    assert len(sent_messages) == 2
+    assert "Welche Farben" in sent_messages[-1].text
+    await bot.session.close()
+
+
+async def test_returning_onboarded_user_gets_continue_or_redo_choice(db_session, db_sessionmaker):
+    user = User(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, start_update(chat_id=42))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == t("de", "welcome_back")
+    callback_data = {
+        btn.callback_data for row in sent[0].reply_markup.inline_keyboard for btn in row
+    }
+    assert callback_data == {"onb:continue", "onb:redo"}
+    await bot.session.close()
+
+
+async def test_redo_setup_does_not_wipe_existing_profile(db_session, db_sessionmaker):
+    user = User(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=42, message_id=10, data="onb:redo")
+    )
+
+    refreshed = await _get_user(db_session, 42)
+    assert refreshed.ui_lang == "de"
+    assert refreshed.translation_lang == "none"
+    assert refreshed.bundesland == "BY"
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[-1].text == CHOOSE_UI_LANG_PROMPT
+    await bot.session.close()
+
+
+async def test_continue_practicing_sends_a_question_without_touching_setup(
+    db_session, db_sessionmaker
+):
+    await _seed_question(db_session)
+    user = User(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=42, message_id=10, data="onb:continue")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert any("Welche Farben" in c.text for c in sent)
+
+    refreshed = await _get_user(db_session, 42)
+    assert refreshed.ui_lang == "de"
+    assert refreshed.bundesland == "BY"
     await bot.session.close()

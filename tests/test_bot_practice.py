@@ -1,0 +1,253 @@
+"""Practice loop: answer flow (correct/wrong/image), attempt recording,
+[➡️ Weiter] / [⏹ Stop]. Handler tests use the same fake Bot API transport as
+tests/test_bot_start.py; a couple of send_question cases are exercised
+directly against a minimal fake target to isolate the caption/text-fallback
+formatting logic.
+"""
+
+from aiogram.methods import (
+    EditMessageCaption,
+    EditMessageReplyMarkup,
+    EditMessageText,
+    SendMessage,
+)
+from sqlalchemy import select
+
+from backend.bot.handlers.practice import send_question
+from backend.bot.setup import build_dispatcher
+from backend.core.models import Attempt, Question, User
+from tests.telegram_fakes import callback_update, make_bot
+
+
+async def _seed_question(db_session, **overrides) -> Question:
+    defaults = dict(
+        catalog_number=1,
+        scope="general",
+        text_de="Welche Farben hat die deutsche Flagge?",
+        options=["Schwarz-Rot-Gold", "Blau-Weiß", "Grün-Weiß-Rot", "Schwarz-Rot-Grün"],
+        correct_index=0,
+        topic=None,
+        image_path=None,
+        image_credit=None,
+        catalog_version="2025-05-07",
+    )
+    defaults.update(overrides)
+    question = Question(**defaults)
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+    return question
+
+
+async def _seed_user(db_session, **overrides) -> User:
+    defaults = dict(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    defaults.update(overrides)
+    user = User(**defaults)
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+# --- answer flow (via the real dispatcher) -----------------------------------
+
+
+async def test_correct_answer_marks_choice_and_records_attempt(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 1
+    assert "Schwarz-Rot-Gold ✅" in edits[0].text
+    assert edits[0].reply_markup.inline_keyboard[0][0].callback_data == "next"
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].is_correct is True
+    assert attempts[0].chosen_option == 0
+    assert attempts[0].mode == "practice"
+    await bot.session.close()
+
+
+async def test_wrong_answer_marks_both_chosen_and_correct_option(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert "Schwarz-Rot-Gold ✅" in edits[0].text
+    assert "Blau-Weiß ❌" in edits[0].text
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts[0].is_correct is False
+    assert attempts[0].chosen_option == 1
+    await bot.session.close()
+
+
+async def test_image_question_answer_edits_caption_not_text(db_session, db_sessionmaker):
+    question = await _seed_question(db_session, image_path="images/general_021.png")
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:0",
+            photo=True,
+            caption="...",
+        ),
+    )
+
+    assert not any(isinstance(c, EditMessageText) for c in bot.session.calls)
+    captions = [c for c in bot.session.calls if isinstance(c, EditMessageCaption)]
+    assert len(captions) == 1
+    assert "Schwarz-Rot-Gold ✅" in captions[0].caption
+    await bot.session.close()
+
+
+async def test_answer_reveal_marks_correct_number_for_placeholder_options(
+    db_session, db_sessionmaker
+):
+    # Composite-picture questions store options=["1","2","3","4"] — the four
+    # choices live in the image itself (content/README.md).
+    question = await _seed_question(
+        db_session,
+        image_path="images/general_021.png",
+        options=["1", "2", "3", "4"],
+        correct_index=2,
+    )
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:0",
+            photo=True,
+            caption="...",
+        ),
+    )
+
+    captions = [c for c in bot.session.calls if isinstance(c, EditMessageCaption)]
+    assert "3. 3 ✅" in captions[0].caption
+    assert "1. 1 ❌" in captions[0].caption
+    await bot.session.close()
+
+
+async def test_next_button_clears_old_keyboard_and_sends_new_question(db_session, db_sessionmaker):
+    question = await _seed_question(db_session, catalog_number=1)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="next"))
+
+    markup_clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(markup_clears) == 1
+    assert markup_clears[0].reply_markup.inline_keyboard == []
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert question.text_de in sent[0].text
+    await bot.session.close()
+
+
+async def test_stop_button_clears_keyboard_without_recording_an_attempt(
+    db_session, db_sessionmaker
+):
+    await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+
+    markup_clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(markup_clears) == 1
+    assert markup_clears[0].reply_markup.inline_keyboard == []
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+    await bot.session.close()
+
+
+# --- send_question formatting (direct, no dispatcher needed) -----------------
+
+
+class _FakeTarget:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    async def answer(self, text, reply_markup=None):
+        self.calls.append(("text", text, reply_markup))
+
+    async def answer_photo(self, photo, caption=None, reply_markup=None):
+        self.calls.append(("photo", caption, reply_markup))
+
+
+async def test_short_caption_image_question_sends_single_photo_with_caption(db_session):
+    question = await _seed_question(db_session, image_path="images/general_021.png")
+    user = await _seed_user(db_session)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 1
+    assert target.calls[0][0] == "photo"
+    assert question.text_de in target.calls[0][1]
+    assert target.calls[0][2] is not None
+
+
+async def test_placeholder_option_image_question_shows_question_text_only(db_session):
+    question = await _seed_question(
+        db_session, image_path="images/general_021.png", options=["1", "2", "3", "4"]
+    )
+    user = await _seed_user(db_session)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert target.calls[0][1] == question.text_de
+
+
+async def test_long_caption_image_question_falls_back_to_photo_plus_text_message(db_session):
+    long_option = "x" * 300
+    await _seed_question(
+        db_session,
+        image_path="images/general_021.png",
+        options=[long_option, long_option, long_option, long_option],
+    )
+    user = await _seed_user(db_session)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 2
+    assert target.calls[0] == ("photo", None, None)
+    assert target.calls[1][0] == "text"
+    assert target.calls[1][2] is not None  # the keyboard lives on the text message
