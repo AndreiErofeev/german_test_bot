@@ -38,9 +38,10 @@ def upgrade() -> None:
         sa.Column(
             "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
-        sa.UniqueConstraint("tg_user_id", name="uq_users_tg_user_id"),
     )
-    op.create_index("ix_users_tg_user_id", "users", ["tg_user_id"])
+    # One UNIQUE index — exactly what the ORM's `unique=True, index=True`
+    # column generates — not a unique constraint plus a redundant plain index.
+    op.create_index("ix_users_tg_user_id", "users", ["tg_user_id"], unique=True)
 
     op.create_table(
         "attempts",
