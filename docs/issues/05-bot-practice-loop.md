@@ -29,3 +29,4 @@ Core bot UX per design §6: /start onboarding via three inline-button steps (UI 
 - 2026-07-06 — ready (blocker #3 done)
 - 2026-07-06 — in progress
 - 2026-07-06 — in review (onboarding + practice loop implemented, 51/51 tests green, ruff clean, migration 0003 applied)
+- 2026-07-06 — review fixes applied (duplicate-callback idempotency, user-creation upsert, migration/ORM index alignment, Bundesland ids moved to core, localized Stop/Next chrome; 60/60 green)
