@@ -58,9 +58,6 @@ class PortalQuestion:
     options: list[str]
     correct_index: int
     stem_pag_id: str | None
-    is_image: bool = False
-    image_png: bytes | None = None
-    image_size: tuple[int, int] | None = None
 
 
 def _clean(fragment: str) -> str:

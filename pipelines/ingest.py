@@ -58,10 +58,6 @@ SOURCE = {
 _WORD_RE = re.compile(r"[a-zA-ZäöüÄÖÜß]+")
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().lower()
-
-
 def _tokens(text: str) -> set[str]:
     # Fold diacritics before tokenising so the identity check is robust to
     # cosmetic differences between the two sources — e.g. the portal renders one
