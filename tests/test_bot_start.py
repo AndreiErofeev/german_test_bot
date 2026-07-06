@@ -141,6 +141,28 @@ async def test_full_onboarding_stores_all_three_choices_and_sends_first_question
     await bot.session.close()
 
 
+async def test_duplicate_bundesland_tap_sends_only_one_first_question(db_session, db_sessionmaker):
+    # Double-tap / duplicate callback delivery on the last onboarding step
+    # must neither blow up on the no-op edit nor serve two first questions.
+    await _seed_question(db_session)
+    user = User(tg_user_id=42, ui_lang="en", translation_lang="none")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=42, message_id=10, data="onb:bl:BY")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data="onb:bl:BY")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # exactly one first question
+    await bot.session.close()
+
+
 async def test_returning_onboarded_user_gets_continue_or_redo_choice(db_session, db_sessionmaker):
     user = User(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
     db_session.add(user)

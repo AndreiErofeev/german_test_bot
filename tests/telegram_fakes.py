@@ -4,6 +4,11 @@ A fake `BaseSession` records outgoing Bot API method calls in-memory, and
 `Dispatcher.feed_update` drives the real routing (Router + filters) exactly
 as production does — no network, no mocking of our own code. Mirrors the
 pattern established in the original tests/test_bot_start.py.
+
+The fake also models one real Bot API behavior that matters for handler
+correctness: editing a message to content + markup identical to what it
+already has fails with 400 "message is not modified". Without simulating
+that, double-tap/duplicate-callback bugs are structurally untestable.
 """
 
 from __future__ import annotations
@@ -12,6 +17,7 @@ from itertools import count
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageCaption,
@@ -22,7 +28,17 @@ from aiogram.methods import (
     TelegramMethod,
 )
 from aiogram.methods.base import TelegramType
-from aiogram.types import Chat, Message, PhotoSize, Update
+from aiogram.types import Chat, InlineKeyboardMarkup, Message, PhotoSize, Update
+
+# aiogram prefixes "Telegram server says - " itself when rendering the error.
+NOT_MODIFIED = (
+    "Bad Request: message is not modified: specified new message content and reply markup "
+    "are exactly the same as a current content and reply markup of the message"
+)
+
+
+def _markup_key(markup: InlineKeyboardMarkup | None) -> object:
+    return markup.model_dump() if markup is not None else None
 
 
 class RecordingSession(BaseSession):
@@ -32,9 +48,37 @@ class RecordingSession(BaseSession):
         super().__init__()
         self.calls: list[TelegramMethod] = []
         self._message_ids = count(100)
+        # (chat_id, message_id) -> {"content": text-or-caption, "markup": ...}
+        # so the edit methods can reject true no-ops the way Telegram does.
+        self._messages: dict[tuple[int, int], dict] = {}
 
     async def close(self) -> None:
         pass
+
+    def _apply_edit(
+        self,
+        method: TelegramMethod,
+        chat_id: int,
+        message_id: int,
+        content: object,
+        markup: InlineKeyboardMarkup | None,
+        *,
+        content_known: bool,
+    ) -> bool:
+        """Record an edit, raising like Telegram if nothing would change.
+
+        `content_known=False` (editMessageReplyMarkup) keeps the previously
+        recorded content and compares markup only.
+        """
+        key = (chat_id, message_id)
+        known = self._messages.get(key)
+        if known is not None:
+            same_content = (not content_known) or known["content"] == content
+            if same_content and known["markup"] == _markup_key(markup):
+                raise TelegramBadRequest(method=method, message=NOT_MODIFIED)
+        new_content = content if content_known else (known or {}).get("content")
+        self._messages[key] = {"content": new_content, "markup": _markup_key(markup)}
+        return True
 
     async def make_request(
         self, bot: Bot, method: TelegramMethod[TelegramType], timeout: int | None = None
@@ -42,22 +86,57 @@ class RecordingSession(BaseSession):
         self.calls.append(method)
 
         if isinstance(method, SendMessage):
+            message_id = next(self._message_ids)
+            self._messages[(method.chat_id, message_id)] = {
+                "content": method.text,
+                "markup": _markup_key(method.reply_markup),
+            }
             return Message.model_construct(
-                message_id=next(self._message_ids),
+                message_id=message_id,
                 date=0,
                 chat=Chat(id=method.chat_id, type="private"),
                 text=method.text,
             )
         if isinstance(method, SendPhoto):
+            message_id = next(self._message_ids)
+            self._messages[(method.chat_id, message_id)] = {
+                "content": method.caption,
+                "markup": _markup_key(method.reply_markup),
+            }
             return Message.model_construct(
-                message_id=next(self._message_ids),
+                message_id=message_id,
                 date=0,
                 chat=Chat(id=method.chat_id, type="private"),
                 photo=[PhotoSize(file_id="fake", file_unique_id="fake", width=1, height=1)],
                 caption=method.caption,
             )
-        if isinstance(method, (EditMessageText, EditMessageCaption, EditMessageReplyMarkup)):
-            return True
+        if isinstance(method, EditMessageText):
+            return self._apply_edit(
+                method,
+                method.chat_id,
+                method.message_id,
+                method.text,
+                method.reply_markup,
+                content_known=True,
+            )
+        if isinstance(method, EditMessageCaption):
+            return self._apply_edit(
+                method,
+                method.chat_id,
+                method.message_id,
+                method.caption,
+                method.reply_markup,
+                content_known=True,
+            )
+        if isinstance(method, EditMessageReplyMarkup):
+            return self._apply_edit(
+                method,
+                method.chat_id,
+                method.message_id,
+                None,
+                method.reply_markup,
+                content_known=False,
+            )
         if isinstance(method, AnswerCallbackQuery):
             return True
         raise NotImplementedError(f"unhandled method in test: {method!r}")

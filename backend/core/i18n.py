@@ -1,8 +1,9 @@
-"""Minimal i18n dict for onboarding chrome (issue #5).
+"""Minimal i18n dict for bot chrome (issue #5).
 
 Question content stays German-only at this stage (translations = issue #6);
-this covers only the onboarding prompts/buttons, which design §6 requires to
-be localized from step 1 (UI language choice) onward.
+this covers only the onboarding prompts/buttons and the practice-loop button
+chrome (Stop/Next), which design §6 requires to be localized from step 1
+(UI language choice) onward.
 """
 
 from __future__ import annotations
@@ -34,6 +35,9 @@ _STRINGS: dict[str, dict[str, str]] = {
         "welcome_back": "Willkommen zurück! Weiter üben oder Einrichtung neu starten?",
         "continue_practicing": "▶️ Weiter üben",
         "redo_setup": "🔁 Neu einrichten",
+        "stop": "⏹ Stop",
+        "next": "➡️ Weiter",
+        "stopped": "Übung pausiert. Sende /start zum Fortsetzen.",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -43,6 +47,9 @@ _STRINGS: dict[str, dict[str, str]] = {
         "welcome_back": "Welcome back! Continue practicing or redo setup?",
         "continue_practicing": "▶️ Continue practicing",
         "redo_setup": "🔁 Redo setup",
+        "stop": "⏹ Stop",
+        "next": "➡️ Next",
+        "stopped": "Practice paused. Send /start to continue.",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -52,6 +59,9 @@ _STRINGS: dict[str, dict[str, str]] = {
         "welcome_back": "С возвращением! Продолжить практику или настроить заново?",
         "continue_practicing": "▶️ Продолжить практику",
         "redo_setup": "🔁 Настроить заново",
+        "stop": "⏹ Стоп",
+        "next": "➡️ Дальше",
+        "stopped": "Практика на паузе. Отправьте /start, чтобы продолжить.",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -61,6 +71,9 @@ _STRINGS: dict[str, dict[str, str]] = {
         "welcome_back": "Tekrar hoş geldiniz! Alıştırmaya devam mı, kurulumu baştan mı yapalım?",
         "continue_practicing": "▶️ Alıştırmaya devam et",
         "redo_setup": "🔁 Kurulumu yenile",
+        "stop": "⏹ Dur",
+        "next": "➡️ Devam",
+        "stopped": "Alıştırma duraklatıldı. Devam etmek için /start gönderin.",
     },
 }
 

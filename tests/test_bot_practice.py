@@ -6,6 +6,7 @@ formatting logic.
 """
 
 from aiogram.methods import (
+    AnswerCallbackQuery,
     EditMessageCaption,
     EditMessageReplyMarkup,
     EditMessageText,
@@ -15,6 +16,7 @@ from sqlalchemy import select
 
 from backend.bot.handlers.practice import send_question
 from backend.bot.setup import build_dispatcher
+from backend.core.i18n import t
 from backend.core.models import Attempt, Question, User
 from tests.telegram_fakes import callback_update, make_bot
 
@@ -193,6 +195,91 @@ async def test_stop_button_clears_keyboard_without_recording_an_attempt(
 
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert attempts == []
+    await bot.session.close()
+
+
+async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, db_sessionmaker):
+    # Only the Stop/Next button chrome is localized; question content itself
+    # stays German-only (translations are issue #6).
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="ru")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="next"))
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2, chat_id=42, message_id=100, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    stop_row = sent[0].reply_markup.inline_keyboard[1]
+    assert stop_row[0].text == t("ru", "stop")
+    assert "Welche Farben" in sent[0].text  # the question itself stays German
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].reply_markup.inline_keyboard[0][0].text == t("ru", "next")
+    await bot.session.close()
+
+
+# --- idempotency: double-tap / duplicate callback delivery -------------------
+# Telegram can deliver the same callback twice (double-tap before the edit
+# lands, or redelivery after a timeout). The fake session raises "message is
+# not modified" on true no-op edits, exactly like the real Bot API.
+
+
+async def test_duplicate_answer_callback_records_one_attempt_and_answers_both(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+
+    # both taps got their callback answered — no stuck spinner client-side
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
+
+
+async def test_duplicate_next_callback_does_not_send_a_second_question(
+    db_session, db_sessionmaker
+):
+    await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="next"))
+    await dp.feed_update(bot, callback_update(update_id=2, chat_id=42, message_id=10, data="next"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
+
+
+async def test_duplicate_stop_callback_is_answered_without_error(db_session, db_sessionmaker):
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+    await dp.feed_update(bot, callback_update(update_id=2, chat_id=42, message_id=10, data="stop"))
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
     await bot.session.close()
 
 

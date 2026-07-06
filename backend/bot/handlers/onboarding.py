@@ -4,6 +4,10 @@ translation language -> Bundesland) stored on the user row (design §6).
 The next step is derived purely from which columns are still ``None`` — no
 separate FSM storage needed. A returning, fully-onboarded user is offered
 continue-or-redo instead of a silent reset.
+
+All in-place edits go through ``try_edit`` so duplicate callback deliveries
+(double-tap, redelivery) are no-ops instead of crashes; the step-storing
+writes themselves are naturally idempotent (re-setting the same value).
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.bot.editing import try_edit
 from backend.bot.handlers.practice import send_question
 from backend.bot.keyboards import (
     EMPTY_KEYBOARD,
@@ -54,8 +59,10 @@ async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) 
     user = await get_or_create_user(session, callback.from_user.id)
     user.ui_lang = lang
     await session.commit()
-    await callback.message.edit_text(
-        t(lang, "choose_translation_lang"), reply_markup=translation_lang_keyboard(lang)
+    await try_edit(
+        callback.message.edit_text(
+            t(lang, "choose_translation_lang"), reply_markup=translation_lang_keyboard(lang)
+        )
     )
     await callback.answer()
 
@@ -65,8 +72,10 @@ async def handle_translation_lang_chosen(callback: CallbackQuery, session: Async
     user = await get_or_create_user(session, callback.from_user.id)
     user.translation_lang = lang
     await session.commit()
-    await callback.message.edit_text(
-        t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard()
+    await try_edit(
+        callback.message.edit_text(
+            t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard()
+        )
     )
     await callback.answer()
 
@@ -76,15 +85,19 @@ async def handle_bundesland_chosen(callback: CallbackQuery, session: AsyncSessio
     user = await get_or_create_user(session, callback.from_user.id)
     user.bundesland = code
     await session.commit()
-    await callback.message.edit_text(t(user.ui_lang, "setup_done"), reply_markup=EMPTY_KEYBOARD)
-    await send_question(callback.message, session, user)
+    applied = await try_edit(
+        callback.message.edit_text(t(user.ui_lang, "setup_done"), reply_markup=EMPTY_KEYBOARD)
+    )
+    if applied:  # a duplicate tap must not serve a second first-question
+        await send_question(callback.message, session, user)
     await callback.answer()
 
 
 async def handle_continue_practicing(callback: CallbackQuery, session: AsyncSession) -> None:
     user = await get_or_create_user(session, callback.from_user.id)
-    await callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD)
-    await send_question(callback.message, session, user)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:  # a duplicate tap must not serve a second question
+        await send_question(callback.message, session, user)
     await callback.answer()
 
 
@@ -92,7 +105,9 @@ async def handle_redo_setup(callback: CallbackQuery) -> None:
     # Nothing is cleared here: existing ui_lang/translation_lang/bundesland
     # values are only overwritten when their step is answered again, so an
     # abandoned redo leaves the user's working setup fully intact.
-    await callback.message.edit_text(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard())
+    await try_edit(
+        callback.message.edit_text(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard())
+    )
     await callback.answer()
 
 

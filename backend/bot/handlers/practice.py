@@ -1,6 +1,10 @@
 """Practice loop: serves questions from the user's pool (300 general + their
 Bundesland's 10), records attempts, and edits the question message in place
 to reveal the answer (design §6).
+
+Duplicate callback deliveries (double-tap, redelivery) are absorbed via
+``try_edit``: the reveal / keyboard-clear edit doubles as a test-and-set, so
+a duplicate neither records a second attempt nor sends a second question.
 """
 
 from __future__ import annotations
@@ -9,8 +13,10 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery, FSInputFile, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.bot.editing import try_edit
 from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard
 from backend.core.content import CONTENT_DIR
+from backend.core.i18n import t
 from backend.core.models import Attempt, Question, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.users import get_or_create_user
@@ -67,7 +73,7 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
         return
 
     text = format_question_text(question)
-    keyboard = answer_keyboard(question.id)
+    keyboard = answer_keyboard(question.id, user.ui_lang)
 
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)
@@ -91,36 +97,44 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
         return
 
     user = await get_or_create_user(session, callback.from_user.id)
-    is_correct = chosen_index == question.correct_index
-    session.add(
-        Attempt(
-            user_id=user.id,
-            question_id=question.id,
-            mode="practice",
-            chosen_option=chosen_index,
-            is_correct=is_correct,
-        )
-    )
-    await session.commit()
 
+    # Edit first: it is the idempotency test-and-set. A duplicate delivery
+    # recomputes the identical reveal, Telegram rejects it as "not modified",
+    # and we skip recording a second attempt (but still ack the callback so
+    # the client's spinner clears).
     reveal_text = format_answer_reveal(question, chosen_index)
+    keyboard = next_keyboard(user.ui_lang)
     if callback.message.photo:
-        await callback.message.edit_caption(caption=reveal_text, reply_markup=next_keyboard())
+        edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)
     else:
-        await callback.message.edit_text(reveal_text, reply_markup=next_keyboard())
+        edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
+
+    if await try_edit(edit):
+        session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=chosen_index,
+                is_correct=chosen_index == question.correct_index,
+            )
+        )
+        await session.commit()
     await callback.answer()
 
 
 async def handle_next(callback: CallbackQuery, session: AsyncSession) -> None:
     user = await get_or_create_user(session, callback.from_user.id)
-    await callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD)
-    await send_question(callback.message, session, user)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:  # duplicate taps must not serve a second question
+        await send_question(callback.message, session, user)
     await callback.answer()
 
 
-async def handle_stop(callback: CallbackQuery) -> None:
-    await callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD)
-    await callback.answer("Übung pausiert. Sende /start zum Fortsetzen.")
+async def handle_stop(callback: CallbackQuery, session: AsyncSession) -> None:
+    user = await get_or_create_user(session, callback.from_user.id)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    await callback.answer(t(user.ui_lang, "stopped") if cleared else None)
 
 
 def register_practice_handlers(router: Router) -> None:
