@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from backend.core.bundesland import BUNDESLAENDER
 from backend.core.i18n import UI_LANG_LABELS, t
-from pipelines.bundesland import BUNDESLAENDER
 
 # Telegram won't clear an inline keyboard on edit unless you pass an *empty*
 # markup object — omitting reply_markup (or passing None) leaves the old
@@ -56,16 +56,16 @@ def continue_or_redo_keyboard(ui_lang: str) -> InlineKeyboardMarkup:
     )
 
 
-def answer_keyboard(question_id: int) -> InlineKeyboardMarkup:
+def answer_keyboard(question_id: int, ui_lang: str | None) -> InlineKeyboardMarkup:
     option_buttons = [
         InlineKeyboardButton(text=str(i), callback_data=f"ans:{question_id}:{i - 1}")
         for i in range(1, 5)
     ]
-    stop_button = InlineKeyboardButton(text="⏹ Stop", callback_data="stop")
+    stop_button = InlineKeyboardButton(text=t(ui_lang, "stop"), callback_data="stop")
     return InlineKeyboardMarkup(inline_keyboard=[option_buttons, [stop_button]])
 
 
-def next_keyboard() -> InlineKeyboardMarkup:
+def next_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="➡️ Weiter", callback_data="next")]]
+        inline_keyboard=[[InlineKeyboardButton(text=t(ui_lang, "next"), callback_data="next")]]
     )
