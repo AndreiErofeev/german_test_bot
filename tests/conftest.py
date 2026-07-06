@@ -7,7 +7,7 @@ import backend.core.models  # noqa: F401  (register ORM models on Base.metadata)
 from backend.api.main import create_app
 from backend.core.config import get_settings
 from backend.core.db import Base
-from backend.core.models import Question
+from backend.core.models import Attempt, Question, User
 
 
 @pytest.fixture
@@ -35,7 +35,10 @@ async def db_engine():
     engine = create_async_engine(get_settings().database_url)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        await conn.execute(delete(Question))  # start each DB test from a clean table
+        # FK order: attempts references both users and questions.
+        await conn.execute(delete(Attempt))
+        await conn.execute(delete(Question))
+        await conn.execute(delete(User))
     yield engine
     await engine.dispose()
 
