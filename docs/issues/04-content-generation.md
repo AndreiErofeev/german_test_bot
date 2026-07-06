@@ -31,3 +31,4 @@ Generate the static content per design §7 tier 1: for each of the 460 questions
 - 2026-07-04 — ticket created (not started)
 - 2026-07-06 — ready (blocker #3 done)
 - 2026-07-06 — in progress (part 4a: harness + swarm)
+- 2026-07-06 — harness ready, swarm phase next
