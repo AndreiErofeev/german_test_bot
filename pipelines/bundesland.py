@@ -1,31 +1,15 @@
-"""Bundesland identifiers shared across the ingestion pipeline.
+"""Re-export of backend.core.bundesland for the ingestion pipeline modules.
 
-- ``CODE`` — ISO 3166-2:DE-style two-letter code, used as the question ``scope``.
-- ``NAME`` — the German name exactly as printed in the BAMF PDF section headers.
-- ``BUL_ID`` — the internal id the oet.bamf.de portal uses in its P1_BUL_ID
-  dropdown (harvested from the portal's page-1 HTML).
+The identifiers moved to backend/core so the app layer (bot keyboards,
+question scopes) doesn't depend on the pipelines package; this shim keeps
+the pipeline modules' existing imports working.
 """
 
-# code -> (German name as in the PDF, portal BUL_ID)
-BUNDESLAENDER: dict[str, tuple[str, str]] = {
-    "BW": ("Baden-Württemberg", "2"),
-    "BY": ("Bayern", "3"),
-    "BE": ("Berlin", "4"),
-    "BB": ("Brandenburg", "14"),
-    "HB": ("Bremen", "5"),
-    "HH": ("Hamburg", "6"),
-    "HE": ("Hessen", "7"),
-    "MV": ("Mecklenburg-Vorpommern", "17"),
-    "NI": ("Niedersachsen", "8"),
-    "NW": ("Nordrhein-Westfalen", "9"),
-    "RP": ("Rheinland-Pfalz", "10"),
-    "SL": ("Saarland", "11"),
-    "SN": ("Sachsen", "16"),
-    "ST": ("Sachsen-Anhalt", "13"),
-    "SH": ("Schleswig-Holstein", "12"),
-    "TH": ("Thüringen", "15"),
-}
+from backend.core.bundesland import (
+    BUNDESLAENDER,
+    CODE_TO_BUL_ID,
+    NAME_TO_CODE,
+    STATE_CODES,
+)
 
-NAME_TO_CODE: dict[str, str] = {name: code for code, (name, _) in BUNDESLAENDER.items()}
-CODE_TO_BUL_ID: dict[str, str] = {code: bul for code, (_, bul) in BUNDESLAENDER.items()}
-STATE_CODES: list[str] = list(BUNDESLAENDER.keys())
+__all__ = ["BUNDESLAENDER", "CODE_TO_BUL_ID", "NAME_TO_CODE", "STATE_CODES"]
