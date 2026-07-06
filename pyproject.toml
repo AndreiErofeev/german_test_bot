@@ -24,9 +24,15 @@ dev = [
     "httpx>=0.27",
     "ruff>=0.6",
 ]
+# Only needed to (re)run the BAMF ingestion in pipelines/ — never installed in
+# CI, which validates the committed content/questions.json instead.
+pipeline = [
+    "pymupdf>=1.24",
+    "requests>=2.32",
+]
 
 [tool.setuptools.packages.find]
-include = ["backend*"]
+include = ["backend*", "pipelines*"]
 
 [tool.ruff]
 line-length = 100
