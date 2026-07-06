@@ -2,7 +2,7 @@
 id: 5
 title: "Bot onboarding + practice loop (German only)"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/5
-status: ready
+status: in progress
 agent_model: sonnet
 blocked_by: [3]
 branch: issue-5-bot-practice-loop
@@ -27,3 +27,4 @@ Core bot UX per design §6: /start onboarding via three inline-button steps (UI 
 
 - 2026-07-04 — ticket created (not started)
 - 2026-07-06 — ready (blocker #3 done)
+- 2026-07-06 — in progress
