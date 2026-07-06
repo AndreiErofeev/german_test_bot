@@ -10,12 +10,21 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.utils.token import TokenValidationError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.handlers import create_router
+from backend.bot.session_middleware import DbSessionMiddleware
+from backend.core.db import AsyncSessionLocal
 
 
-def build_dispatcher() -> Dispatcher:
+def build_dispatcher(
+    sessionmaker: async_sessionmaker[AsyncSession] | None = None,
+) -> Dispatcher:
+    """`sessionmaker` defaults to the app's real engine; tests pass their own
+    (per-test engine) sessionmaker to avoid cross-event-loop asyncpg errors.
+    """
     dp = Dispatcher()
+    dp.update.outer_middleware(DbSessionMiddleware(sessionmaker or AsyncSessionLocal))
     dp.include_router(create_router())
     return dp
 
