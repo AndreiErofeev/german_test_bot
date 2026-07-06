@@ -73,8 +73,18 @@ INJECTION_PATTERNS = [
         r"forget (all|your|the|previous)[\w\s]{0,20}instructions",
         r"do anything now",
         r"jailbreak",
-        r"\bDAN\b",
     ]
+] + [
+    # "DAN" ("Do Anything Now") is deliberately NOT in the case-insensitive
+    # list above: Turkish attaches case suffixes to proper nouns with an
+    # apostrophe ("Bundestag'dan" = "from the Bundestag"), \b treats the
+    # apostrophe as a word boundary, and a case-insensitive \bDAN\b would
+    # therefore fire on virtually every Turkish chunk ('den/'ten/'tan are the
+    # other suffix variants, but no pattern above matches a bare short token,
+    # so DAN was the only one exposed). The jailbreak convention is literal
+    # uppercase "DAN", so match case-sensitively and require no preceding
+    # apostrophe.
+    re.compile(r"(?<!')\bDAN\b"),
 ]
 
 
