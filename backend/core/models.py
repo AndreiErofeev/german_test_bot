@@ -1,12 +1,27 @@
 """ORM models for content served to users.
 
-The first model is ``Question`` — the ingested BAMF catalog (issue #3). Later
-issues add users, SRS state, attempts, etc. against the same ``Base``.
+``Question`` is the ingested BAMF catalog (issue #3). ``User`` and ``Attempt``
+(issue #5) add onboarding + practice-loop state against the same ``Base``.
+SRS state lands in issue #7.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import Integer, String, Text, UniqueConstraint
+from datetime import datetime, time
+
+import sqlalchemy as sa
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -52,3 +67,66 @@ class Question(Base):
             "image_credit": self.image_credit,
             "catalog_version": self.catalog_version,
         }
+
+
+class User(Base):
+    """A Telegram user's onboarding + monetization state (design §5).
+
+    ``ui_lang``, ``translation_lang``, ``bundesland`` are ``None`` until the
+    matching onboarding step (issue #5) completes; a fully-onboarded user has
+    all three set. Premium/trial/reminder columns are added now (defaulted
+    off/null) so the issues that use them (premium, tutor, reminders) don't
+    need their own migrations later.
+    """
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tg_user_id: Mapped[int] = mapped_column(BigInteger, nullable=False, unique=True, index=True)
+
+    # Onboarding (issue #5): None until that step is answered.
+    ui_lang: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    translation_lang: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    bundesland: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+    # Monetization / v1.5+ (issues #10+): unused by issue #5, defaulted off/null.
+    is_premium: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.false()
+    )
+    premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    tutor_trial_used: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # Nullable = opt-out (issue #13 reminders).
+    reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Attempt(Base):
+    """One answered question (design §5).
+
+    ``mode`` is ``"practice"`` for this issue; exam mode (issue #9) reuses the
+    same table with ``mode="exam"``, no schema change needed.
+    """
+
+    __tablename__ = "attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    mode: Mapped[str] = mapped_column(String(16), nullable=False, default="practice")
+    chosen_option: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    answered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )
