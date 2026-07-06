@@ -9,6 +9,8 @@ branch: issue-4-content-generation
 ---
 
 > **Note:** Executed as parallel Haiku sub-agents, one per (language x ~50-question chunk).
+>
+> **Split execution (2026-07-06):** Part 4a (now): staging harness + Haiku swarm + merged content JSONs + validation tests. Part 4b (after issue #5 merges): migration + seed — deferred because #5's unmerged branch owns migration 0003, and a second 0003 here would fork the Alembic history. Owner answer sign-off gate: PASSED 2026-07-06 (25/25 live-portal verified, see docs/answer-spot-check.md).
 
 ## What to build
 Generate the static content per design §7 tier 1: for each of the 460 questions — translations of question+options into EN/RU/TR, and a short pedagogical explanation of the correct answer in DE/EN/RU/TR. Explanation should also give hint how easily to memorize question-answer. Output into content/ JSON matching the validation schema, plus migrations/seed for question_translations and explanations tables.

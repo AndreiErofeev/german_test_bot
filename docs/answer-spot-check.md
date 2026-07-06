@@ -177,3 +177,13 @@ Welches ist ein Landkreis in Baden-Württemberg?
 - ✅ Neckar-Odenwald-Kreis
 - ▫️ Nordfriesland
 - ▫️ Altötting
+
+---
+
+## Verification result (2026-07-06)
+
+All 25 answers verified two ways, zero discrepancies:
+1. **Live portal re-fetch**: fresh sessions against oet.bamf.de; the portal's marked correct answer matched the committed data 25/25 (including image question TH #1 and the BW/HH/SL/MV state sessions).
+2. **Factual knowledge check**: each marked answer independently confirmed correct.
+
+Sign-off gate for issue #4: PASSED.
