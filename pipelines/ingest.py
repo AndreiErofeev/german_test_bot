@@ -141,6 +141,18 @@ def scrape_portal(delay: float) -> dict:
     return result
 
 
+# Options whose divergence from the PDF wording was manually reviewed against
+# both official sources: single-word variants of the same distractor, not
+# content differences. Keyed (scope, catalog_number, exact portal text) so the
+# exemption cannot silently widen. Anything else that fails the token test is
+# an error that stops the build.
+REVIEWED_VARIANTS: set[tuple[str, int, str]] = {
+    ("general", 35, "Kirchensteuern"),  # PDF: "Kirchensteuer"
+    ("general", 45, "Hausratversicherung"),  # PDF: "Hausratsversicherung"
+    ("general", 135, "Selbständige"),  # PDF: "Selbstständige"
+}
+
+
 def _cross_check(
     scope: str, number: int, portal: dict, pdf_q: PdfQuestion, problems: list[str]
 ) -> None:
@@ -148,28 +160,25 @@ def _cross_check(
 
     The two official sources word options slightly differently (gender-pair order
     "Einwohner / Einwohnerinnen" vs "Einwohnerinnen/Einwohner", trailing periods,
-    spacing), so an exact-text match is wrong. Instead require that the option's
-    significant word-tokens are essentially all present in the PDF question block
-    — enough to prove identity, robust to formatting. Image questions with pure
-    "1".."4" options carry no words and are verified by their composite image.
+    spacing, stray diacritics), so an exact-text match is wrong. Instead, after
+    folding diacritics, at least half of every option's word-tokens must appear
+    in the PDF question's text — enough to prove identity, robust to formatting.
+    The only exemptions are the pinned, manually reviewed REVIEWED_VARIANTS.
+    Image questions with pure "1".."4" options carry no words and are verified
+    by their composite image instead.
     """
     block = _tokens(pdf_q.block_text)
-    text_opts = [o for o in portal["options"] if _tokens(o)]
-    if not text_opts:
-        return  # all-picture options ("1".."4") — verified via the composite image
-    matched = sum(1 for o in text_opts if len(_tokens(o) - block) * 2 <= len(_tokens(o)))
-    # Identity is proven when (nearly) all textual options are present in the
-    # PDF question. One diverging option is tolerated: the sources carry minor
-    # official wording variants of single distractors — e.g. PDF
-    # "Kirchensteuer" vs portal "Kirchensteuern" (#35), "Hausratsversicherung"
-    # vs "Hausratversicherung" (#45), "Selbstständige" vs "Selbständige"
-    # (#135) — all manually reviewed as the same question. Two or more
-    # diverging options means the questions don't line up: review required.
-    if matched < max(len(text_opts) - 1, 1):
-        unmatched = [o for o in text_opts if len(_tokens(o) - block) * 2 > len(_tokens(o))]
+    for opt in portal["options"]:
+        toks = _tokens(opt)
+        if not toks:
+            continue  # picture option ("1".."4") — nothing textual to match
+        if len(toks - block) * 2 <= len(toks):
+            continue  # matched
+        if (scope, number, opt) in REVIEWED_VARIANTS:
+            continue
         problems.append(
-            f"{scope}#{number}: portal/PDF question mismatch "
-            f"({matched}/{len(text_opts)} options found in PDF; unmatched: {unmatched!r})"
+            f"{scope}#{number}: option does not match the PDF question "
+            f"(missing tokens {sorted(toks - block)}): {opt!r}"
         )
 
 
@@ -244,8 +253,11 @@ def main() -> None:
         print(f"\n!! {len(problems)} cross-validation problem(s):")
         for p in problems:
             print(f"   {p}")
-    else:
-        print("cross-validation: every portal question matches its PDF counterpart")
+        raise SystemExit(
+            f"refusing to write {CATALOG_PATH.name}: the sources disagree — "
+            "review the problems above before shipping"
+        )
+    print("cross-validation: every portal question matches its PDF counterpart")
 
     CATALOG_PATH.write_text(
         json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
