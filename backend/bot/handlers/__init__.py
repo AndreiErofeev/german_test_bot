@@ -1,0 +1,16 @@
+"""aiogram handlers, split by concern once the single-file module outgrew
+~300 lines. `create_router()` stays the one public entry point — shared by
+both long-polling (dev) and webhook (prod), and by tests.
+"""
+
+from aiogram import Router
+
+from backend.bot.handlers.onboarding import register_onboarding_handlers
+from backend.bot.handlers.practice import register_practice_handlers
+
+
+def create_router() -> Router:
+    router = Router(name="core")
+    register_onboarding_handlers(router)
+    register_practice_handlers(router)
+    return router
