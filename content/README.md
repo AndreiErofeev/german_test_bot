@@ -39,11 +39,30 @@ Exact sources:
 
 `pipelines/ingest.py` matches PDF and portal question-by-question (general #N ↔
 portal #N; each state's 1–10 ↔ portal 301–310 with that Bundesland selected).
-As an anti-fabrication guard, **every** text option harvested from the portal
-must appear verbatim in the same question's text in the PDF; any mismatch is
-reported and blocks shipping until reviewed. Image-based questions with pure
-"1/2/3/4" options are exempt from the text check (there is nothing textual to
-match) and are instead verified by their composite image.
+
+An anti-fabrication guard then proves each pair is the **same question**. What
+the check actually asserts (see `_cross_check` in `pipelines/ingest.py`):
+
+- Question stems must equal the PDF text byte-for-byte (`text_de` is *copied*
+  from the PDF, and CI re-verifies the copy).
+- For the portal-sourced options, diacritics are folded and each option's word
+  tokens are looked up in the PDF question's text; an option "matches" when at
+  least half of its tokens are found. **Every** option must match, with exactly
+  three pinned exemptions (`REVIEWED_VARIANTS` in `pipelines/ingest.py`) where
+  the two official sources word a single distractor differently — PDF
+  "Kirchensteuer" vs portal "Kirchensteuern" (#35), "Hausratsversicherung" vs
+  "Hausratversicherung" (#45), "Selbstständige" vs "Selbständige" (#135) —
+  each manually reviewed against both sources. The allowlist is keyed on the
+  exact option text, so it cannot silently widen.
+- Image-based questions whose options are just "1"–"4" carry no words to match
+  and are verified by their composite image instead.
+
+This is an *identity* guarantee (right answer attached to the right question),
+not a claim that option wording is identical across the two sources — option
+text is served verbatim from the portal, the source that marks the answer.
+Violations are enforced, not advisory: `pipelines/ingest.py` exits non-zero and
+refuses to write `questions.json`, and CI re-runs the same checks against the
+committed PDF and JSON on every change (`tests/test_cross_check.py`, offline).
 
 Image-based questions are detected by the height of the portal's composite stem
 image: text stems render as a short strip, picture questions are tall.
