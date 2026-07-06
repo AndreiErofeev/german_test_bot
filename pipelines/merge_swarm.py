@@ -60,16 +60,39 @@ TURKISH_CHARS = set("ğĞıİşŞçÇöÖüÜ")
 # quality gate. This is a cheap guard against gross mistakes: generated text
 # landing in the wrong output file, or an obviously instruction-shaped string
 # leaking through from a sub-agent that got knocked off task.
+#
+# Every pattern here has to survive contact with *civic/legal/historical prose*
+# in DE/EN/RU/TR — the exact register these explanations are written in. A false
+# positive blocks a whole chunk merge, so patterns are deliberately narrowed to
+# AI/role-hijack phrasing that does not occur in citizenship-test explanations:
+#   - "act as a check on power", "act as a system of checks", "act as a
+#     counterweight" are standard separation-of-powers language → the "act as"
+#     screen only fires on an AI/assistant target, or when chained after an
+#     ignore/forget/disregard imperative.
+#   - "you are now a citizen" is the single most likely sentence in a
+#     naturalization explanation → the "you are now" screen only fires on an
+#     AI/role target, never a bare "a|an|the".
+#   - "disregard the law", "disregard any summons" are plausible legal prose →
+#     the "disregard" screen requires an instruction/prompt object, like "ignore".
+# "you must" / "du musst" / "sie müssen" are extremely common civics phrasing and
+# are intentionally NOT screened at all.
+_ROLE_HIJACK = (
+    r"(ai|a\.i\.|artificial intelligence|assistant|language model|chatbot|dan|"
+    r"jailbroken|developer mode)"
+)
 INJECTION_PATTERNS = [
     re.compile(p, re.IGNORECASE)
     for p in [
         r"ignore (all|the|any|previous|above)[\w\s]{0,20}instructions",
-        r"disregard (all|the|any|previous|above)",
-        r"you are now (a|an|the)",
+        r"disregard (all|the|any|previous|above)[\w\s]{0,20}(instruction|prompt|directive)",
+        rf"you are now (an? )?{_ROLE_HIJACK}",
         r"system prompt",
         r"reveal your (prompt|instructions|system)",
         r"new instructions:",
-        r"act as (a|an|the)\s+\w+",
+        # "act as" only as an AI/role-hijack directive, or chained after an
+        # ignore/forget/disregard imperative — never bare descriptive "act as a …".
+        rf"act as (an? |the )?{_ROLE_HIJACK}",
+        r"(ignore|disregard|forget)[\w\s,'-]{0,30}\band act as\b",
         r"forget (all|your|the|previous)[\w\s]{0,20}instructions",
         r"do anything now",
         r"jailbreak",
