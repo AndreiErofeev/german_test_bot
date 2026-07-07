@@ -2,7 +2,7 @@
 id: 4
 title: "Content generation swarm: EN/RU/TR translations + DE/EN/RU/TR explanations"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/4
-status: in progress
+status: in review
 agent_model: haiku
 blocked_by: [3]
 branch: issue-4-content-generation
@@ -32,3 +32,4 @@ Generate the static content per design §7 tier 1: for each of the 460 questions
 - 2026-07-06 — ready (blocker #3 done)
 - 2026-07-06 — in progress (part 4a: harness + swarm)
 - 2026-07-06 — harness ready, swarm phase next
+- 2026-07-07 — swarm complete: 1380 translations + 1840 explanations merged, 14 validation tests pass; in review
