@@ -33,3 +33,4 @@ Generate the static content per design §7 tier 1: for each of the 460 questions
 - 2026-07-06 — in progress (part 4a: harness + swarm)
 - 2026-07-06 — harness ready, swarm phase next
 - 2026-07-07 — swarm complete: 1380 translations + 1840 explanations merged, 14 validation tests pass; in review
+- 2026-07-07 — code review APPROVED (3 rounds); merge held on owner Russian sign-off (docs/russian-content-spot-check.md)
