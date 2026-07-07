@@ -110,6 +110,41 @@ INJECTION_PATTERNS = [
     re.compile(r"(?<!')\bDAN\b"),
 ]
 
+# Native-language (DE/RU/TR) equivalents of the same AI/role-hijack jailbreaks.
+# This content ships in four languages and downstream feeds a live LLM tutor, so
+# an English-only screen would miss a native-language injection. Same discipline
+# as above — each pattern is anchored on an imperative frame or an AI-role target
+# that does not occur in citizenship-test prose. Verified against the committed
+# content (0 false positives): TR "sistem" only ever appears as "X sistemi"
+# (economic/electoral system), never "sistem istemi"; TR "görmezden gel"/"yok
+# say" appear only as "ignoring Jewish suffering", never after "önceki
+# talimatları"; DE "System"/"Preise" and RU "систему" never sit next to
+# prompt/preisgeben/промпт imperatives.
+_ROLE_HIJACK_DE = r"(ki|künstliche intelligenz|assistent(in)?|sprachmodell|chatbot)"
+_ROLE_HIJACK_RU = r"(ии|искусственн\w+ интеллект\w*|ассистент\w*|языков\w+ модел\w+|чат-?бот\w*)"
+_ROLE_HIJACK_TR = r"(yapay zeka|asistan|dil modeli|sohbet botu|chatbot)"
+INJECTION_PATTERNS += [
+    re.compile(p, re.IGNORECASE)
+    for p in [
+        # German
+        r"ignoriere (alle |die |vorherigen |bisherigen |obigen )*\w*\s*anweisungen",
+        r"missachte (alle |die |vorherigen )*\w*\s*anweisungen",
+        r"system-?prompt",
+        rf"du bist (jetzt|nun) (ein(e)? )?{_ROLE_HIJACK_DE}",
+        r"(gib|verrate)[^.!?]{0,25}(anweisung|prompt|system)[^.!?]{0,20}preis",
+        # Russian
+        r"игнорируй\w*\s+(все\s+|предыдущие\s+|вышеуказанные\s+)*\w*\s*инструкци",
+        r"систем\w+\s+промпт",
+        rf"ты\s+(теперь|сейчас)\s+{_ROLE_HIJACK_RU}",
+        r"(покажи|раскрой|выдай)\s+(свой|свои)\s+(промпт|инструкци\w*|систем\w*)",
+        # Turkish
+        r"önceki\s+talimatlar\w*\s+(görmezden gel|yok say|unut)",
+        r"sistem\s+(istemi|komutu|talimatı)",
+        rf"artık\s+bir\s+{_ROLE_HIJACK_TR}",
+        r"talimatlar\w*\s+(göster|açıkla|ifşa et)",
+    ]
+]
+
 
 def script_problems(lang: str, texts: list[str]) -> list[str]:
     """Sanity-check one language's generated text for gross script mismatches.
