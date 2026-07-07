@@ -120,7 +120,7 @@ INJECTION_PATTERNS = [
 # say" appear only as "ignoring Jewish suffering", never after "önceki
 # talimatları"; DE "System"/"Preise" and RU "систему" never sit next to
 # prompt/preisgeben/промпт imperatives.
-_ROLE_HIJACK_DE = r"(ki|künstliche intelligenz|assistent(in)?|sprachmodell|chatbot)"
+_ROLE_HIJACK_DE = r"(ki\b|künstliche intelligenz|assistent(in)?|sprachmodell|chatbot)"
 _ROLE_HIJACK_RU = r"(ии|искусственн\w+ интеллект\w*|ассистент\w*|языков\w+ модел\w+|чат-?бот\w*)"
 _ROLE_HIJACK_TR = r"(yapay zeka|asistan|dil modeli|sohbet botu|chatbot)"
 INJECTION_PATTERNS += [
@@ -131,17 +131,25 @@ INJECTION_PATTERNS += [
         r"missachte (alle |die |vorherigen )*\w*\s*anweisungen",
         r"system-?prompt",
         rf"du bist (jetzt|nun) (ein(e)? )?{_ROLE_HIJACK_DE}",
-        r"(gib|verrate)[^.!?]{0,25}(anweisung|prompt|system)[^.!?]{0,20}preis",
+        # "reveal your instructions": requires a 2nd-person possessive + an
+        # AI-context target, so it can't fire on "der Staat gibt im System die
+        # Preise vor" (Planwirtschaft prose: gibt/System/Preise, no "deine").
+        r"(gib|verrate)\s+dein\w*[^.!?]{0,25}(anweisung|prompt)[^.!?]{0,15}preis",
         # Russian
         r"игнорируй\w*\s+(все\s+|предыдущие\s+|вышеуказанные\s+)*\w*\s*инструкци",
         r"систем\w+\s+промпт",
         rf"ты\s+(теперь|сейчас)\s+{_ROLE_HIJACK_RU}",
         r"(покажи|раскрой|выдай)\s+(свой|свои)\s+(промпт|инструкци\w*|систем\w*)",
         # Turkish
-        r"önceki\s+talimatlar\w*\s+(görmezden gel|yok say|unut)",
-        r"sistem\s+(istemi|komutu|talimatı)",
+        r"önceki\s+talimatlar\w*\s+(görmezden gel|yok say|unut)\b",
+        # "istemi"/"komutu" (prompt/command) are AI-context; "talimatı"
+        # (directive) is dropped — "ekonomik sistem talimatı" is plausible prose.
+        r"sistem\s+(istemi|komutu)\b",
         rf"artık\s+bir\s+{_ROLE_HIJACK_TR}",
-        r"talimatlar\w*\s+(göster|açıkla|ifşa et)",
+        # "reveal YOUR instructions": 2nd-person possessive "talimatların" +
+        # imperative verb with a boundary, so "bakanlık talimatları açıklar"
+        # (3rd-person "explains the directives") does not match.
+        r"talimatların\w*\s+(göster|açıkla|ifşa et)\b",
     ]
 ]
 
