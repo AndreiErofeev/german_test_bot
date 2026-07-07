@@ -1,7 +1,7 @@
 # Russian content spot-check — 15 random questions (seed 7)
 
-For each: the original German question + the Russian translation, correct answer, and the Russian explanation (why + memorization hint).
-Please judge the **Russian quality** — is the translation faithful and natural, the explanation correct, the hint genuinely useful? Reply 'all good' or list the numbers with problems and what's wrong.
+For each: German question + Russian translation, correct answer, and the Russian explanation (why + hint).
+Please judge the **Russian quality** — faithful/natural translation, correct explanation, useful hint. Reply 'all good' or list the numbers with problems.
 
 ## 1. general #166
 **DE:** Bei welchen Demonstrationen in Deutschland riefen die Menschen "Wir sind das Volk"?
