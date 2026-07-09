@@ -74,6 +74,19 @@ def next_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
     )
 
 
+def why_next_keyboard(question_id: int, ui_lang: str | None) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t(ui_lang, "why"), callback_data=f"why:{question_id}"
+                ),
+                InlineKeyboardButton(text=t(ui_lang, "next"), callback_data="next"),
+            ]
+        ]
+    )
+
+
 def exam_answer_keyboard(
     session_id: int, index: int, ui_lang: str | None
 ) -> InlineKeyboardMarkup:

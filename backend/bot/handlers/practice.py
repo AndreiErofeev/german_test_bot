@@ -17,8 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
-from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard
+from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard, why_next_keyboard
 from backend.core.content import CONTENT_DIR
+from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
@@ -153,7 +154,7 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     # and we skip recording a second attempt (but still ack the callback so
     # the client's spinner clears).
     reveal_text = format_answer_reveal(question, chosen_index)
-    keyboard = next_keyboard(user.ui_lang)
+    keyboard = why_next_keyboard(question.id, user.ui_lang)
     if callback.message.photo:
         edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)
     else:
@@ -175,6 +176,26 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     await callback.answer()
 
 
+async def handle_why(callback: CallbackQuery, session: AsyncSession) -> None:
+    question_id = int(callback.data.split(":", 1)[1])
+    user = await get_or_create_user(session, callback.from_user.id)
+    lang = explanation_lang(user)
+    explanation = await get_explanation(session, question_id, lang)
+    if explanation is None:
+        await callback.answer()
+        return
+
+    # Same test-and-set idea as handle_next: swap the keyboard from
+    # [Why][Next] to [Next] first; only the tap that actually changes it
+    # (i.e. the first one) goes on to send the explanation.
+    keyboard = next_keyboard(user.ui_lang)
+    served = await try_edit(callback.message.edit_reply_markup(reply_markup=keyboard))
+    if served:
+        text = f"💡 {html.escape(explanation.why)}\n\n🧠 {html.escape(explanation.hint)}"
+        await callback.message.answer(text)
+    await callback.answer()
+
+
 async def handle_next(callback: CallbackQuery, session: AsyncSession) -> None:
     user = await get_or_create_user(session, callback.from_user.id)
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
@@ -191,5 +212,6 @@ async def handle_stop(callback: CallbackQuery, session: AsyncSession) -> None:
 
 def register_practice_handlers(router: Router) -> None:
     router.callback_query.register(handle_answer, F.data.startswith("ans:"))
+    router.callback_query.register(handle_why, F.data.startswith("why:"))
     router.callback_query.register(handle_next, F.data == "next")
     router.callback_query.register(handle_stop, F.data == "stop")

@@ -1,8 +1,9 @@
 """GET /api/questions/{id} debug endpoint (issue #3 acceptance criterion;
-`?lang=` translation payload added in issue #6)."""
+`?lang=` translation payload added in issue #6; `?lang=` explanation payload
+added in issue #8)."""
 
 from backend.core.db import get_session
-from backend.core.models import Question, QuestionTranslation
+from backend.core.models import Explanation, Question, QuestionTranslation
 
 
 async def _seed_one(db_session, **overrides) -> Question:
@@ -43,6 +44,21 @@ async def _seed_translation(db_session, question: Question, **overrides) -> Ques
     await db_session.commit()
     await db_session.refresh(translation)
     return translation
+
+
+async def _seed_explanation(db_session, question: Question, **overrides) -> Explanation:
+    defaults = dict(
+        question_id=question.id,
+        lang="ru",
+        why="Потому что чёрно-красно-золотой — цвета флага Германии.",
+        hint="Чёрно-красно-золотой снизу вверх, как флаг.",
+    )
+    defaults.update(overrides)
+    explanation = Explanation(**defaults)
+    db_session.add(explanation)
+    await db_session.commit()
+    await db_session.refresh(explanation)
+    return explanation
 
 
 async def test_get_question_returns_row_with_image(app, client, db_session, db_sessionmaker):
@@ -149,3 +165,89 @@ async def test_get_question_with_unknown_lang_translation_is_null(
     response = await client.get(f"/api/questions/{question.id}?lang=fr")
 
     assert response.json()["translation"] is None
+
+
+# --- explanation payload (issue #8) -------------------------------------------
+
+
+async def test_get_question_with_lang_includes_explanation(
+    app, client, db_session, db_sessionmaker
+):
+    question = await _seed_one(db_session)
+    explanation = await _seed_explanation(db_session, question, lang="ru")
+
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+    response = await client.get(f"/api/questions/{question.id}?lang=ru")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["explanation"] == {
+        "lang": "ru",
+        "why": explanation.why,
+        "hint": explanation.hint,
+    }
+
+
+async def test_get_question_with_de_lang_includes_german_explanation(
+    app, client, db_session, db_sessionmaker
+):
+    # Unlike translations, explanations DO exist for "de".
+    question = await _seed_one(db_session)
+    explanation = await _seed_explanation(
+        db_session, question, lang="de", why="Weil...", hint="Merk dir..."
+    )
+
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+    response = await client.get(f"/api/questions/{question.id}?lang=de")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["explanation"] == {
+        "lang": "de",
+        "why": explanation.why,
+        "hint": explanation.hint,
+    }
+
+
+async def test_get_question_without_lang_explanation_is_null(
+    app, client, db_session, db_sessionmaker
+):
+    question = await _seed_one(db_session)
+    await _seed_explanation(db_session, question)
+
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+    response = await client.get(f"/api/questions/{question.id}")
+
+    assert response.json()["explanation"] is None
+
+
+async def test_get_question_with_lang_no_explanation_row_is_null(
+    app, client, db_session, db_sessionmaker
+):
+    question = await _seed_one(db_session)
+    await _seed_explanation(db_session, question, lang="ru")  # only "ru" exists
+
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+    response = await client.get(f"/api/questions/{question.id}?lang=fr")
+
+    assert response.json()["explanation"] is None
