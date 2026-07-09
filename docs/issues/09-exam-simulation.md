@@ -2,7 +2,7 @@
 id: 9
 title: "Exam simulation: 33 questions, 60-min timer, result card with share button"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/9
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: [5]
 branch: issue-9-exam-simulation
@@ -41,3 +41,11 @@ Per design §6: /exam draws 33 questions from the user's pool (real-exam composi
   task. TDD'd scoring/finalize first; 147/147 tests green (25 new), ruff
   clean, migration round-trip (upgrade head → downgrade 0005 → upgrade
   head → `0006 (head)`) verified against dev Postgres.
+- 2026-07-09 — reviewed (separate Sonnet reviewer): spec ✅, quality Needs
+  fixes — 1 Important (no ownership check on exam-answer callback: a forged
+  session_id could write into another user's exam). Fixed (commit e44f539):
+  handle_exam_answer now no-ops when the tapping user != exam owner, with a
+  RED→GREEN non-owner test; also added a direct weak-area render test.
+  Re-review: Resolved, no remaining Critical/Important. 150/150 tests green.
+- 2026-07-09 — done (merged to main). Deferred to final review: repeated
+  /exam while a question is outstanding re-sends it (bounded, last-write-wins).
