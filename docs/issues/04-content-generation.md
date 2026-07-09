@@ -2,7 +2,7 @@
 id: 4
 title: "Content generation swarm: EN/RU/TR translations + DE/EN/RU/TR explanations"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/4
-status: in review
+status: done
 agent_model: haiku
 blocked_by: [3]
 branch: issue-4-content-generation
@@ -18,10 +18,10 @@ Generate the static content per design §7 tier 1: for each of the 460 questions
 **Execution: parallel Haiku sub-agents, one per (language × ~50-question chunk)** — ≈30 small tasks so no single agent handles more than 50 questions. Each agent gets: its question chunk (German text, options, correct answer) and writes translation + explanation together per question. A coordinating task merges chunks and runs validation.
 
 ## Acceptance criteria
-- [ ] CI content tests: a translation exists for every (question × EN/RU/TR) and an explanation for every (question × DE/EN/RU/TR) — no gaps, valid question IDs
-- [ ] Explanations reference the correct answer; ≤ ~120 words each
-- [ ] Owner spot-check of a random Russian sample signed off before merge
-- [ ] Seed loads translations + explanations idempotently
+- [x] CI content tests: a translation exists for every (question × EN/RU/TR) and an explanation for every (question × DE/EN/RU/TR) — no gaps, valid question IDs
+- [x] Explanations reference the correct answer; ≤ ~120 words each
+- [x] Owner spot-check of a random Russian sample signed off before merge
+- [ ] Seed loads translations + explanations idempotently — **4b, deferred to land with #5**
 
 ## Blocked by
 - #3
@@ -34,3 +34,5 @@ Generate the static content per design §7 tier 1: for each of the 460 questions
 - 2026-07-06 — harness ready, swarm phase next
 - 2026-07-07 — swarm complete: 1380 translations + 1840 explanations merged, 14 validation tests pass; in review
 - 2026-07-07 — code review APPROVED (3 rounds); merge held on owner Russian sign-off (docs/russian-content-spot-check.md)
+- 2026-07-08 — hint rework: German-anchored memory aids for all non-image hints + honest no-option-number template for the 43 image questions (docs/2026-07-08-hint-rework-design.md, pipelines/rework_hints.py)
+- 2026-07-09 — owner signed off on regenerated Russian sample; two flags addressed (negation-aware + sharper anchors via ANCHOR_OVERRIDES); merged to main; GitHub issue closed. 4a done; **4b (migration + seed) folds into #5**
