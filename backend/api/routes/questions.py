@@ -6,6 +6,10 @@ this is the minimal surface to inspect ingested content end to end.
 
 `?lang=` (issue #6) adds a `translation` key sourced from QuestionTranslation:
 `{"lang", "text", "options"}` when a row exists for (id, lang), else `null`.
+
+`?lang=` (issue #8) also adds an `explanation` key sourced from Explanation:
+`{"lang", "why", "hint"}` when a row exists for (id, lang), else `null`. Unlike
+translations, explanations exist for `de` too, so `?lang=de` returns one.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.db import get_session
+from backend.core.explanations import get_explanation
 from backend.core.models import Question, QuestionTranslation
 
 router = APIRouter(prefix="/api")
@@ -27,6 +32,7 @@ async def get_question(
         raise HTTPException(status_code=404, detail="question not found")
 
     translation = None
+    explanation = None
     if lang:
         translation = await session.scalar(
             select(QuestionTranslation).where(
@@ -34,11 +40,17 @@ async def get_question(
                 QuestionTranslation.lang == lang,
             )
         )
+        explanation = await get_explanation(session, question_id, lang)
 
     body = question.as_dict()
     body["translation"] = (
         {"lang": translation.lang, "text": translation.text, "options": translation.options}
         if translation is not None
+        else None
+    )
+    body["explanation"] = (
+        {"lang": explanation.lang, "why": explanation.why, "hint": explanation.hint}
+        if explanation is not None
         else None
     )
     return body

@@ -17,7 +17,7 @@ from sqlalchemy import select
 from backend.bot.handlers.practice import send_question
 from backend.bot.setup import build_dispatcher
 from backend.core.i18n import t
-from backend.core.models import Attempt, Question, QuestionTranslation, User
+from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, User
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
 
@@ -49,6 +49,21 @@ async def _seed_user(db_session, **overrides) -> User:
     await db_session.commit()
     await db_session.refresh(user)
     return user
+
+
+async def _seed_explanation(db_session, question: Question, **overrides) -> Explanation:
+    defaults = dict(
+        question_id=question.id,
+        lang="de",
+        why="Weil Schwarz-Rot-Gold die Farben der deutschen Flagge sind.",
+        hint="Schwarz-Rot-Gold: von unten nach oben wie die Flagge.",
+    )
+    defaults.update(overrides)
+    explanation = Explanation(**defaults)
+    db_session.add(explanation)
+    await db_session.commit()
+    await db_session.refresh(explanation)
+    return explanation
 
 
 async def _seed_translation(db_session, question: Question, **overrides) -> QuestionTranslation:
@@ -90,7 +105,7 @@ async def test_correct_answer_marks_choice_and_records_attempt(db_session, db_se
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
     assert len(edits) == 1
     assert "Schwarz-Rot-Gold ✅" in edits[0].text
-    assert edits[0].reply_markup.inline_keyboard[0][0].callback_data == "next"
+    assert edits[0].reply_markup.inline_keyboard[0][1].callback_data == "next"
 
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 1
@@ -240,7 +255,7 @@ async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, 
     assert "Welche Farben" in sent[0].text  # the question itself stays German
 
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
-    assert edits[0].reply_markup.inline_keyboard[0][0].text == t("ru", "next")
+    assert edits[0].reply_markup.inline_keyboard[0][1].text == t("ru", "next")
     await bot.session.close()
 
 
@@ -300,6 +315,292 @@ async def test_duplicate_stop_callback_is_answered_without_error(db_session, db_
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2
+    await bot.session.close()
+
+
+# --- Why button: pre-generated explanation, no LLM call (issue #8) -----------
+# `handle_why` only ever reads the `explanations` table seeded by issue 4b's
+# content pipeline; asserting the served text equals the seeded DB row (rather
+# than any computed/generated text) is the evidence there's no LLM in this path.
+
+
+async def test_answer_reveal_keyboard_has_why_and_next_buttons(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    row = edits[0].reply_markup.inline_keyboard[0]
+    assert len(row) == 2
+    assert row[0].callback_data == f"why:{question.id}"
+    assert row[1].callback_data == "next"
+    await bot.session.close()
+
+
+async def test_wrong_answer_reveal_keyboard_also_has_why_button(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    row = edits[0].reply_markup.inline_keyboard[0]
+    assert row[0].callback_data == f"why:{question.id}"
+    assert row[1].callback_data == "next"
+    await bot.session.close()
+
+
+async def test_why_button_after_correct_answer_sends_explanation_from_db(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    explanation = await _seed_explanation(db_session, question, lang="de")
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert explanation.why in sent[0].text
+    assert explanation.hint in sent[0].text
+    await bot.session.close()
+
+
+async def test_why_button_after_wrong_answer_sends_explanation_from_db(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    explanation = await _seed_explanation(db_session, question, lang="de")
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert explanation.why in sent[0].text
+    assert explanation.hint in sent[0].text
+    await bot.session.close()
+
+
+async def test_why_uses_translation_lang_when_it_is_a_real_language(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    ru_explanation = await _seed_explanation(
+        db_session, question, lang="ru", why="ru why text", hint="ru hint text"
+    )
+    await _seed_explanation(db_session, question, lang="de", why="de why text", hint="de hint text")
+    await _seed_user(db_session, ui_lang="de", translation_lang="ru")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert ru_explanation.why in sent[0].text
+    await bot.session.close()
+
+
+async def test_why_falls_back_to_ui_lang_when_translation_lang_is_the_string_none(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    en_explanation = await _seed_explanation(
+        db_session, question, lang="en", why="en why text", hint="en hint text"
+    )
+    await _seed_user(db_session, ui_lang="en", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert en_explanation.why in sent[0].text
+    await bot.session.close()
+
+
+async def test_why_falls_back_to_ui_lang_when_translation_lang_is_null(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    en_explanation = await _seed_explanation(
+        db_session, question, lang="en", why="en why text 2", hint="en hint text 2"
+    )
+    await _seed_user(db_session, ui_lang="en", translation_lang=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert en_explanation.why in sent[0].text
+    await bot.session.close()
+
+
+async def test_duplicate_why_callback_sends_only_one_explanation_message(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_explanation(db_session, question, lang="de")
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"why:{question.id}")
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+    await dp.feed_update(bot, callback_update(update_id=3, **tap))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+
+    # all three taps (answer + two why taps) got acked — no stuck spinner
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 3
+    await bot.session.close()
+
+
+async def test_after_why_keyboard_is_just_next_and_next_still_works(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_explanation(db_session, question, lang="de")
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    markup_edits = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(markup_edits) == 1
+    keyboard = markup_edits[0].reply_markup.inline_keyboard
+    assert len(keyboard[0]) == 1
+    assert keyboard[0][0].callback_data == "next"
+
+    await dp.feed_update(
+        bot, callback_update(update_id=3, chat_id=42, message_id=10, data="next")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 2  # the explanation message, then the new question from Next
+    await bot.session.close()
+
+
+async def test_why_button_missing_explanation_row_is_answered_without_crashing(
+    db_session, db_sessionmaker
+):
+    # Defensive path only; every (question, lang) should exist in practice.
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent == []
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
+
+
+async def test_why_message_escapes_html_special_characters(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_explanation(db_session, question, lang="de", why="A & B < C?", hint="<tag> & stuff")
+    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+        ),
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data=f"why:{question.id}")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert "A &amp; B &lt; C?" in sent[0].text
+    assert "&lt;tag&gt; &amp; stuff" in sent[0].text
     await bot.session.close()
 
 
