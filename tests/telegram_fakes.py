@@ -23,12 +23,17 @@ from aiogram.methods import (
     EditMessageCaption,
     EditMessageReplyMarkup,
     EditMessageText,
+    GetMe,
     SendMessage,
     SendPhoto,
     TelegramMethod,
 )
 from aiogram.methods.base import TelegramType
-from aiogram.types import Chat, InlineKeyboardMarkup, Message, PhotoSize, Update
+from aiogram.types import Chat, InlineKeyboardMarkup, Message, PhotoSize, Update, User
+
+# Fake bot identity for GetMe (needed to build the exam result card's share
+# deep link, `https://t.me/<username>` — issue #9).
+FAKE_BOT_USERNAME = "test_einbuergerungstest_bot"
 
 # aiogram prefixes "Telegram server says - " itself when rendering the error.
 NOT_MODIFIED = (
@@ -139,6 +144,10 @@ class RecordingSession(BaseSession):
             )
         if isinstance(method, AnswerCallbackQuery):
             return True
+        if isinstance(method, GetMe):
+            return User(
+                id=bot.id, is_bot=True, first_name="Test Bot", username=FAKE_BOT_USERNAME
+            )
         raise NotImplementedError(f"unhandled method in test: {method!r}")
 
     async def stream_content(

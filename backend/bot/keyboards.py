@@ -1,10 +1,13 @@
-"""Inline keyboard builders shared by onboarding and practice handlers."""
+"""Inline keyboard builders shared by onboarding, practice and exam handlers."""
 
 from __future__ import annotations
+
+from urllib.parse import quote
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from backend.core.bundesland import BUNDESLAENDER
+from backend.core.exam import ExamResult
 from backend.core.i18n import UI_LANG_LABELS, t
 
 # Telegram won't clear an inline keyboard on edit unless you pass an *empty*
@@ -69,3 +72,39 @@ def next_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text=t(ui_lang, "next"), callback_data="next")]]
     )
+
+
+def exam_answer_keyboard(
+    session_id: int, index: int, ui_lang: str | None
+) -> InlineKeyboardMarkup:
+    """4 option buttons, no stop/next/reveal — exam mode has no mid-exam
+    chrome. ``ui_lang`` is unused today (kept for signature parity with
+    ``answer_keyboard``); the option labels are plain numerals.
+    """
+    del ui_lang
+    option_buttons = [
+        InlineKeyboardButton(text=str(i), callback_data=f"exam:{session_id}:{index}:{i - 1}")
+        for i in range(1, 5)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[option_buttons])
+
+
+def exam_result_keyboard(
+    bot_username: str, result: ExamResult, ui_lang: str | None
+) -> InlineKeyboardMarkup:
+    """Share button using Telegram's native share sheet (the growth loop):
+    the URL opens `t.me/share/url`, pre-filled with a summary + the bot's
+    deep link, no inline-mode handler needed.
+    """
+    deep_link = f"https://t.me/{bot_username}"
+    status = "bestanden" if result.passed else "nicht bestanden"
+    share_text = (
+        f"Ich habe {result.score}/33 im Einbürgerungstest erreicht ({status})! "
+        f"Versuch's auch: {deep_link}"
+    )
+    share_url = (
+        f"https://t.me/share/url?url={quote(deep_link, safe='')}"
+        f"&text={quote(share_text, safe='')}"
+    )
+    button = InlineKeyboardButton(text=t(ui_lang, "share_result"), url=share_url)
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])

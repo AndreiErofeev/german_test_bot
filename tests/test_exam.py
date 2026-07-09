@@ -1,0 +1,530 @@
+"""Exam simulation (issue #9): composition draw, pure scoring, finalize, and
+the bot flow's no-feedback + resumability guarantees.
+
+Seeds its own question pool per test (the db_session fixture starts empty)
+rather than depending on content/questions.json, so composition counts are
+exact and independent of the real catalog's size.
+"""
+
+from __future__ import annotations
+
+import random
+from datetime import UTC, datetime, timedelta
+
+from aiogram.methods import (
+    AnswerCallbackQuery,
+    EditMessageCaption,
+    EditMessageReplyMarkup,
+    EditMessageText,
+    SendMessage,
+)
+from sqlalchemy import select
+
+from backend.bot.setup import build_dispatcher
+from backend.core.exam import (
+    EXAM_GENERAL_COUNT,
+    EXAM_PASS_MARK,
+    EXAM_QUESTION_COUNT,
+    EXAM_STATE_COUNT,
+    MAX_MISSED_LISTED,
+    SPONSOR_LINE,
+    ExamResult,
+    draw_exam_questions,
+    finalize_exam,
+    is_expired,
+    render_result_card,
+    score_exam,
+)
+from backend.core.models import Attempt, ExamSession, Question, SrsState, User
+from tests.telegram_fakes import FAKE_BOT_USERNAME, callback_update, make_bot, message_update
+
+
+async def _seed_questions(db_session, scope: str, count: int, start: int = 1) -> list[Question]:
+    questions = []
+    for i in range(start, start + count):
+        q = Question(
+            catalog_number=i,
+            scope=scope,
+            text_de=f"Frage {scope} {i}?",
+            options=["A", "B", "C", "D"],
+            correct_index=0,
+            topic=None,
+            image_path=None,
+            image_credit=None,
+            catalog_version="test",
+        )
+        db_session.add(q)
+        questions.append(q)
+    await db_session.commit()
+    for q in questions:
+        await db_session.refresh(q)
+    return questions
+
+
+async def _seed_pool(db_session, bundesland: str = "BY") -> tuple[list[Question], list[Question]]:
+    general = await _seed_questions(db_session, "general", EXAM_GENERAL_COUNT)
+    state = await _seed_questions(db_session, bundesland, EXAM_STATE_COUNT)
+    return general, state
+
+
+async def _seed_user(db_session, **overrides) -> User:
+    defaults = dict(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    defaults.update(overrides)
+    user = User(**defaults)
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+async def _make_exam_session(
+    db_session, user: User, question_ids: list[int], answers: dict, started_at=None
+) -> ExamSession:
+    exam_session = ExamSession(
+        user_id=user.id,
+        bundesland=user.bundesland,
+        question_ids=question_ids,
+        answers=answers,
+        started_at=started_at or datetime.now(tz=UTC),
+    )
+    db_session.add(exam_session)
+    await db_session.commit()
+    await db_session.refresh(exam_session)
+    return exam_session
+
+
+# --- composition ---------------------------------------------------------------
+
+
+async def test_draw_exam_questions_composition(db_session):
+    general = await _seed_questions(db_session, "general", 35)
+    state = await _seed_questions(db_session, "BY", 5)
+
+    ids = await draw_exam_questions(db_session, "BY", rng=random.Random(42))
+
+    assert len(ids) == EXAM_QUESTION_COUNT
+    assert len(set(ids)) == EXAM_QUESTION_COUNT  # drawn without replacement
+
+    general_ids = {q.id for q in general}
+    state_ids = {q.id for q in state}
+    assert set(ids) <= general_ids | state_ids
+    assert sum(1 for i in ids if i in general_ids) == EXAM_GENERAL_COUNT
+    assert sum(1 for i in ids if i in state_ids) == EXAM_STATE_COUNT
+
+
+async def test_draw_exam_questions_is_deterministic_given_a_seeded_rng(db_session):
+    await _seed_questions(db_session, "general", 35)
+    await _seed_questions(db_session, "BY", 5)
+
+    ids_a = await draw_exam_questions(db_session, "BY", rng=random.Random(7))
+    ids_b = await draw_exam_questions(db_session, "BY", rng=random.Random(7))
+
+    assert ids_a == ids_b
+
+
+# --- scoring (pure) --------------------------------------------------------------
+
+
+def test_score_exam_all_correct_scores_full_marks():
+    correct = {i: 0 for i in range(EXAM_QUESTION_COUNT)}
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    assert score_exam(correct, answers) == EXAM_QUESTION_COUNT
+
+
+def test_score_exam_unanswered_counts_as_wrong():
+    correct = {0: 1, 1: 2, 2: 3}
+    answers = {"0": 1}  # 1 and 2 unanswered
+    assert score_exam(correct, answers) == 1
+
+
+def test_score_exam_mixed_answers_counts_only_correct_ones():
+    correct = {0: 0, 1: 1, 2: 2, 3: 3}
+    answers = {"0": 0, "1": 1, "2": 0, "3": 3}  # index 2 wrong
+    assert score_exam(correct, answers) == 3
+
+
+def test_score_exam_pass_boundary_16_vs_17():
+    correct = {i: 0 for i in range(EXAM_QUESTION_COUNT)}
+    answers_16 = {str(i): 0 for i in range(16)}
+    answers_17 = {str(i): 0 for i in range(17)}
+    assert score_exam(correct, answers_16) == 16
+    assert score_exam(correct, answers_17) == 17
+    assert 16 < EXAM_PASS_MARK <= 17
+
+
+# --- finalize ----------------------------------------------------------------
+
+
+async def test_finalize_exam_sets_score_passed_and_finished_at(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(17)}  # 17 correct (correct_index=0), rest unanswered
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.score == 17
+    assert result.passed is True
+    assert exam_session.score == 17
+    assert exam_session.passed is True
+    assert exam_session.finished_at is not None
+
+
+async def test_finalize_exam_below_pass_mark_is_not_passed(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(16)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.score == 16
+    assert result.passed is False
+
+
+async def test_finalize_exam_is_idempotent(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(20)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+
+    now1 = datetime.now(tz=UTC)
+    result1 = await finalize_exam(db_session, exam_session, now1)
+    finished_at_1 = exam_session.finished_at
+
+    # A second call — even with more "correct" answers added and a later
+    # `now` — must not recompute.
+    exam_session.answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    result2 = await finalize_exam(db_session, exam_session, now1 + timedelta(hours=1))
+
+    assert result1.score == 20
+    assert result2.score == 20
+    assert exam_session.finished_at == finished_at_1
+
+
+async def test_finalize_exam_missed_questions_list_has_scope_and_catalog_number(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    # index 0: correct; index 1: wrong; index 2: unanswered (also wrong)
+    answers = {"0": 0, "1": 1}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    missed_keys = {(m.scope, m.catalog_number) for m in result.missed}
+    assert (general[0].scope, general[0].catalog_number) not in missed_keys
+    assert (general[1].scope, general[1].catalog_number) in missed_keys
+    assert (general[2].scope, general[2].catalog_number) in missed_keys
+
+
+async def test_finalize_exam_missed_list_is_capped(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})  # all unanswered
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert len(result.missed) == MAX_MISSED_LISTED
+
+
+# --- is_expired (pure) -----------------------------------------------------------
+
+
+class _FakeExamSession:
+    def __init__(self, started_at):
+        self.started_at = started_at
+
+
+def test_is_expired_false_within_the_hour():
+    exam_session = _FakeExamSession(datetime.now(tz=UTC) - timedelta(minutes=59))
+    assert is_expired(exam_session, datetime.now(tz=UTC)) is False
+
+
+def test_is_expired_true_past_the_hour():
+    exam_session = _FakeExamSession(datetime.now(tz=UTC) - timedelta(minutes=61))
+    assert is_expired(exam_session, datetime.now(tz=UTC)) is True
+
+
+# --- result card / ad slot (pure renderer) ----------------------------------------
+
+
+def test_render_result_card_hides_sponsor_line_when_ads_disabled():
+    result = ExamResult(score=20, passed=True, missed=[])
+    text = render_result_card(result, "de", ads_enabled=False)
+    assert SPONSOR_LINE not in text
+
+
+def test_render_result_card_shows_sponsor_line_when_ads_enabled():
+    result = ExamResult(score=20, passed=True, missed=[])
+    text = render_result_card(result, "de", ads_enabled=True)
+    assert SPONSOR_LINE in text
+
+
+def test_render_result_card_shows_score_and_pass_fail():
+    passed_text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "de", False)
+    failed_text = render_result_card(ExamResult(score=10, passed=False, missed=[]), "de", False)
+    assert "20/33" in passed_text
+    assert "Bestanden" in passed_text
+    assert "10/33" in failed_text
+    assert "Nicht bestanden" in failed_text
+
+
+# --- bot flow (handler tests via the real dispatcher) -----------------------------
+
+
+async def test_exam_command_without_bundesland_prompts_to_finish_onboarding(
+    db_session, db_sessionmaker
+):
+    await _seed_user(db_session, bundesland=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "/start" in sent[0].text
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert sessions == []
+    await bot.session.close()
+
+
+async def test_exam_command_starts_new_session_with_full_composition(db_session, db_sessionmaker):
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert len(sessions) == 1
+    assert len(sessions[0].question_ids) == EXAM_QUESTION_COUNT
+    assert sessions[0].answers == {}
+    assert sessions[0].finished_at is None
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 1/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_exam_answer_gives_no_feedback_and_advances(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:0:0",
+            text="...",
+        ),
+    )
+
+    # no reveal: only the keyboard is cleared, never a text/caption edit
+    assert not any(isinstance(c, (EditMessageText, EditMessageCaption)) for c in bot.session.calls)
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(clears) == 1
+    assert clears[0].reply_markup.inline_keyboard == []
+
+    # advanced to the next question
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 2/33" in sent[0].text
+
+    # recorded as an Attempt(mode="exam"); SRS is practice-only, untouched
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].mode == "exam"
+    srs_rows = (await db_session.execute(select(SrsState))).scalars().all()
+    assert srs_rows == []
+
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0}
+    await bot.session.close()
+
+
+async def test_answering_all_questions_finalizes_and_sends_result_card(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    # 0..31 already answered correctly; only the last question is left
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}:0",
+            text="...",
+        ),
+    )
+
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+    assert exam_session.score == EXAM_QUESTION_COUNT
+    assert exam_session.passed is True
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert f"{EXAM_QUESTION_COUNT}/33" in sent[0].text
+    assert "Bestanden" in sent[0].text
+
+    # share button, built from the (fake) bot's own username
+    button = sent[0].reply_markup.inline_keyboard[0][0]
+    assert button.url.startswith("https://t.me/share/url?")
+    assert FAKE_BOT_USERNAME in button.url
+    await bot.session.close()
+
+
+async def test_exam_command_resumes_at_first_unanswered_question(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(5)}  # indices 0..4 already answered
+    await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 6/33" in sent[0].text  # index 5 (0-based) -> "Frage 6"
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert len(sessions) == 1  # resumed, no new session created
+    await bot.session.close()
+
+
+async def test_exam_answer_survives_a_simulated_restart(db_session, db_sessionmaker):
+    """No in-memory session state exists to lose: build a brand-new
+    dispatcher (as a fresh process would) and drive an answer for a session
+    that a *different* dispatcher instance created.
+    """
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 0})
+
+    bot = make_bot()
+    dp_after_restart = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp_after_restart.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:1:0",
+            text="...",
+        ),
+    )
+
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0, "1": 0}
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 3/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_exam_answer_after_expiry_finalizes_instead_of_recording(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+    assert exam_session.score == 0  # every question, including the tapped one, counts as wrong
+    assert exam_session.answers == {}  # the too-late tap is not recorded
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "0/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_exam_command_on_expired_session_finalizes_and_shows_result(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    answers = {str(i): 0 for i in range(10)}
+    exam_session = await _make_exam_session(
+        db_session, user, question_ids, answers, started_at=started
+    )
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+    assert exam_session.score == 10
+    assert exam_session.passed is False
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "10/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_duplicate_exam_answer_callback_records_one_attempt_and_answers_both(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # only one "next question" sent, not two
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()

@@ -3,7 +3,8 @@
 ``Question`` is the ingested BAMF catalog (issue #3). ``User`` and ``Attempt``
 (issue #5) add onboarding + practice-loop state against the same ``Base``.
 ``SrsState`` (issue #7) adds SM-2-lite spaced-repetition state per
-(user, question); see backend.core.srs for the transition math.
+(user, question); see backend.core.srs for the transition math. ``ExamSession``
+(issue #9) holds the timed mock-exam state; see backend.core.exam.
 """
 
 from __future__ import annotations
@@ -206,3 +207,32 @@ class SrsState(Base):
     last_reviewed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class ExamSession(Base):
+    """One timed mock-exam attempt (issue #9, design §5).
+
+    All exam state lives here (not in memory) so an in-progress exam survives
+    a bot restart: ``question_ids`` is the ordered 33-question draw,
+    ``answers`` accumulates as the user taps (key = question index as a
+    string, value = chosen option), and ``score``/``passed``/``finished_at``
+    stay ``None`` until ``backend.core.exam.finalize_exam`` runs (on the 33rd
+    answer, on expiry, or lazily on the next `/exam`/answer touching a
+    session past its time limit).
+    """
+
+    __tablename__ = "exam_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    bundesland: Mapped[str] = mapped_column(String(16), nullable=False)
+    question_ids: Mapped[list[int]] = mapped_column(JSONB, nullable=False)
+    answers: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
