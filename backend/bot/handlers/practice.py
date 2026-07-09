@@ -1,0 +1,143 @@
+"""Practice loop: serves questions from the user's pool (300 general + their
+Bundesland's 10), records attempts, and edits the question message in place
+to reveal the answer (design §6).
+
+Duplicate callback deliveries (double-tap, redelivery) are absorbed via
+``try_edit``: the reveal / keyboard-clear edit doubles as a test-and-set, so
+a duplicate neither records a second attempt nor sends a second question.
+"""
+
+from __future__ import annotations
+
+from aiogram import F, Router
+from aiogram.types import CallbackQuery, FSInputFile, Message
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.bot.editing import try_edit
+from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard
+from backend.core.content import CONTENT_DIR
+from backend.core.i18n import t
+from backend.core.models import Attempt, Question, User
+from backend.core.practice_selection import pick_next_question
+from backend.core.users import get_or_create_user
+
+# Telegram truncates (silently rejects, per the Bot API) photo captions past
+# this length; longer text goes out as a separate message instead.
+TELEGRAM_CAPTION_LIMIT = 1024
+
+# The composite image itself shows four numbered choices for these questions
+# (content/README.md); the DB row's options are just "1".."4" placeholders,
+# so listing them again in the body would be noise.
+_PLACEHOLDER_OPTIONS = [str(i) for i in range(1, 5)]
+
+NO_MORE_QUESTIONS_TEXT = "Keine Fragen verfügbar."
+
+
+def _is_placeholder_options(options: list[str]) -> bool:
+    return options == _PLACEHOLDER_OPTIONS
+
+
+def format_question_text(question: Question) -> str:
+    if _is_placeholder_options(question.options):
+        return question.text_de
+    lines = [question.text_de, ""]
+    lines.extend(f"{i + 1}. {opt}" for i, opt in enumerate(question.options))
+    return "\n".join(lines)
+
+
+def format_answer_reveal(question: Question, chosen_index: int) -> str:
+    """Always lists options with a marker, even for placeholder ("1".."4")
+    ones — that's the only way to reveal *which number* was correct.
+    """
+    lines = [question.text_de, ""]
+    for i, opt in enumerate(question.options):
+        if i == question.correct_index:
+            marker = " ✅"
+        elif i == chosen_index:
+            marker = " ❌"
+        else:
+            marker = ""
+        lines.append(f"{i + 1}. {opt}{marker}")
+    return "\n".join(lines)
+
+
+async def send_question(target: Message, session: AsyncSession, user: User) -> None:
+    """Send the user's next practice question as a new message.
+
+    `target` is only ever used via `.answer()`/`.answer_photo()`, so it can be
+    a plain command `Message` or a `CallbackQuery.message` interchangeably.
+    """
+    question = await pick_next_question(session, user.id, user.bundesland)
+    if question is None:
+        await target.answer(NO_MORE_QUESTIONS_TEXT)
+        return
+
+    text = format_question_text(question)
+    keyboard = answer_keyboard(question.id, user.ui_lang)
+
+    if question.image_path:
+        photo = FSInputFile(CONTENT_DIR / question.image_path)
+        if len(text) <= TELEGRAM_CAPTION_LIMIT:
+            await target.answer_photo(photo, caption=text, reply_markup=keyboard)
+        else:
+            await target.answer_photo(photo)
+            await target.answer(text, reply_markup=keyboard)
+    else:
+        await target.answer(text, reply_markup=keyboard)
+
+
+async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
+    _, question_id_str, chosen_str = callback.data.split(":")
+    question_id = int(question_id_str)
+    chosen_index = int(chosen_str)
+
+    question = await session.get(Question, question_id)
+    if question is None:
+        await callback.answer()
+        return
+
+    user = await get_or_create_user(session, callback.from_user.id)
+
+    # Edit first: it is the idempotency test-and-set. A duplicate delivery
+    # recomputes the identical reveal, Telegram rejects it as "not modified",
+    # and we skip recording a second attempt (but still ack the callback so
+    # the client's spinner clears).
+    reveal_text = format_answer_reveal(question, chosen_index)
+    keyboard = next_keyboard(user.ui_lang)
+    if callback.message.photo:
+        edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)
+    else:
+        edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
+
+    if await try_edit(edit):
+        session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=chosen_index,
+                is_correct=chosen_index == question.correct_index,
+            )
+        )
+        await session.commit()
+    await callback.answer()
+
+
+async def handle_next(callback: CallbackQuery, session: AsyncSession) -> None:
+    user = await get_or_create_user(session, callback.from_user.id)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:  # duplicate taps must not serve a second question
+        await send_question(callback.message, session, user)
+    await callback.answer()
+
+
+async def handle_stop(callback: CallbackQuery, session: AsyncSession) -> None:
+    user = await get_or_create_user(session, callback.from_user.id)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    await callback.answer(t(user.ui_lang, "stopped") if cleared else None)
+
+
+def register_practice_handlers(router: Router) -> None:
+    router.callback_query.register(handle_answer, F.data.startswith("ans:"))
+    router.callback_query.register(handle_next, F.data == "next")
+    router.callback_query.register(handle_stop, F.data == "stop")
