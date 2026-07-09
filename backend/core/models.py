@@ -130,3 +130,46 @@ class Attempt(Base):
     answered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
     )
+
+
+class QuestionTranslation(Base):
+    """A translated question stem + options for one (question, lang) (issue #4b).
+
+    Sourced from content/translations.json. German is not a language here —
+    it's the original text on Question.text_de.
+    """
+
+    __tablename__ = "question_translations"
+    __table_args__ = (
+        UniqueConstraint("question_id", "lang", name="uq_question_translations_question_lang"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    lang: Mapped[str] = mapped_column(String(8), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    # exactly four translated option strings, same order as Question.options
+    options: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+
+
+class Explanation(Base):
+    """The "why" + a memorization hint for one (question, lang) (issue #4b).
+
+    Sourced from content/explanations.json. Unlike QuestionTranslation, ``de``
+    is a valid lang here (the explanation is written for German learners).
+    """
+
+    __tablename__ = "explanations"
+    __table_args__ = (
+        UniqueConstraint("question_id", "lang", name="uq_explanations_question_lang"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    lang: Mapped[str] = mapped_column(String(8), nullable=False)
+    why: Mapped[str] = mapped_column(Text, nullable=False)
+    hint: Mapped[str] = mapped_column(Text, nullable=False)
