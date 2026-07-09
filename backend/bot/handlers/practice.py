@@ -19,6 +19,7 @@ from backend.core.content import CONTENT_DIR
 from backend.core.i18n import t
 from backend.core.models import Attempt, Question, User
 from backend.core.practice_selection import pick_next_question
+from backend.core.srs import record_review
 from backend.core.users import get_or_create_user
 
 # Telegram truncates (silently rejects, per the Bot API) photo captions past
@@ -110,15 +111,17 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
         edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
 
     if await try_edit(edit):
+        is_correct = chosen_index == question.correct_index
         session.add(
             Attempt(
                 user_id=user.id,
                 question_id=question.id,
                 mode="practice",
                 chosen_option=chosen_index,
-                is_correct=chosen_index == question.correct_index,
+                is_correct=is_correct,
             )
         )
+        await record_review(session, user.id, question.id, is_correct)
         await session.commit()
     await callback.answer()
 
