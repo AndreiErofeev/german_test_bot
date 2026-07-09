@@ -196,10 +196,19 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
         await callback.answer()
         return
 
+    # Ownership check: the answer/Attempt writes below are keyed off
+    # exam_session.user_id (the owner), so a forged/guessed session_id from a
+    # different user could otherwise write into — and even finalize —
+    # someone else's exam. Reject a non-owner as a no-op, mirroring the
+    # already-finished branch (still ack, record nothing, advance nothing).
+    user = await get_or_create_user(session, callback.from_user.id)
+    if user.id != exam_session.user_id:
+        await callback.answer()
+        return
+
     index = int(index_str)
     opt = int(opt_str)
-    user = await session.get(User, exam_session.user_id)
-    ui_lang = user.ui_lang if user else None
+    ui_lang = user.ui_lang
 
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):

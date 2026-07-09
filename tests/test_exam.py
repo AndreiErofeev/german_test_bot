@@ -29,6 +29,7 @@ from backend.core.exam import (
     MAX_MISSED_LISTED,
     SPONSOR_LINE,
     ExamResult,
+    MissedQuestion,
     draw_exam_questions,
     finalize_exam,
     is_expired,
@@ -272,6 +273,31 @@ def test_render_result_card_shows_score_and_pass_fail():
     assert "Bestanden" in passed_text
     assert "10/33" in failed_text
     assert "Nicht bestanden" in failed_text
+
+
+def test_render_result_card_lists_missed_questions_when_topics_are_null():
+    # Today the whole catalog has null topics, so the weak-area section falls
+    # back to a "scope #catalog_number" listing of the missed questions.
+    missed = [
+        MissedQuestion(scope="general", catalog_number=12, topic=None),
+        MissedQuestion(scope="BY", catalog_number=3, topic=None),
+    ]
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    assert "general #12" in text
+    assert "BY #3" in text
+
+
+def test_render_result_card_groups_by_topic_when_topics_are_set():
+    # Forward-compatible branch: if topics ever exist, group missed by topic.
+    missed = [
+        MissedQuestion(scope="general", catalog_number=12, topic="Geschichte"),
+        MissedQuestion(scope="general", catalog_number=45, topic="Geschichte"),
+        MissedQuestion(scope="general", catalog_number=7, topic="Grundrechte"),
+    ]
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    assert "Geschichte (2)" in text
+    assert "Grundrechte (1)" in text
+    assert "#12" not in text  # topic-grouped mode doesn't list catalog numbers
 
 
 # --- bot flow (handler tests via the real dispatcher) -----------------------------
@@ -527,4 +553,43 @@ async def test_duplicate_exam_answer_callback_records_one_attempt_and_answers_bo
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_exam_answer_from_a_non_owner_is_a_no_op(db_session, db_sessionmaker):
+    # A forged/guessed session_id from user B must not touch user A's exam:
+    # since the answer/Attempt writes are keyed off exam_session.user_id (the
+    # owner, not the tapper), the handler must reject a non-owner outright.
+    general, state = await _seed_pool(db_session)
+    owner = await _seed_user(db_session, tg_user_id=42)
+    await _seed_user(db_session, tg_user_id=99)  # the attacker, a distinct user
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, owner, question_ids, {})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    # chat_id=99 => callback.from_user.id=99 => user B taps A's session
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=99,
+            message_id=10,
+            data=f"exam:{exam_session.id}:0:0",
+            text="...",
+        ),
+    )
+
+    # nothing recorded, nothing advanced, nothing finalized
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {}
+    assert exam_session.finished_at is None
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent == []
+
+    # but the callback is still acked so the attacker's client spinner clears
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1
     await bot.session.close()
