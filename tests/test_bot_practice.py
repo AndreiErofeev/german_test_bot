@@ -17,8 +17,8 @@ from sqlalchemy import select
 from backend.bot.handlers.practice import send_question
 from backend.bot.setup import build_dispatcher
 from backend.core.i18n import t
-from backend.core.models import Attempt, Question, User
-from tests.telegram_fakes import callback_update, make_bot
+from backend.core.models import Attempt, Question, QuestionTranslation, User
+from tests.telegram_fakes import callback_update, make_bot, message_update
 
 
 async def _seed_question(db_session, **overrides) -> Question:
@@ -49,6 +49,26 @@ async def _seed_user(db_session, **overrides) -> User:
     await db_session.commit()
     await db_session.refresh(user)
     return user
+
+
+async def _seed_translation(db_session, question: Question, **overrides) -> QuestionTranslation:
+    defaults = dict(
+        question_id=question.id,
+        lang="ru",
+        text="Какие цвета у немецкого флага?",
+        options=[
+            "Черно-красно-золотой",
+            "Сине-белый",
+            "Зелено-бело-красный",
+            "Черно-красно-зеленый",
+        ],
+    )
+    defaults.update(overrides)
+    translation = QuestionTranslation(**defaults)
+    db_session.add(translation)
+    await db_session.commit()
+    await db_session.refresh(translation)
+    return translation
 
 
 # --- answer flow (via the real dispatcher) -----------------------------------
@@ -338,3 +358,182 @@ async def test_long_caption_image_question_falls_back_to_photo_plus_text_message
     assert target.calls[0] == ("photo", None, None)
     assert target.calls[1][0] == "text"
     assert target.calls[1][2] is not None  # the keyboard lives on the text message
+
+
+# --- translation blockquote + /translations toggle (issue #6) ----------------
+
+
+async def test_translations_enabled_user_sees_blockquote_with_translated_stem(db_session):
+    question = await _seed_question(db_session)
+    translation = await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    text = target.calls[0][1]
+    assert "<blockquote expandable>" in text
+    assert "</blockquote>" in text
+    assert translation.text in text
+    assert question.text_de in text
+
+
+async def test_translation_lang_none_shows_no_blockquote(db_session):
+    question = await _seed_question(db_session)
+    await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="none", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert "<blockquote" not in target.calls[0][1]
+
+
+async def test_show_translations_false_shows_no_blockquote_even_with_real_lang(db_session):
+    question = await _seed_question(db_session)
+    await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=False)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert "<blockquote" not in target.calls[0][1]
+
+
+async def test_placeholder_options_blockquote_has_no_redundant_option_list(db_session):
+    question = await _seed_question(
+        db_session, image_path="images/general_021.png", options=["1", "2", "3", "4"]
+    )
+    translation = await _seed_translation(
+        db_session, question, text="Which colors...", options=["1", "2", "3", "4"]
+    )
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    text = target.calls[0][1]
+    assert f"<blockquote expandable>{translation.text}</blockquote>" in text
+    assert "1. 1" not in text  # no redundant numbered list, German or translated
+
+
+async def test_image_question_with_translation_short_caption_carries_translation(db_session):
+    question = await _seed_question(db_session, image_path="images/general_021.png")
+    translation = await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 1
+    assert target.calls[0][0] == "photo"
+    assert translation.text in target.calls[0][1]
+
+
+async def test_image_question_with_translation_long_caption_falls_back_to_text_message(
+    db_session,
+):
+    long_option = "x" * 300
+    question = await _seed_question(
+        db_session,
+        image_path="images/general_021.png",
+        options=[long_option, long_option, long_option, long_option],
+    )
+    translation = await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 2
+    assert target.calls[0] == ("photo", None, None)
+    assert target.calls[1][0] == "text"
+    assert translation.text in target.calls[1][1]  # translation rides the fallback text message
+
+
+async def test_html_special_characters_are_escaped_in_question_and_translation(db_session):
+    question = await _seed_question(
+        db_session, text_de="A & B < C?", options=["<opt1>", "opt2", "opt3", "opt4"]
+    )
+    await _seed_translation(
+        db_session, question, text="X & Y < Z?", options=["<t1>", "t2", "t3", "t4"]
+    )
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    text = target.calls[0][1]
+    assert "A &amp; B &lt; C?" in text
+    assert "&lt;opt1&gt;" in text
+    assert "X &amp; Y &lt; Z?" in text
+    assert "&lt;t1&gt;" in text
+    # the only literal HTML tags left are the two blockquote markers we inject ourselves
+    stripped = text.replace("<blockquote expandable>", "").replace("</blockquote>", "")
+    assert "<" not in stripped
+
+
+async def test_translations_command_flips_flag_and_replies_localized_confirmation(
+    db_session, db_sessionmaker
+):
+    user = await _seed_user(
+        db_session, ui_lang="ru", translation_lang="ru", show_translations=True
+    )
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/translations"))
+
+    await db_session.refresh(user)
+    assert user.show_translations is False
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text == t("ru", "translations_off")
+    await bot.session.close()
+
+
+async def test_translations_toggle_off_then_next_question_has_no_blockquote(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_translation(db_session, question)
+    await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/translations"))
+    await dp.feed_update(bot, callback_update(update_id=2, chat_id=42, message_id=10, data="next"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert "<blockquote" not in sent[-1].text
+    await bot.session.close()
+
+
+async def test_translations_toggle_on_then_next_question_has_blockquote(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    translation = await _seed_translation(db_session, question)
+    await _seed_user(db_session, translation_lang="ru", show_translations=False)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/translations"))
+    await dp.feed_update(bot, callback_update(update_id=2, chat_id=42, message_id=10, data="next"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert "<blockquote expandable>" in sent[-1].text
+    assert translation.text in sent[-1].text
+    await bot.session.close()
+
+
+async def test_translations_toggle_on_without_real_lang_adds_note(db_session, db_sessionmaker):
+    await _seed_user(db_session, ui_lang="en", translation_lang="none", show_translations=False)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/translations"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text == t("en", "translations_on") + "\n" + t("en", "translations_no_lang")
+    await bot.session.close()

@@ -9,15 +9,18 @@ a duplicate neither records a second attempt nor sends a second question.
 
 from __future__ import annotations
 
+import html
+
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, FSInputFile, Message
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
 from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard
 from backend.core.content import CONTENT_DIR
 from backend.core.i18n import t
-from backend.core.models import Attempt, Question, User
+from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.srs import record_review
 from backend.core.users import get_or_create_user
@@ -33,9 +36,20 @@ _PLACEHOLDER_OPTIONS = [str(i) for i in range(1, 5)]
 
 NO_MORE_QUESTIONS_TEXT = "Keine Fragen verfügbar."
 
+# Real translation languages (issue #4b); "none"/None mean the user declined
+# one at onboarding.
+REAL_TRANSLATION_LANGS = {"en", "ru", "tr"}
+
 
 def _is_placeholder_options(options: list[str]) -> bool:
     return options == _PLACEHOLDER_OPTIONS
+
+
+def translations_enabled(user: User) -> bool:
+    """Translations are enabled (issue #6) when the user hasn't turned the
+    blockquote off AND actually picked a real translation language.
+    """
+    return user.show_translations and user.translation_lang in REAL_TRANSLATION_LANGS
 
 
 def format_question_text(question: Question) -> str:
@@ -43,6 +57,33 @@ def format_question_text(question: Question) -> str:
         return question.text_de
     lines = [question.text_de, ""]
     lines.extend(f"{i + 1}. {opt}" for i, opt in enumerate(question.options))
+    return "\n".join(lines)
+
+
+def format_question_display(question: Question, translation: QuestionTranslation | None) -> str:
+    """Practice-only rendering: the German stem/options (HTML-escaped, since
+    this goes out under Telegram's HTML parse mode) plus, when `translation`
+    is given, an expandable `<blockquote>` with the translated stem/options
+    underneath. Kept separate from `format_question_text`, which the exam
+    path also uses and must stay German-only/unescaped.
+    """
+    placeholder = _is_placeholder_options(question.options)
+    lines = [html.escape(question.text_de)]
+    if not placeholder:
+        lines.append("")
+        lines.extend(f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(question.options))
+
+    if translation is not None:
+        block_lines = [html.escape(translation.text)]
+        if not placeholder:
+            block_lines.append("")
+            block_lines.extend(
+                f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(translation.options)
+            )
+        block_text = "\n".join(block_lines)
+        lines.append("")
+        lines.append(f"<blockquote expandable>{block_text}</blockquote>")
+
     return "\n".join(lines)
 
 
@@ -73,7 +114,15 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
         await target.answer(NO_MORE_QUESTIONS_TEXT)
         return
 
-    text = format_question_text(question)
+    translation = None
+    if translations_enabled(user):
+        translation = await session.scalar(
+            select(QuestionTranslation).where(
+                QuestionTranslation.question_id == question.id,
+                QuestionTranslation.lang == user.translation_lang,
+            )
+        )
+    text = format_question_display(question, translation)
     keyboard = answer_keyboard(question.id, user.ui_lang)
 
     if question.image_path:

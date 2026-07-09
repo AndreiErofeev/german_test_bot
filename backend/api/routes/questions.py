@@ -3,20 +3,42 @@
 GET /api/questions/{id} returns a single question by primary key, including its
 image reference. The full Mini App / bot question flow is built on later issues;
 this is the minimal surface to inspect ingested content end to end.
+
+`?lang=` (issue #6) adds a `translation` key sourced from QuestionTranslation:
+`{"lang", "text", "options"}` when a row exists for (id, lang), else `null`.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.db import get_session
-from backend.core.models import Question
+from backend.core.models import Question, QuestionTranslation
 
 router = APIRouter(prefix="/api")
 
 
 @router.get("/questions/{question_id}")
-async def get_question(question_id: int, session: AsyncSession = Depends(get_session)) -> dict:
+async def get_question(
+    question_id: int, lang: str | None = None, session: AsyncSession = Depends(get_session)
+) -> dict:
     question = await session.get(Question, question_id)
     if question is None:
         raise HTTPException(status_code=404, detail="question not found")
-    return question.as_dict()
+
+    translation = None
+    if lang:
+        translation = await session.scalar(
+            select(QuestionTranslation).where(
+                QuestionTranslation.question_id == question_id,
+                QuestionTranslation.lang == lang,
+            )
+        )
+
+    body = question.as_dict()
+    body["translation"] = (
+        {"lang": translation.lang, "text": translation.text, "options": translation.options}
+        if translation is not None
+        else None
+    )
+    return body
