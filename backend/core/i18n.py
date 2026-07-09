@@ -39,6 +39,11 @@ _STRINGS: dict[str, dict[str, str]] = {
         "next": "➡️ Weiter",
         "stopped": "Übung pausiert. Sende /start zum Fortsetzen.",
         "share_result": "📤 Teilen",
+        "translations_on": "Übersetzungen: an",
+        "translations_off": "Übersetzungen: aus",
+        "translations_no_lang": (
+            "Du hast noch keine Übersetzungssprache gewählt – sende /start, um eine zu wählen."
+        ),
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -52,6 +57,11 @@ _STRINGS: dict[str, dict[str, str]] = {
         "next": "➡️ Next",
         "stopped": "Practice paused. Send /start to continue.",
         "share_result": "📤 Share",
+        "translations_on": "Translations: on",
+        "translations_off": "Translations: off",
+        "translations_no_lang": (
+            "You haven't picked a translation language yet – send /start to choose one."
+        ),
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -65,6 +75,11 @@ _STRINGS: dict[str, dict[str, str]] = {
         "next": "➡️ Дальше",
         "stopped": "Практика на паузе. Отправьте /start, чтобы продолжить.",
         "share_result": "📤 Поделиться",
+        "translations_on": "Перевод: включён",
+        "translations_off": "Перевод: выключен",
+        "translations_no_lang": (
+            "Вы ещё не выбрали язык перевода — отправьте /start, чтобы выбрать."
+        ),
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -78,6 +93,11 @@ _STRINGS: dict[str, dict[str, str]] = {
         "next": "➡️ Devam",
         "stopped": "Alıştırma duraklatıldı. Devam etmek için /start gönderin.",
         "share_result": "📤 Paylaş",
+        "translations_on": "Çeviriler: açık",
+        "translations_off": "Çeviriler: kapalı",
+        "translations_no_lang": (
+            "Henüz bir çeviri dili seçmediniz – seçmek için /start gönderin."
+        ),
     },
 }
 

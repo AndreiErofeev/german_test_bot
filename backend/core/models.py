@@ -92,6 +92,12 @@ class User(Base):
     translation_lang: Mapped[str | None] = mapped_column(String(8), nullable=True)
     bundesland: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
+    # Per-user toggle for the practice question's translation blockquote
+    # (issue #6); defaults on, independent of `translation_lang`.
+    show_translations: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+
     # Monetization / v1.5+ (issues #10+): unused by issue #5, defaulted off/null.
     is_premium: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=sa.false()
