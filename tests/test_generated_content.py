@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from pipelines.merge_swarm import LANGS, TRANSLATION_LANGS, injection_matches, script_problems
+from pipelines.rework_hints import ANCHOR_MARKER, HINT_LANGS, IMAGE_NUMBER_REF, image_ids
 
 CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
 QUESTIONS_PATH = CONTENT_DIR / "questions.json"
@@ -206,3 +207,43 @@ def test_multilingual_injections_are_flagged(text: str):
 @pytest.mark.parametrize("text", CIVIC_NON_INJECTIONS)
 def test_civic_phrases_are_not_flagged(text: str):
     assert injection_matches("civic", [text]) == [], f"false positive on: {text!r}"
+
+
+# --- hint rework (issue #4, docs/2026-07-08-hint-rework-design.md) -----------
+
+
+def test_image_questions_have_no_option_number_reference(
+    explanations: list[dict], questions: list[dict]
+):
+    """Image questions are answered by picking an image whose position can be
+    shuffled, so no why/hint may pin the answer to an option number/ordinal."""
+    img = image_ids(questions)
+    problems: list[str] = []
+    for e in explanations:
+        if (e["scope"], e["catalog_number"]) not in img:
+            continue
+        for field in ("why", "hint"):
+            m = IMAGE_NUMBER_REF.search(e[field])
+            if m:
+                problems.append(
+                    f"{e['scope']}#{e['catalog_number']} [{e['lang']}] {field}: "
+                    f"option-number reference {m.group(0)!r}"
+                )
+    assert problems == [], problems
+
+
+def test_non_image_hints_carry_german_anchor(
+    explanations: list[dict], questions: list[dict]
+):
+    """Every reworked non-image en/ru/tr hint must keep a German trigger->answer
+    anchor (the `DE:` marker) so the learner recalls the German at exam time."""
+    img = image_ids(questions)
+    missing: list[str] = []
+    for e in explanations:
+        if (e["scope"], e["catalog_number"]) in img or e["lang"] not in HINT_LANGS:
+            continue
+        if ANCHOR_MARKER not in e["hint"]:
+            missing.append(f"{e['scope']}#{e['catalog_number']} [{e['lang']}]")
+    assert missing == [], (
+        f"{len(missing)} hint(s) without a {ANCHOR_MARKER} anchor, e.g. {missing[:10]}"
+    )
