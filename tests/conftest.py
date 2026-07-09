@@ -7,7 +7,15 @@ import backend.core.models  # noqa: F401  (register ORM models on Base.metadata)
 from backend.api.main import create_app
 from backend.core.config import get_settings
 from backend.core.db import Base
-from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, SrsState, User
+from backend.core.models import (
+    Attempt,
+    ExamSession,
+    Explanation,
+    Question,
+    QuestionTranslation,
+    SrsState,
+    User,
+)
 
 
 @pytest.fixture
@@ -35,12 +43,13 @@ async def db_engine():
     engine = create_async_engine(get_settings().database_url)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # FK order: attempts/translations/explanations/srs_state reference
-        # users/questions.
+        # FK order: attempts/translations/explanations/srs_state/exam_sessions
+        # reference users/questions.
         await conn.execute(delete(Attempt))
         await conn.execute(delete(QuestionTranslation))
         await conn.execute(delete(Explanation))
         await conn.execute(delete(SrsState))
+        await conn.execute(delete(ExamSession))
         await conn.execute(delete(Question))
         await conn.execute(delete(User))
     yield engine

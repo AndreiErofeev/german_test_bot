@@ -38,6 +38,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "stop": "⏹ Stop",
         "next": "➡️ Weiter",
         "stopped": "Übung pausiert. Sende /start zum Fortsetzen.",
+        "share_result": "📤 Teilen",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -50,6 +51,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "stop": "⏹ Stop",
         "next": "➡️ Next",
         "stopped": "Practice paused. Send /start to continue.",
+        "share_result": "📤 Share",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -62,6 +64,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "stop": "⏹ Стоп",
         "next": "➡️ Дальше",
         "stopped": "Практика на паузе. Отправьте /start, чтобы продолжить.",
+        "share_result": "📤 Поделиться",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -74,6 +77,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "stop": "⏹ Dur",
         "next": "➡️ Devam",
         "stopped": "Alıştırma duraklatıldı. Devam etmek için /start gönderin.",
+        "share_result": "📤 Paylaş",
     },
 }
 

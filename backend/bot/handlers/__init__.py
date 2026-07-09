@@ -6,6 +6,7 @@ both long-polling (dev) and webhook (prod), and by tests.
 from aiogram import Router
 
 from backend.bot.handlers.debug import register_debug_handlers
+from backend.bot.handlers.exam import register_exam_handlers
 from backend.bot.handlers.onboarding import register_onboarding_handlers
 from backend.bot.handlers.practice import register_practice_handlers
 
@@ -14,5 +15,6 @@ def create_router() -> Router:
     router = Router(name="core")
     register_onboarding_handlers(router)
     register_practice_handlers(router)
+    register_exam_handlers(router)
     register_debug_handlers(router)
     return router

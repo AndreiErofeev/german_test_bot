@@ -1,0 +1,168 @@
+"""Exam simulation: real-composition draw, pure scoring, and finalize
+(issue #9, design §5/§6).
+
+Unlike practice (issue #5/#7), an exam gives no feedback until it ends, so
+all the state needed to resume after a bot restart — the drawn questions and
+the answers so far — lives in ``ExamSession`` (the DB), not in memory. The
+scoring function itself is pure (no DB, no clock) so it's cheap to TDD.
+"""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.core.models import ExamSession, Question
+
+EXAM_QUESTION_COUNT = 33
+EXAM_GENERAL_COUNT = 30
+EXAM_STATE_COUNT = 3
+EXAM_PASS_MARK = 17
+EXAM_DURATION = timedelta(minutes=60)
+
+# "Weakest topics" degrades to a flat missed-question list while
+# Question.topic is null for the whole catalog (see MissedQuestion below);
+# cap how many we list either way.
+MAX_MISSED_LISTED = 10
+
+SPONSOR_LINE = "🔸 Gesponsert von: [Platzhalter]"
+
+
+@dataclass(frozen=True)
+class MissedQuestion:
+    scope: str
+    catalog_number: int
+    topic: str | None
+
+
+@dataclass(frozen=True)
+class ExamResult:
+    score: int
+    passed: bool
+    missed: list[MissedQuestion]
+
+
+async def draw_exam_questions(
+    session: AsyncSession, bundesland: str, rng: random.Random | None = None
+) -> list[int]:
+    """Draw a real-composition exam: 30 random general + 3 random from
+    ``bundesland``, without replacement. Deterministic given a seeded ``rng``.
+    """
+    rng = rng or random.Random()
+
+    general_ids = (
+        (await session.execute(select(Question.id).where(Question.scope == "general")))
+        .scalars()
+        .all()
+    )
+    state_ids = (
+        (await session.execute(select(Question.id).where(Question.scope == bundesland)))
+        .scalars()
+        .all()
+    )
+
+    ids = rng.sample(list(general_ids), EXAM_GENERAL_COUNT) + rng.sample(
+        list(state_ids), EXAM_STATE_COUNT
+    )
+    rng.shuffle(ids)
+    return ids
+
+
+def score_exam(question_correct: dict[int, int], answers: dict) -> int:
+    """Count correct answers; an index missing from ``answers`` is wrong.
+
+    ``question_correct`` maps exam index -> correct option index.
+    ``answers`` maps (string) exam index -> chosen option index, as stored on
+    ``ExamSession.answers`` (JSONB object keys are always strings).
+    """
+    return sum(
+        1
+        for index, correct_option in question_correct.items()
+        if answers.get(str(index)) == correct_option
+    )
+
+
+def is_expired(exam_session: ExamSession, now: datetime) -> bool:
+    return now - exam_session.started_at >= EXAM_DURATION
+
+
+async def finalize_exam(
+    session: AsyncSession, exam_session: ExamSession, now: datetime
+) -> ExamResult:
+    """Score, persist, and summarize an exam. Safe to call more than once —
+    a second call returns the already-computed result unchanged.
+    """
+    questions = (
+        (
+            await session.execute(
+                select(Question).where(Question.id.in_(exam_session.question_ids))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_id = {q.id: q for q in questions}
+
+    if exam_session.finished_at is None:
+        question_correct = {
+            i: by_id[qid].correct_index for i, qid in enumerate(exam_session.question_ids)
+        }
+        score = score_exam(question_correct, exam_session.answers)
+        exam_session.score = score
+        exam_session.passed = score >= EXAM_PASS_MARK
+        exam_session.finished_at = now
+        await session.commit()
+
+    missed: list[MissedQuestion] = []
+    for i, qid in enumerate(exam_session.question_ids):
+        if len(missed) >= MAX_MISSED_LISTED:
+            break
+        question = by_id[qid]
+        if exam_session.answers.get(str(i)) != question.correct_index:
+            missed.append(
+                MissedQuestion(
+                    scope=question.scope,
+                    catalog_number=question.catalog_number,
+                    topic=question.topic,
+                )
+            )
+
+    return ExamResult(score=exam_session.score, passed=exam_session.passed, missed=missed)
+
+
+def _weak_area_lines(missed: list[MissedQuestion]) -> list[str]:
+    if not missed:
+        return []
+    topics = [m.topic for m in missed if m.topic]
+    if topics:
+        counts: dict[str, int] = {}
+        for topic in topics:
+            counts[topic] = counts.get(topic, 0) + 1
+        summary = ", ".join(f"{topic} ({n})" for topic, n in counts.items())
+        return ["", "Schwächste Themen:", summary]
+    # No topic taxonomy in the catalog today (Question.topic is null for all
+    # 460 questions) — fall back to listing the missed questions themselves.
+    listing = ", ".join(f"{m.scope} #{m.catalog_number}" for m in missed)
+    return ["", "Verpasste Fragen:", listing]
+
+
+def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: bool) -> str:
+    """Exam result text (score, pass/fail, weak areas, optional ad line).
+
+    ``ui_lang`` is accepted for parity with the rest of the bot's chrome
+    builders and future localization; exam text stays German-only for now,
+    like the question stems themselves.
+    """
+    lines = [
+        f"Ergebnis: {result.score}/{EXAM_QUESTION_COUNT}",
+        "✅ Bestanden" if result.passed else "❌ Nicht bestanden",
+    ]
+    lines.extend(_weak_area_lines(result.missed))
+    if ads_enabled:
+        lines.append("")
+        lines.append(SPONSOR_LINE)
+    return "\n".join(lines)

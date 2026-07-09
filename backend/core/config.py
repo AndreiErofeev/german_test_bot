@@ -41,6 +41,9 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://app:app@localhost:5432/german_test_bot"
 
+    # Sponsor line on exam result cards (issue #9); off in v1.
+    ads_enabled: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

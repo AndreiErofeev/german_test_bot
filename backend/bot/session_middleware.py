@@ -5,6 +5,11 @@ Registered as an *outer* middleware on the Update observer (see
 of which handler ends up processing it. aiogram injects workflow-data values
 into handlers by matching parameter names, so any handler that declares a
 ``session: AsyncSession`` parameter receives this session automatically.
+
+Also exposes the ``sessionmaker`` itself (same parameter-name injection) for
+handlers that need to open a *fresh* session later, outside this update's
+scope — e.g. the exam timeout task (issue #9), which runs long after the
+request session that scheduled it has closed.
 """
 
 from __future__ import annotations
@@ -29,4 +34,5 @@ class DbSessionMiddleware(BaseMiddleware):
     ) -> Any:
         async with self._sessionmaker() as session:
             data["session"] = session
+            data["sessionmaker"] = self._sessionmaker
             return await handler(event, data)
