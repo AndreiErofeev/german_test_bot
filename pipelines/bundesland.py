@@ -29,3 +29,12 @@ BUNDESLAENDER: dict[str, tuple[str, str]] = {
 NAME_TO_CODE: dict[str, str] = {name: code for code, (name, _) in BUNDESLAENDER.items()}
 CODE_TO_BUL_ID: dict[str, str] = {code: bul for code, (_, bul) in BUNDESLAENDER.items()}
 STATE_CODES: list[str] = list(BUNDESLAENDER.keys())
+
+
+def scope_sort_key(scope: str) -> tuple[int, str]:
+    """Canonical question ordering: "general" first, then states alphabetically.
+
+    Shared by pipelines/swarm_chunks.py (chunking) and pipelines/merge_swarm.py
+    (final content sort) so both agree on the same (scope, catalog_number) order.
+    """
+    return (0, "") if scope == "general" else (1, scope)
