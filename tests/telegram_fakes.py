@@ -171,6 +171,22 @@ def start_update(update_id: int = 1, chat_id: int = 42) -> Update:
     )
 
 
+def message_update(*, update_id: int, chat_id: int, text: str, message_id: int = 10) -> Update:
+    """A plain text message Update (e.g. a `/command arg` invocation)."""
+    return Update.model_validate(
+        {
+            "update_id": update_id,
+            "message": {
+                "message_id": message_id,
+                "date": 0,
+                "chat": {"id": chat_id, "type": "private"},
+                "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
+                "text": text,
+            },
+        }
+    )
+
+
 def callback_update(
     *,
     update_id: int,

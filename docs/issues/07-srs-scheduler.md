@@ -2,7 +2,7 @@
 id: 7
 title: "SRS scheduler (SM-2-lite) driving practice order"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/7
-status: not started
+status: in review
 agent_model: sonnet
 blocked_by: [5]
 branch: issue-7-srs-scheduler
@@ -14,9 +14,9 @@ Per design §6: srs_state per (user, question); correct answers grow the interva
 **Agent: Sonnet.** TDD the date math.
 
 ## Acceptance criteria
-- [ ] Unit tests cover growth, reset, ease floor, due-query ordering
-- [ ] Wrongly answered questions demonstrably resurface sooner (via time-travel)
-- [ ] Practice mixes due + unseen; no starvation of either
+- [x] Unit tests cover growth, reset, ease floor, due-query ordering
+- [x] Wrongly answered questions demonstrably resurface sooner (via time-travel)
+- [x] Practice mixes due + unseen; no starvation of either
 
 ## Blocked by
 - #5
@@ -24,3 +24,5 @@ Per design §6: srs_state per (user, question); correct answers grow the interva
 ## Status log
 
 - 2026-07-04 — ticket created (not started)
+- 2026-07-09 — in progress (blocker #5 merged to main)
+- 2026-07-09 — in review (SM-2-lite scheduler implemented: SrsState model + migration 0005 revising 0004, backend/core/srs.py pure `next_state` math + `record_review` upsert, `pick_next_question` rewritten to interleave unseen/due-review buckets with an injectable `now=` and NEW_QUESTION_EVERY=4 no-starvation policy, `handle_answer` records the review inside the existing commit, `/timetravel N` debug command registered via create_router; TDD'd next_state first; 122/122 tests green, ruff clean, migration round-trip (upgrade head → downgrade 0004 → upgrade head) verified against dev Postgres)

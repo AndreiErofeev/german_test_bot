@@ -2,7 +2,8 @@
 
 ``Question`` is the ingested BAMF catalog (issue #3). ``User`` and ``Attempt``
 (issue #5) add onboarding + practice-loop state against the same ``Base``.
-SRS state lands in issue #7.
+``SrsState`` (issue #7) adds SM-2-lite spaced-repetition state per
+(user, question); see backend.core.srs for the transition math.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -173,3 +175,34 @@ class Explanation(Base):
     lang: Mapped[str] = mapped_column(String(8), nullable=False)
     why: Mapped[str] = mapped_column(Text, nullable=False)
     hint: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class SrsState(Base):
+    """Per-(user, question) SM-2-lite spaced-repetition state (issue #7).
+
+    Written by ``backend.core.srs.record_review`` after every practice
+    answer; read by ``backend.core.practice_selection`` to pick due reviews.
+    A missing row for a (user, question) pair means "never reviewed".
+    """
+
+    __tablename__ = "srs_state"
+    __table_args__ = (
+        UniqueConstraint("user_id", "question_id", name="uq_srs_state_user_question"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    ease: Mapped[float] = mapped_column(Float, nullable=False, default=2.5, server_default="2.5")
+    interval_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    reps: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

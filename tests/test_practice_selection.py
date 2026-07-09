@@ -1,11 +1,16 @@
-"""backend.core.practice_selection.pick_next_question: prefer unanswered,
-then least-recently-answered, scoped to general + the user's Bundesland.
+"""backend.core.practice_selection.pick_next_question (issue #7): interleave
+unseen questions (no srs_state row) with due reviews (srs_state.due_at <=
+now, most overdue first), scoped to general + the user's Bundesland, without
+starving either bucket while both are non-empty.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from backend.core.models import Attempt, Question, User
-from backend.core.practice_selection import pick_next_question
+from backend.core.models import Attempt, Question, SrsState, User
+from backend.core.practice_selection import NEW_QUESTION_EVERY, pick_next_question
+from backend.core.srs import INITIAL_EASE, record_review
+
+NOW = datetime(2026, 7, 9, 12, 0, tzinfo=UTC)
 
 
 async def _make_question(db_session, **overrides) -> Question:
@@ -38,68 +43,174 @@ async def _make_user(db_session, **overrides) -> User:
     return user
 
 
-async def _make_attempt(db_session, user: User, question: Question, answered_at=None) -> Attempt:
-    attempt = Attempt(
+async def _make_srs_state(db_session, user: User, question: Question, due_at: datetime) -> SrsState:
+    state = SrsState(
         user_id=user.id,
         question_id=question.id,
-        mode="practice",
-        chosen_option=0,
-        is_correct=True,
-        **({"answered_at": answered_at} if answered_at is not None else {}),
+        ease=INITIAL_EASE,
+        interval_days=0,
+        reps=0,
+        due_at=due_at,
     )
-    db_session.add(attempt)
+    db_session.add(state)
     await db_session.commit()
-    return attempt
+    return state
 
 
-async def test_prefers_an_unanswered_question(db_session):
-    seen = await _make_question(db_session, catalog_number=1)
+async def _make_practice_attempts(db_session, user: User, question: Question, n: int) -> None:
+    """Insert `n` practice Attempt rows against `question`, only to drive the
+    interleave counter in pick_next_question — content doesn't matter.
+    """
+    for _ in range(n):
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=0,
+                is_correct=True,
+            )
+        )
+    await db_session.commit()
+
+
+# --- unseen bucket -------------------------------------------------------------
+
+
+async def test_prefers_an_unseen_question_when_no_reviews_are_due(db_session):
+    reviewed = await _make_question(db_session, catalog_number=1)
     unseen = await _make_question(db_session, catalog_number=2)
     user = await _make_user(db_session)
-    await _make_attempt(db_session, user, seen)
+    await _make_srs_state(db_session, user, reviewed, due_at=NOW + timedelta(days=30))
 
-    picked = await pick_next_question(db_session, user.id, bundesland=None)
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked.id == unseen.id
 
 
-async def test_unanswered_questions_are_ordered_deterministically(db_session):
+async def test_unseen_questions_are_ordered_deterministically(db_session):
     later = await _make_question(db_session, catalog_number=5)
     earlier = await _make_question(db_session, catalog_number=2)
     user = await _make_user(db_session)
 
-    picked = await pick_next_question(db_session, user.id, bundesland=None)
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked.id == earlier.id
     assert picked.id != later.id
 
 
-async def test_falls_back_to_least_recently_answered_once_all_seen(db_session):
-    answered_recently = await _make_question(db_session, catalog_number=1)
-    answered_long_ago = await _make_question(db_session, catalog_number=2)
+async def test_a_question_with_an_attempt_but_no_srs_state_row_still_counts_as_unseen(db_session):
+    # Unseen is defined by srs_state absence, not Attempt absence (that's
+    # the semantic this issue changes) - an Attempt with no matching
+    # srs_state row must not hide the question.
+    question = await _make_question(db_session)
     user = await _make_user(db_session)
-    await _make_attempt(
-        db_session, user, answered_recently, answered_at=datetime(2026, 7, 1, tzinfo=UTC)
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=0,
+            is_correct=True,
+        )
     )
-    await _make_attempt(
-        db_session, user, answered_long_ago, answered_at=datetime(2026, 1, 1, tzinfo=UTC)
-    )
+    await db_session.commit()
 
-    picked = await pick_next_question(db_session, user.id, bundesland=None)
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
-    assert picked.id == answered_long_ago.id
+    assert picked.id == question.id
+
+
+# --- due-review bucket ----------------------------------------------------------
+
+
+async def test_serves_a_due_review_once_nothing_is_unseen(db_session):
+    question = await _make_question(db_session)
+    user = await _make_user(db_session)
+    await _make_srs_state(db_session, user, question, due_at=NOW - timedelta(days=1))
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == question.id
+
+
+async def test_due_reviews_are_served_most_overdue_first(db_session):
+    less_overdue = await _make_question(db_session, catalog_number=1)
+    more_overdue = await _make_question(db_session, catalog_number=2)
+    user = await _make_user(db_session)
+    await _make_srs_state(db_session, user, less_overdue, due_at=NOW - timedelta(days=1))
+    await _make_srs_state(db_session, user, more_overdue, due_at=NOW - timedelta(days=10))
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == more_overdue.id
+
+
+async def test_a_review_not_yet_due_is_not_served(db_session):
+    question = await _make_question(db_session)
+    user = await _make_user(db_session)
+    await _make_srs_state(db_session, user, question, due_at=NOW + timedelta(days=1))
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked is None
+
+
+# --- interleave / no starvation --------------------------------------------------
+
+
+async def test_interleave_serves_both_unseen_and_due_over_a_run_of_picks(db_session):
+    user = await _make_user(db_session)
+    due_question = await _make_question(db_session, catalog_number=1)
+    await _make_srs_state(db_session, user, due_question, due_at=NOW - timedelta(days=1))
+    unseen_questions = [
+        await _make_question(db_session, catalog_number=n) for n in range(2, 10)
+    ]
+
+    picked_ids = []
+    for n in range(2 * NEW_QUESTION_EVERY):
+        if n > 0:  # advance the interleave counter between picks, like real attempts do
+            await _make_practice_attempts(db_session, user, due_question, 1)
+        picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+        picked_ids.append(picked.id if picked else None)
+
+    unseen_ids = {q.id for q in unseen_questions}
+    assert due_question.id in picked_ids, "due review must be served at least once"
+    assert unseen_ids & set(picked_ids), "an unseen question must be served at least once"
+    # first pick (n=0, 0 % NEW_QUESTION_EVERY == 0) is the unseen branch
+    assert picked_ids[0] in unseen_ids
+
+
+async def test_wrong_answer_resurfaces_sooner_than_a_correct_ones_next_review(db_session):
+    # Acceptance criterion: a wrongly answered question comes back due
+    # before a correctly answered one's (later) next review.
+    user = await _make_user(db_session)
+    wrong_q = await _make_question(db_session, catalog_number=1)
+    correct_q = await _make_question(db_session, catalog_number=2)
+    await record_review(db_session, user.id, wrong_q.id, is_correct=False, now=NOW)
+    await record_review(db_session, user.id, correct_q.id, is_correct=True, now=NOW)
+    await db_session.commit()
+
+    # Time-travel to just after the wrong answer is due (immediately) but
+    # before the correct answer's 1-day-out review.
+    later = NOW + timedelta(hours=1)
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=later)
+
+    assert picked.id == wrong_q.id
+
+
+# --- pool scoping ----------------------------------------------------------------
 
 
 async def test_pool_includes_users_own_bundesland_question(db_session):
-    # Only a same-state question is unseen (general is already answered), so
-    # picking it back proves the Bundesland scope is genuinely included —
-    # not just that other states are excluded.
+    # Only a same-state question is unseen (general already has srs_state),
+    # so picking it back proves the Bundesland scope is genuinely included.
     general = await _make_question(db_session, scope="general", catalog_number=1)
     own_state = await _make_question(db_session, scope="BY", catalog_number=1)
     user = await _make_user(db_session, bundesland="BY")
-    await _make_attempt(db_session, user, general)
+    await _make_srs_state(db_session, user, general, due_at=NOW + timedelta(days=30))
 
-    picked = await pick_next_question(db_session, user.id, bundesland="BY")
+    picked = await pick_next_question(db_session, user.id, bundesland="BY", now=NOW)
 
     assert picked.id == own_state.id
 
@@ -109,20 +220,20 @@ async def test_pool_excludes_other_bundeslaender(db_session):
     own_state = await _make_question(db_session, scope="BY", catalog_number=1)
     other_state = await _make_question(db_session, scope="BW", catalog_number=1)
     user = await _make_user(db_session, bundesland="BY")
-    # Mark the in-pool questions seen so the fallback branch (which still
-    # must respect the scope filter) is exercised too.
-    await _make_attempt(db_session, user, general)
-    await _make_attempt(db_session, user, own_state)
+    # Mark the in-pool questions seen (due later) so the due-review branch
+    # (which still must respect the scope filter) can't accidentally win.
+    await _make_srs_state(db_session, user, general, due_at=NOW + timedelta(days=30))
+    await _make_srs_state(db_session, user, own_state, due_at=NOW - timedelta(days=1))
 
-    picked = await pick_next_question(db_session, user.id, bundesland="BY")
+    picked = await pick_next_question(db_session, user.id, bundesland="BY", now=NOW)
 
-    assert picked.id in {general.id, own_state.id}
+    assert picked.id == own_state.id
     assert picked.id != other_state.id
 
 
 async def test_returns_none_when_pool_is_empty(db_session):
     user = await _make_user(db_session)
 
-    picked = await pick_next_question(db_session, user.id, bundesland=None)
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked is None
