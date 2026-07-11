@@ -9,12 +9,17 @@ without crashing the app.
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.types import MenuButtonWebApp, WebAppInfo
 from aiogram.utils.token import TokenValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.handlers import create_router
 from backend.bot.session_middleware import DbSessionMiddleware
 from backend.core.db import AsyncSessionLocal
+
+# Chat menu button label (issue #10): set once for all chats at startup, so
+# it can't be per-user-language; kept short and neutral.
+WEBAPP_MENU_BUTTON_TEXT = "Dashboard"
 
 
 def build_dispatcher(
@@ -35,3 +40,16 @@ def build_bot(token: str) -> Bot | None:
         return Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     except TokenValidationError:
         return None
+
+
+async def set_webapp_menu_button(bot: Bot, webapp_url: str) -> None:
+    """Point the bot's default chat menu button at the Mini App (issue #10).
+
+    Called once at startup when `settings.webapp_url` is configured; the
+    caller decides what to do if the Bot API call itself fails.
+    """
+    await bot.set_chat_menu_button(
+        menu_button=MenuButtonWebApp(
+            text=WEBAPP_MENU_BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url)
+        )
+    )

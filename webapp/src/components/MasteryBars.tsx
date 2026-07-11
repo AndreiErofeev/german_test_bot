@@ -1,0 +1,32 @@
+import type { Strings } from "../i18n";
+import type { MasteryEntry } from "../types";
+
+export function MasteryBars({
+  mastery,
+  strings,
+}: {
+  mastery: MasteryEntry[];
+  strings: Strings;
+}) {
+  return (
+    <section className="mastery">
+      <h2 className="section-title">{strings.masteryTitle}</h2>
+      {mastery.map((entry) => (
+        <div className="mastery__row" key={entry.topic ?? "__overall__"}>
+          <div className="mastery__row-header">
+            <span>{entry.topic ?? strings.masteryOverall}</span>
+            <span className="mastery__row-count">
+              {entry.attempted}/{entry.total}
+            </span>
+          </div>
+          <div className="mastery__bar-track">
+            <div
+              className="mastery__bar-fill"
+              style={{ width: `${Math.round(entry.mastery * 100)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}

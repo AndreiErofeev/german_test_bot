@@ -1,0 +1,76 @@
+"""GET /api/me/dashboard: authed Mini App dashboard payload (issue #10,
+design §4/§6).
+
+Auth: `Authorization: tma <initData>` (validated in `backend.api.auth`,
+resolved to the app `User` via `get_or_create_user`).
+
+Response JSON:
+```
+{
+  "ui_lang": "de" | "en" | "ru" | "tr" | null,   # authed user's UI language
+  "readiness": 0.83,          # P(pass) estimate, 0..1 - backend.core.readiness
+  "streak_days": 4,           # consecutive UTC calendar days with >=1 attempt
+  "due_count": 12,            # pool questions currently due for SRS review
+  "pool_size": 310,           # user's pool: 300 general + their Bundesland's
+                               # 10 (300 if Bundesland unset)
+  "mastery": [
+    {"topic": "Grundrechte" | null, "mastery": 0.72, "attempted": 18, "total": 42}
+  ],                           # per-topic when Question.topic is set anywhere
+                               # in the pool; one entry with topic=null (the
+                               # whole pool) while it's unset catalog-wide
+  "weakest_questions": [
+    {"catalog_number": 5, "scope": "general", "text_de": "Was ist...? (<=80 chars)"}
+  ],                           # <=5 pool questions with >=2 attempts, lowest
+                               # accuracy first, ties broken by more lapses
+  "ads_enabled": false         # dashboard banner container renders nothing
+                               # in the client while this is false
+}
+```
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.api.auth import get_current_user
+from backend.core.config import get_settings
+from backend.core.dashboard import build_dashboard
+from backend.core.db import get_session
+from backend.core.models import User
+
+router = APIRouter(prefix="/api")
+
+
+@router.get("/me/dashboard")
+async def get_dashboard(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    dashboard = await build_dashboard(session, user)
+    settings = get_settings()
+    return {
+        "ui_lang": user.ui_lang,
+        "readiness": dashboard.readiness,
+        "streak_days": dashboard.streak_days,
+        "due_count": dashboard.due_count,
+        "pool_size": dashboard.pool_size,
+        "mastery": [
+            {
+                "topic": entry.topic,
+                "mastery": entry.mastery,
+                "attempted": entry.attempted,
+                "total": entry.total,
+            }
+            for entry in dashboard.mastery
+        ],
+        "weakest_questions": [
+            {
+                "catalog_number": w.catalog_number,
+                "scope": w.scope,
+                "text_de": w.text_de,
+            }
+            for w in dashboard.weakest_questions
+        ],
+        "ads_enabled": settings.ads_enabled,
+    }
