@@ -2,7 +2,7 @@
 id: 10
 title: "Mini App: initData auth + dashboard"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/10
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: [7]
 branch: issue-10-miniapp-dashboard
@@ -33,3 +33,4 @@ Out of scope: the settings screen (split to #16) and the feedback form (#12).
 - 2026-07-11 — spec revised: API groundwork made explicit (initData dependency + dashboard endpoint contract); settings screen split out to #16
 - 2026-07-11 — in progress: implementing initData auth dependency, readiness model, dashboard aggregation/endpoint, webapp scaffold
 - 2026-07-11 — in review: backend (auth + readiness + dashboard) and webapp (React/Vite dashboard, i18n, ad container) done; full pytest (261) + ruff + vitest (13) + webapp build all green. Live menu-button tap batched for the owner (needs a deployed WEBAPP_URL).
+- 2026-07-11 — review approved (Opus: spec compliant, quality Approved, 3 Minors deferred to final review); merged to main (done). Live menu-button tap pending owner (needs deployed WEBAPP_URL)
