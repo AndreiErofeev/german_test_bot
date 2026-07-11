@@ -5,6 +5,7 @@ directly against a minimal fake target to isolate the caption/text-fallback
 formatting logic.
 """
 
+import pytest
 from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageCaption,
@@ -384,6 +385,82 @@ async def test_duplicate_answer_callback_with_a_shuffled_perm_records_one_attemp
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2
+    await bot.session.close()
+
+
+@pytest.mark.parametrize("bad_perm", ["9999", "abcd", "0122", "012", ""])
+async def test_structurally_invalid_perm_falls_back_to_identity_instead_of_crashing(
+    db_session, db_sessionmaker, bad_perm
+):
+    # The perm arrives in untrusted callback data - out-of-range digits
+    # ("9999"), non-digits ("abcd"), duplicates ("0122"), or a wrong length
+    # must not raise (an unhandled IndexError/ValueError would fire before
+    # callback.answer(), leaving the client spinner stuck). The reveal falls
+    # back to identity order and the answer still scores by catalog index.
+    question = await _seed_question(db_session)  # ordinary, non-placeholder options
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:0:{bad_perm}",
+            text="...",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 1
+    assert "1. Schwarz-Rot-Gold ✅" in edits[0].text  # identity order
+    # all four options present exactly once (a duplicate-digit or too-short
+    # perm would otherwise drop/repeat options without crashing)
+    assert "4. Schwarz-Rot-Grün" in edits[0].text
+    assert edits[0].text.count("Grün-Weiß-Rot") == 1
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].is_correct is True
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1
+    await bot.session.close()
+
+
+async def test_legacy_three_part_callback_without_perm_is_treated_as_identity(
+    db_session, db_sessionmaker
+):
+    # Keyboards sent before issue #15 deployed carry "ans:{qid}:{idx}" with
+    # no perm part, and stay tappable across a redeploy. For those, identity
+    # IS the order the user saw, so the reveal must render it and the tap
+    # must still record an attempt (not raise on unpack).
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 1
+    assert "1. Schwarz-Rot-Gold ✅" in edits[0].text
+    assert "2. Blau-Weiß ❌" in edits[0].text
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].is_correct is False
+    assert attempts[0].chosen_option == 1
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1
     await bot.session.close()
 
 

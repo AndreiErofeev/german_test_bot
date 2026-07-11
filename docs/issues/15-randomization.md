@@ -42,3 +42,4 @@ Two randomization behaviors in the shared core so the bot gets them now and the 
 - 2026-07-11 — ticket created (not started); spec from owner requirement + catalog analysis (36 numeric-option image questions)
 - 2026-07-11 — implementation started (in progress): TDD per brief, core `backend/core/randomization.py` promoted from `_is_placeholder_options`, SQL-level random unseen ordering, callback-encoded permutation for practice reveal
 - 2026-07-11 — implementation complete, full suite green (199/199), ruff clean; handed off (in review). Live bot test (placeholder image / text / exam question) still pending — batched for the owner per the task brief
+- 2026-07-11 — review fixes: validate perm from callback data (identity fallback on garbage), treat legacy pre-15 3-part `ans:` callbacks as identity, fix generate_perm rng annotation/fallback mismatch; suite 205/205, ruff clean

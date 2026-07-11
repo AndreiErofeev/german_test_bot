@@ -20,6 +20,11 @@ PLACEHOLDER_OPTIONS = [str(i) for i in range(1, 5)]
 # perm[display_position] = catalog index of the option shown there.
 IDENTITY_PERM = "0123"
 
+# Shared default rng, so generate_perm's fallback agrees with its
+# ``random.Random | None`` annotation (the `random` module itself is not a
+# random.Random instance).
+_DEFAULT_RNG = random.Random()
+
 
 def is_placeholder_options(options: list[str]) -> bool:
     return options == PLACEHOLDER_OPTIONS
@@ -34,7 +39,7 @@ def generate_perm(options: list[str], rng: random.Random | None = None) -> str:
     """
     if is_placeholder_options(options):
         return IDENTITY_PERM
-    rng = rng or random
+    rng = rng or _DEFAULT_RNG
     order = [0, 1, 2, 3]
     rng.shuffle(order)
     return "".join(str(i) for i in order)

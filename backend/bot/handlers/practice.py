@@ -150,9 +150,19 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
 
 
 async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
-    _, question_id_str, chosen_str, perm = callback.data.split(":")
+    _, question_id_str, chosen_str, *rest = callback.data.split(":")
     question_id = int(question_id_str)
     chosen_index = int(chosen_str)
+
+    # The perm rides in untrusted callback data (issue #15). Two cases fall
+    # back to identity: a pre-issue-15 keyboard still open across the deploy
+    # carries no perm part at all (identity IS the order those users saw),
+    # and a forged/garbled perm that isn't a permutation of "0123" would
+    # crash the reveal below (before the callback is acked). Scoring is
+    # unaffected either way - chosen_index is already a catalog index.
+    perm = rest[0] if rest else IDENTITY_PERM
+    if sorted(perm) != sorted(IDENTITY_PERM):
+        perm = IDENTITY_PERM
 
     question = await session.get(Question, question_id)
     if question is None:
