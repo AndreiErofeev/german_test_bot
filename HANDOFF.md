@@ -24,6 +24,8 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 2 | AWS Lightsail deploy | **deferred** by owner (infra) |
 | 10, 11 | Mini App dashboard + practice/exam | not started |
 | 12, 13 | Feedback channel, housekeeping (`/delete_me`, reminders) | not started |
+| 15 | Random practice order + option shuffle (image-question exception) | not started — blocks #11 |
+| 16 | Mini App settings screen | not started — blocked by #10, #13 |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 
 Migration chain is linear `0001..0007`. `main` head carries all of 1/3/4/4b/5/6/7/8/9. **These merges are local — not yet pushed to origin** (push is the owner's call; see below).
@@ -42,7 +44,7 @@ Live tests done: #5 (onboarding + practice + image questions), and the combined 
 
 ## To resume
 
-Next unstarted issues: **#10, #11** (Mini App dashboard + practice/exam over REST — the question API already exposes `translation` + `explanation` via `?lang=`), then **#12** (feedback → admin group), **#13** (housekeeping: `/delete_me`, opt-in reminders). **#2** (deploy) and **#14** (CI) are owner-deferred.
+Next unstarted issues: **#15** (randomization in core: random unseen-question order + option shuffle, never shuffling the 36 placeholder-numbered image questions — small, unblocked, and a blocker for #11), **#10, #11** (Mini App dashboard + practice/exam over REST — the question API already exposes `translation` + `explanation` via `?lang=`), then **#12** (feedback → admin group), **#13** (housekeeping: `/delete_me`, opt-in reminders), **#16** (Mini App settings, after #10 + #13). Tickets #15/#16 exist locally only — not filed on GitHub yet. **#2** (deploy) and **#14** (CI) are owner-deferred.
 
 Recommended follow-up from the final review (not a blocker): **HTML-safety hardening** — exam/onboarding/answer-reveal paths send text unescaped under HTML parse mode. Inert today (0 HTML-special chars across all current content), but a future catalog import containing `<`/`&` would cause a `TelegramBadRequest` on send (which `try_edit` does NOT swallow). Cheap fix: `html.escape` the two shared formatters, or add an ingest-time HTML-safety assertion to the content validation.
 

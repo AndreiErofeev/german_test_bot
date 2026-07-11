@@ -13,4 +13,4 @@ Mirror of the GitHub issues, worked by agents. **These files are the source of t
 - Implementer sets `in progress` when starting and `in review` when handing off; tester sets `in test`; the controller sets `done` at merge.
 - Every status change is appended to the ticket's Status log with a date.
 - Work happens on the ticket's `branch`; merge to `main` only after review approval (and test pass where required).
-- Test stage is required for issues 1, 5, 11; optional elsewhere (controller decides).
+- Test stage is required for issues 1, 5, 11, 15; optional elsewhere (controller decides).
