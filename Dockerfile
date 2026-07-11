@@ -8,6 +8,7 @@ COPY pyproject.toml ./
 COPY backend ./backend
 COPY migrations ./migrations
 COPY alembic.ini ./
+COPY content ./content
 
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir .

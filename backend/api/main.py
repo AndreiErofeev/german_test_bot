@@ -3,13 +3,17 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from backend.api.routes.dashboard import router as dashboard_router
+from backend.api.routes.exam import router as exam_router
 from backend.api.routes.health import router as health_router
+from backend.api.routes.practice import router as practice_router
 from backend.api.routes.questions import router as questions_router
 from backend.api.routes.webhook import router as webhook_router
 from backend.bot.setup import build_bot, build_dispatcher, set_webapp_menu_button
 from backend.core.config import get_settings
+from backend.core.content import CONTENT_DIR
 
 logger = logging.getLogger("backend.api")
 
@@ -68,6 +72,11 @@ def create_app() -> FastAPI:
     app.include_router(webhook_router)
     app.include_router(questions_router)
     app.include_router(dashboard_router)
+    app.include_router(practice_router)
+    app.include_router(exam_router)
+    # Question images served over HTTP (issue #11) - the bot itself still
+    # sends them from disk via FSInputFile; this is the Mini App's path.
+    app.mount("/images", StaticFiles(directory=CONTENT_DIR / "images"), name="images")
     return app
 
 

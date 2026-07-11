@@ -2,7 +2,7 @@
 id: 11
 title: "Mini App: practice + exam flows"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/11
-status: not started
+status: in progress
 agent_model: sonnet
 blocked_by: [9, 10, 15]
 branch: issue-11-miniapp-practice-exam
@@ -33,3 +33,5 @@ Randomization parity (per #15, which lands it in core): unseen practice question
 
 - 2026-07-04 — ticket created (not started)
 - 2026-07-11 — spec revised: REST contract + server-side exam expiry + HTTP image serving made explicit; randomization parity added, now blocked by #15
+- 2026-07-11 — part A (REST backend) started: practice next/answer + exam start/state/answer + /images static route, TDD.
+- 2026-07-11 — part A (REST backend) done: `backend/api/routes/practice.py` + `backend/api/routes/exam.py`, `/images` StaticFiles mount, Dockerfile now copies `content/` (needed for the mount to not crash prod startup), vite/Caddy `/images` proxy lines. 302/302 tests green, ruff clean. Part B (React screens + Playwright smoke) still pending — see .superpowers/sdd/reports/issue-11a-report.md for the full API contract and self-review.

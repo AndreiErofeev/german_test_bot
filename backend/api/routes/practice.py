@@ -1,0 +1,143 @@
+"""GET /api/practice/next + POST /api/practice/answer (issue #11, part A):
+Mini App practice loop over REST, mirroring `backend.bot.handlers.practice`'s
+question selection, per-presentation option shuffle (issue #15), and
+SRS/Attempt recording so both surfaces share one state — answering here
+writes the same `srs_state`/`attempts` rows the bot reads via
+`pick_next_question`, and vice versa (see tests/test_practice_api.py).
+
+Auth: `Authorization: tma <initData>` (see `backend.api.auth`).
+
+Response JSON (`GET /api/practice/next`):
+```
+{
+  "question_id": 42,
+  "catalog_number": 21,
+  "scope": "general",
+  "text_de": "...",
+  "options": [{"index": 2, "text": "..."}, ...],  # display order; "index" is
+                                                    # the CATALOG index (issue
+                                                    # #15) - submit that back,
+                                                    # not the display position
+  "translation": {"text": "...", "options": [{"index": 2, "text": "..."}, ...]} | null,
+  "image_url": "/images/general_021.png" | null,
+  "no_more": false
+}
+```
+Translation is included only when `translations_enabled(user)` (same rule as
+the bot's practice loop); its options carry the same permutation as the
+German ones so the two lists stay index-aligned. When the user's pool has no
+unseen/due question left: `{"no_more": true}` (not a 404).
+
+Request/response JSON (`POST /api/practice/answer`):
+```
+{"question_id": 42, "chosen_index": 2}                          # request
+{"is_correct": false, "correct_index": 0, "explanation": {"why": "...", "hint": "..."} | null}
+```
+`chosen_index` is a catalog index (0-3; 422 outside that range). Unlike the
+bot's edit-in-place idempotency, there's no dedup here — a duplicate submit
+(deliberate re-answer) records its own `Attempt`, same as answering the same
+question again via the bot's Next flow.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.api.auth import get_current_user
+from backend.bot.handlers.practice import translations_enabled
+from backend.core.db import get_session
+from backend.core.explanations import explanation_lang, get_explanation
+from backend.core.models import Attempt, Question, QuestionTranslation, User
+from backend.core.practice_selection import pick_next_question
+from backend.core.randomization import generate_perm
+from backend.core.srs import record_review
+
+router = APIRouter(prefix="/api/practice")
+
+
+def question_payload(
+    question: Question, translation: QuestionTranslation | None, perm: str
+) -> dict:
+    """The question fields shared by practice's `next` response and (issue
+    #11) the exam routes' nested "question" sub-payload: options in display
+    order per `perm`, each entry carrying its catalog index.
+    """
+    catalog_indices = [int(digit) for digit in perm]
+    options = [{"index": i, "text": question.options[i]} for i in catalog_indices]
+    translation_payload = None
+    if translation is not None:
+        translation_payload = {
+            "text": translation.text,
+            "options": [{"index": i, "text": translation.options[i]} for i in catalog_indices],
+        }
+    return {
+        "question_id": question.id,
+        "catalog_number": question.catalog_number,
+        "scope": question.scope,
+        "text_de": question.text_de,
+        "options": options,
+        "translation": translation_payload,
+        "image_url": f"/{question.image_path}" if question.image_path else None,
+    }
+
+
+@router.get("/next")
+async def get_next_question(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    question = await pick_next_question(session, user.id, user.bundesland)
+    if question is None:
+        return {"no_more": True}
+
+    translation = None
+    if translations_enabled(user):
+        translation = await session.scalar(
+            select(QuestionTranslation).where(
+                QuestionTranslation.question_id == question.id,
+                QuestionTranslation.lang == user.translation_lang,
+            )
+        )
+    perm = generate_perm(question.options)
+    return {**question_payload(question, translation, perm), "no_more": False}
+
+
+class PracticeAnswerRequest(BaseModel):
+    question_id: int
+    chosen_index: int = Field(ge=0, le=3)
+
+
+@router.post("/answer")
+async def submit_practice_answer(
+    body: PracticeAnswerRequest,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    question = await session.get(Question, body.question_id)
+    if question is None:
+        raise HTTPException(status_code=404, detail="question not found")
+
+    is_correct = body.chosen_index == question.correct_index
+    session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=body.chosen_index,
+            is_correct=is_correct,
+        )
+    )
+    await record_review(session, user.id, question.id, is_correct)
+    await session.commit()
+
+    explanation = await get_explanation(session, question.id, explanation_lang(user))
+    return {
+        "is_correct": is_correct,
+        "correct_index": question.correct_index,
+        "explanation": (
+            {"why": explanation.why, "hint": explanation.hint} if explanation is not None else None
+        ),
+    }
