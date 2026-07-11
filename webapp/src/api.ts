@@ -1,12 +1,90 @@
-import type { DashboardResponse } from "./types";
+import type {
+  DashboardResponse,
+  ExamActiveState,
+  ExamAnswerResponse,
+  ExamStateResponse,
+  PracticeAnswerResponse,
+  PracticeNextResponse,
+} from "./types";
+
+// Thrown by authedJson on a non-2xx response; `status` lets callers branch
+// on specific codes (e.g. exam's 409 index-mismatch resync, 410 expired/
+// finished, start's 409 "no bundesland").
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+
+  constructor(status: number, body: unknown) {
+    super(`API request failed: ${status}`);
+    this.status = status;
+    this.body = body;
+  }
+}
+
+async function authedJson<T>(path: string, initData: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: { ...init.headers, Authorization: `tma ${initData}` },
+  });
+  if (!response.ok) {
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      // no/invalid JSON body - leave body null
+    }
+    throw new ApiError(response.status, body);
+  }
+  return (await response.json()) as T;
+}
 
 // GET /api/me/dashboard, authed via Telegram initData (backend/api/auth.py).
 export async function fetchDashboard(initData: string): Promise<DashboardResponse> {
-  const response = await fetch("/api/me/dashboard", {
-    headers: { Authorization: `tma ${initData}` },
+  return authedJson<DashboardResponse>("/api/me/dashboard", initData);
+}
+
+// GET /api/practice/next (backend/api/routes/practice.py).
+export function fetchPracticeNext(initData: string): Promise<PracticeNextResponse> {
+  return authedJson<PracticeNextResponse>("/api/practice/next", initData);
+}
+
+// POST /api/practice/answer (backend/api/routes/practice.py).
+export function submitPracticeAnswer(
+  initData: string,
+  questionId: number,
+  chosenIndex: number,
+): Promise<PracticeAnswerResponse> {
+  return authedJson<PracticeAnswerResponse>("/api/practice/answer", initData, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question_id: questionId, chosen_index: chosenIndex }),
   });
-  if (!response.ok) {
-    throw new Error(`dashboard request failed: ${response.status}`);
-  }
-  return (await response.json()) as DashboardResponse;
+}
+
+// POST /api/exam/start (backend/api/routes/exam.py). Resumes an in-progress
+// exam automatically server-side; 409 (no bundesland yet) surfaces as an
+// ApiError for the caller to turn into the onboarding-required screen.
+export function startExam(initData: string): Promise<ExamActiveState> {
+  return authedJson<ExamActiveState>("/api/exam/start", initData, { method: "POST" });
+}
+
+// GET /api/exam/state (backend/api/routes/exam.py).
+export function fetchExamState(initData: string): Promise<ExamStateResponse> {
+  return authedJson<ExamStateResponse>("/api/exam/state", initData);
+}
+
+// POST /api/exam/answer (backend/api/routes/exam.py). A 409 (index mismatch)
+// or 410 (finished/expired) surfaces as an ApiError - the caller resyncs via
+// fetchExamState.
+export function submitExamAnswer(
+  initData: string,
+  sessionId: number,
+  index: number,
+  chosenIndex: number,
+): Promise<ExamAnswerResponse> {
+  return authedJson<ExamAnswerResponse>("/api/exam/answer", initData, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, index, chosen_index: chosenIndex }),
+  });
 }

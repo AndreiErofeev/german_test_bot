@@ -90,6 +90,28 @@ def is_expired(exam_session: ExamSession, now: datetime) -> bool:
     return now - exam_session.started_at >= EXAM_DURATION
 
 
+async def get_in_progress_session(session: AsyncSession, user_id: int) -> ExamSession | None:
+    """The user's in-progress exam (``finished_at IS NULL``), or None.
+
+    Shared by the bot flow (backend.bot.handlers.exam) and the Mini App API
+    (backend.api.routes.exam, issue #11) so both resume the same session.
+    Both flows only ever leave one open; newest-first is defensive.
+    """
+    result = await session.execute(
+        select(ExamSession)
+        .where(ExamSession.user_id == user_id, ExamSession.finished_at.is_(None))
+        .order_by(ExamSession.started_at.desc())
+    )
+    return result.scalars().first()
+
+
+def first_unanswered_index(exam_session: ExamSession) -> int:
+    for i in range(len(exam_session.question_ids)):
+        if str(i) not in exam_session.answers:
+            return i
+    return len(exam_session.question_ids)  # fully answered but not yet finalized (race)
+
+
 async def finalize_exam(
     session: AsyncSession, exam_session: ExamSession, now: datetime
 ) -> ExamResult:

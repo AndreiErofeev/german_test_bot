@@ -1,0 +1,74 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { QuestionOption } from "../types";
+import { OptionList } from "./OptionList";
+
+// Deliberately NOT sorted by catalog index - a real server-shuffled display
+// order, e.g. perm "2031".
+const shuffledOptions: QuestionOption[] = [
+  { index: 2, text: "Option C" },
+  { index: 0, text: "Option A" },
+  { index: 3, text: "Option D" },
+  { index: 1, text: "Option B" },
+];
+
+describe("OptionList", () => {
+  it("renders options in the exact order they were given (server display order)", () => {
+    render(<OptionList options={shuffledOptions} disabled={false} onSelect={() => {}} />);
+
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Option C", "Option A", "Option D", "Option B"]);
+  });
+
+  it("calls onSelect with the option's catalog index, not its display position", () => {
+    const onSelect = vi.fn();
+    render(<OptionList options={shuffledOptions} disabled={false} onSelect={onSelect} />);
+
+    fireEvent.click(screen.getByText("Option A"));
+
+    expect(onSelect).toHaveBeenCalledWith(0);
+  });
+
+  it("disables all buttons when disabled is true", () => {
+    render(<OptionList options={shuffledOptions} disabled={true} onSelect={() => {}} />);
+
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it("marks the correct option and the chosen (wrong) option on reveal, in display order", () => {
+    render(
+      <OptionList
+        options={shuffledOptions}
+        disabled={true}
+        onSelect={() => {}}
+        reveal={{ correctIndex: 1, chosenIndex: 3 }}
+      />,
+    );
+
+    const optionB = screen.getByText("Option B").closest("button")!;
+    const optionD = screen.getByText("Option D").closest("button")!;
+    const optionA = screen.getByText("Option A").closest("button")!;
+
+    expect(optionB).toHaveTextContent("✅");
+    expect(optionD).toHaveTextContent("❌");
+    expect(optionA).not.toHaveTextContent("✅");
+    expect(optionA).not.toHaveTextContent("❌");
+  });
+
+  it("marks only the correct option when the user chose correctly", () => {
+    render(
+      <OptionList
+        options={shuffledOptions}
+        disabled={true}
+        onSelect={() => {}}
+        reveal={{ correctIndex: 0, chosenIndex: 0 }}
+      />,
+    );
+
+    const optionA = screen.getByText("Option A").closest("button")!;
+    expect(optionA).toHaveTextContent("✅");
+    expect(optionA).not.toHaveTextContent("❌");
+  });
+});

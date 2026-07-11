@@ -1,0 +1,35 @@
+// Practice smoke test (issue #11, part B) against the real backend + DB -
+// no API mocking. Answers two questions, checking the reveal (correct/chosen
+// markers) and the Why? explanation (every seeded question has one for
+// every language - backend/core/explanations.py), then returns to the
+// dashboard via Stop.
+import { expect, test } from "./fixtures";
+
+test.describe("practice", () => {
+  test("answer two questions, see a reveal and an explanation, then stop back to the dashboard", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Practice", exact: true }).click();
+
+    for (let i = 0; i < 2; i++) {
+      await expect(page.locator(".option-button")).toHaveCount(4);
+      await page.locator(".option-button").first().click();
+
+      // Reveal: exactly one option marked correct (never reordered - the
+      // OptionList renders whatever order the server sent).
+      await expect(page.locator(".option-button--correct")).toHaveCount(1);
+
+      await page.getByRole("button", { name: "Why?" }).click();
+      await expect(page.getByTestId("explanation")).toContainText("💡");
+      await expect(page.getByTestId("explanation")).toContainText("🧠");
+
+      await page.getByRole("button", { name: "Next" }).click();
+    }
+
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Exam", exact: true })).toBeVisible();
+  });
+});

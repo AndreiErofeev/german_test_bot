@@ -1,0 +1,429 @@
+"""GET /api/practice/next + POST /api/practice/answer (issue #11, part A):
+Mini App practice loop over REST. Exercises the full stack (initData auth +
+backend.core.practice_selection/srs/randomization/explanations) through the
+ASGI TestClient, mirroring backend.bot.handlers.practice's semantics.
+"""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import select
+
+from backend.core.config import get_settings
+from backend.core.db import get_session
+from backend.core.explanations import REAL_EXPLANATION_LANGS  # noqa: F401  (documents lang set)
+from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, SrsState, User
+from backend.core.practice_selection import pick_next_question
+from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
+
+
+@pytest.fixture
+def fake_bot_token(monkeypatch):
+    monkeypatch.setenv("BOT_TOKEN", FAKE_BOT_TOKEN)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def _override_session(app, db_sessionmaker):
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+
+async def _seed_question(db_session, **overrides) -> Question:
+    defaults = dict(
+        catalog_number=1,
+        scope="general",
+        text_de="Wie heißt die deutsche Verfassung?",
+        options=["Grundgesetz", "Verfassung", "Satzung", "Charta"],
+        correct_index=0,
+        topic=None,
+        image_path=None,
+        image_credit=None,
+        catalog_version="test",
+    )
+    defaults.update(overrides)
+    question = Question(**defaults)
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+    return question
+
+
+async def _seed_user(db_session, tg_user_id: int, **overrides) -> User:
+    defaults = dict(bundesland="BY", show_translations=True, translation_lang="none")
+    defaults.update(overrides)
+    user = User(tg_user_id=tg_user_id, **defaults)
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+AUTH_TG_ID = 555000111
+
+
+# --- GET /api/practice/next ----------------------------------------------------
+
+
+async def test_practice_next_requires_auth(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    response = await client.get("/api/practice/next")
+
+    assert response.status_code == 401
+
+
+async def test_practice_next_returns_shuffled_question_with_catalog_indices(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    monkeypatch.setattr("backend.api.routes.practice.generate_perm", lambda options: "3210")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["no_more"] is False
+    assert body["question_id"] == question.id
+    assert body["catalog_number"] == 1
+    assert body["scope"] == "general"
+    assert body["text_de"] == question.text_de
+    # perm "3210": display position 0 -> catalog index 3, etc.
+    assert body["options"] == [
+        {"index": 3, "text": "Charta"},
+        {"index": 2, "text": "Satzung"},
+        {"index": 1, "text": "Verfassung"},
+        {"index": 0, "text": "Grundgesetz"},
+    ]
+    assert body["translation"] is None
+    assert body["image_url"] is None
+
+
+async def test_practice_next_never_shuffles_placeholder_options(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_question(
+        db_session,
+        text_de="Welche Zahl zeigt den Bundesadler?",
+        options=["1", "2", "3", "4"],
+        correct_index=2,
+        image_path="images/general_021.png",
+    )
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    # Real (unseeded) randomness across many requests - the placeholder rule
+    # must hold every time, not just for a lucky seed.
+    for _ in range(10):
+        response = await client.get(
+            "/api/practice/next", headers={"Authorization": f"tma {init_data}"}
+        )
+        assert response.status_code == 200
+        options = response.json()["options"]
+        assert [o["index"] for o in options] == [0, 1, 2, 3]
+
+
+async def test_practice_next_image_url_points_at_static_images_route(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_question(
+        db_session,
+        options=["1", "2", "3", "4"],
+        correct_index=0,
+        image_path="images/general_021.png",
+    )
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["image_url"] == "/images/general_021.png"
+
+
+async def test_practice_next_includes_translation_when_enabled(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    db_session.add(
+        QuestionTranslation(
+            question_id=question.id,
+            lang="ru",
+            text="Как называется немецкая конституция?",
+            options=["Основной закон", "Конституция", "Устав", "Хартия"],
+        )
+    )
+    await db_session.commit()
+    await _seed_user(db_session, AUTH_TG_ID, show_translations=True, translation_lang="ru")
+    monkeypatch.setattr("backend.api.routes.practice.generate_perm", lambda options: "1032")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    body = response.json()
+    assert body["translation"] == {
+        "text": "Как называется немецкая конституция?",
+        "options": [
+            {"index": 1, "text": "Конституция"},
+            {"index": 0, "text": "Основной закон"},
+            {"index": 3, "text": "Хартия"},
+            {"index": 2, "text": "Устав"},
+        ],
+    }
+    # German options carry the same permutation
+    assert [o["index"] for o in body["options"]] == [1, 0, 3, 2]
+
+
+async def test_practice_next_excludes_translation_when_user_declined_one(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    db_session.add(
+        QuestionTranslation(
+            question_id=question.id, lang="ru", text="...", options=["a", "b", "c", "d"]
+        )
+    )
+    await db_session.commit()
+    await _seed_user(db_session, AUTH_TG_ID, show_translations=True, translation_lang="none")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["translation"] is None
+
+
+async def test_practice_next_excludes_translation_when_toggled_off(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    db_session.add(
+        QuestionTranslation(
+            question_id=question.id, lang="ru", text="...", options=["a", "b", "c", "d"]
+        )
+    )
+    await db_session.commit()
+    await _seed_user(db_session, AUTH_TG_ID, show_translations=False, translation_lang="ru")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["translation"] is None
+
+
+async def test_practice_next_returns_no_more_when_pool_exhausted(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID, bundesland=None)  # empty pool, no questions seeded
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.status_code == 200
+    assert response.json() == {"no_more": True}
+
+
+# --- POST /api/practice/answer -------------------------------------------------
+
+
+async def test_practice_answer_requires_auth(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    response = await client.post("/api/practice/answer", json={"question_id": 1, "chosen_index": 0})
+
+    assert response.status_code == 401
+
+
+async def test_practice_answer_404_for_missing_question(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": 999999, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("chosen_index", [-1, 4, 100])
+async def test_practice_answer_422_for_out_of_range_chosen_index(
+    app, client, db_session, db_sessionmaker, fake_bot_token, chosen_index
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": chosen_index},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 422
+
+
+async def test_practice_answer_records_attempt_and_srs_state(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["is_correct"] is True
+    assert body["correct_index"] == 0
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].user_id == user.id
+    assert attempts[0].question_id == question.id
+    assert attempts[0].mode == "practice"
+    assert attempts[0].is_correct is True
+
+    srs_rows = (await db_session.execute(select(SrsState))).scalars().all()
+    assert len(srs_rows) == 1
+    assert srs_rows[0].user_id == user.id
+    assert srs_rows[0].question_id == question.id
+
+
+async def test_practice_answer_wrong_choice_is_scored_incorrect(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)  # correct_index=0
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 1},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    body = response.json()
+    assert body["is_correct"] is False
+    assert body["correct_index"] == 0
+
+
+async def test_practice_answer_includes_explanation_in_users_language(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    db_session.add(
+        Explanation(
+            question_id=question.id,
+            lang="ru",
+            why="Weil...",
+            hint="Merk dir...",
+        )
+    )
+    await db_session.commit()
+    await _seed_user(db_session, AUTH_TG_ID, translation_lang="ru")
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.json()["explanation"] == {"why": "Weil...", "hint": "Merk dir..."}
+
+
+async def test_practice_answer_explanation_is_null_when_missing(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.json()["explanation"] is None
+
+
+async def test_practice_answer_duplicate_submits_record_separate_attempts(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    payload = {"question_id": question.id, "chosen_index": 0}
+    headers = {"Authorization": f"tma {init_data}"}
+
+    r1 = await client.post("/api/practice/answer", json=payload, headers=headers)
+    r2 = await client.post("/api/practice/answer", json=payload, headers=headers)
+
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 2
+
+
+# --- shared state acceptance criterion -----------------------------------------
+
+
+async def test_practice_answer_srs_state_is_read_by_bots_pick_next_question(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    """Answering via POST /api/practice/answer must write the same
+    srs_state/attempts rows the bot's practice loop reads (issue #11
+    acceptance criterion: "Attempts/SRS state shared with bot"). Seeds a
+    single-question pool, answers it wrong via the API (which puts the
+    review immediately due, interval_days=0), then calls
+    backend.core.practice_selection.pick_next_question directly - the same
+    function backend.bot.handlers.practice.send_question calls - and
+    confirms it now sees the question as reviewed (due), proving the write
+    from the API path is visible to the bot's read path.
+    """
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 1},  # wrong -> due immediately
+        headers={"Authorization": f"tma {init_data}"},
+    )
+    assert response.status_code == 200
+
+    next_question = await pick_next_question(db_session, user.id, user.bundesland)
+    assert next_question is not None
+    assert next_question.id == question.id

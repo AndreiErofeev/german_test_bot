@@ -6,11 +6,27 @@ import { ReadinessHero } from "./ReadinessHero";
 import { StatRow } from "./StatRow";
 import { WeakestQuestions } from "./WeakestQuestions";
 
-export function Dashboard({ data }: { data: DashboardResponse }) {
+export function Dashboard({
+  data,
+  onStartPractice,
+  onStartExam,
+}: {
+  data: DashboardResponse;
+  onStartPractice: () => void;
+  onStartExam: () => void;
+}) {
   const strings = stringsFor(data.ui_lang);
 
   return (
     <div className="dashboard">
+      <div className="dashboard__actions">
+        <button className="btn btn--primary" onClick={onStartPractice}>
+          {strings.practiceButton}
+        </button>
+        <button className="btn btn--primary" onClick={onStartExam}>
+          {strings.examButton}
+        </button>
+      </div>
       <ReadinessHero readiness={data.readiness} strings={strings} />
       <StatRow streakDays={data.streak_days} dueCount={data.due_count} strings={strings} />
       <MasteryBars mastery={data.mastery} strings={strings} />

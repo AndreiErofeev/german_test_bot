@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
+import { formatCountdown, msUntil } from "../countdown";
+import { stringsFor } from "../i18n";
+import type { ExamActiveState, ExamResultPayload } from "../types";
+import { ExamProgress } from "./ExamProgress";
+import { OptionList } from "./OptionList";
+import { QuestionCard } from "./QuestionCard";
+
+type ExamScreenState =
+  | { status: "loading" }
+  | { status: "active"; data: ExamActiveState }
+  | { status: "result"; result: ExamResultPayload }
+  | { status: "onboarding_required" }
+  | { status: "error" };
+
+// Exam lifecycle (issue #11): POST /start resumes automatically server-side,
+// then option taps POST /answer with NO reveal - the next question (or the
+// finished result) renders immediately. The countdown to `expires_at` is
+// display only; the server's `is_expired` is authoritative. A 409
+// (index-mismatch) or 410 (finished/expired) from /answer, or the local
+// countdown hitting zero, all resync via GET /state.
+export function ExamScreen({
+  initData,
+  uiLang,
+  onExit,
+}: {
+  initData: string;
+  uiLang: string | null;
+  onExit: () => void;
+}) {
+  const strings = stringsFor(uiLang);
+  const [state, setState] = useState<ExamScreenState>({ status: "loading" });
+  const [submitting, setSubmitting] = useState(false);
+  const [timeLeftMs, setTimeLeftMs] = useState(0);
+  // Question count is only present on the active envelope; remembered here
+  // so the result screen can still show "score/total" after it's gone.
+  const [total, setTotal] = useState<number | null>(null);
+  // POST /start is not safe to fire twice concurrently (two racing calls can
+  // each miss the other's uncommitted session and create two ExamSession
+  // rows - see backend/api/routes/exam.py). React StrictMode's dev-mode
+  // double effect invocation would otherwise trigger exactly that; guard
+  // the mount effect so it only actually starts the exam once per mount.
+  const startedRef = useRef(false);
+
+  const syncFromServer = useCallback(() => {
+    fetchExamState(initData)
+      .then((response) => {
+        if (response.active) {
+          setTotal(response.question_count);
+          setState({ status: "active", data: response });
+        } else if (response.last_result) {
+          setState({ status: "result", result: response.last_result });
+        } else {
+          setState({ status: "error" });
+        }
+      })
+      .catch(() => setState({ status: "error" }));
+  }, [initData]);
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    startExam(initData)
+      .then((data) => {
+        setTotal(data.question_count);
+        setState({ status: "active", data });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 409) {
+          setState({ status: "onboarding_required" });
+        } else {
+          setState({ status: "error" });
+        }
+      });
+  }, [initData]);
+
+  const expiresAt = state.status === "active" ? state.data.expires_at : null;
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const tick = () => {
+      const remaining = msUntil(expiresAt, new Date());
+      setTimeLeftMs(remaining);
+      if (remaining <= 0) {
+        syncFromServer();
+      }
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt, syncFromServer]);
+
+  function handleSelect(chosenIndex: number) {
+    if (state.status !== "active") return;
+    const { session_id, current_index } = state.data;
+    setSubmitting(true);
+    submitExamAnswer(initData, session_id, current_index, chosenIndex)
+      .then((response) => {
+        if ("finished" in response) {
+          setState({ status: "result", result: response });
+        } else {
+          setTotal(response.question_count);
+          setState({ status: "active", data: response });
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && (error.status === 409 || error.status === 410)) {
+          syncFromServer();
+        } else {
+          setState({ status: "error" });
+        }
+      })
+      .finally(() => setSubmitting(false));
+  }
+
+  if (state.status === "loading") {
+    return <div className="notice">{strings.loading}</div>;
+  }
+
+  if (state.status === "onboarding_required") {
+    return (
+      <div className="notice" data-testid="exam-onboarding-required">
+        <p className="notice__title">{strings.examOnboardingTitle}</p>
+        <p className="notice__body">{strings.examOnboardingBody}</p>
+        <button className="btn btn--primary" onClick={onExit}>
+          {strings.backToDashboardButton}
+        </button>
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="notice">
+        <p className="notice__title">{strings.errorTitle}</p>
+        <p className="notice__body">{strings.errorBody}</p>
+        <button className="btn btn--primary" onClick={onExit}>
+          {strings.backToDashboardButton}
+        </button>
+      </div>
+    );
+  }
+
+  if (state.status === "result") {
+    const { result } = state;
+    return (
+      <div className="exam-result" data-testid="exam-result">
+        <p className="notice__title">{strings.examResultTitle}</p>
+        <p className="exam-result__score">
+          {result.score}
+          {total !== null ? `/${total}` : ""}
+        </p>
+        <p className="exam-result__verdict">
+          {result.passed ? `✅ ${strings.examPassedLabel}` : `❌ ${strings.examFailedLabel}`}
+        </p>
+        <p className="exam-result__pass-mark">
+          {strings.examPassMarkLabel}: {result.pass_mark}
+          {total !== null ? `/${total}` : ""}
+        </p>
+        <section className="exam-result__weakest">
+          <h2 className="section-title">{strings.examWeakestTitle}</h2>
+          {result.weakest.length === 0 ? (
+            <p className="weakest__empty">{strings.examWeakestEmpty}</p>
+          ) : (
+            <ul className="weakest__list">
+              {result.weakest.map((item) => (
+                <li className="weakest__item" key={`${item.scope}-${item.catalog_number}`}>
+                  {item.topic ?? `${item.scope} #${item.catalog_number}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <button className="btn btn--primary" onClick={onExit}>
+          {strings.backToDashboardButton}
+        </button>
+      </div>
+    );
+  }
+
+  const { data } = state;
+  return (
+    <div className="exam-screen">
+      <ExamProgress
+        current={data.current_index}
+        total={data.question_count}
+        timeLeft={formatCountdown(timeLeftMs)}
+        strings={strings}
+      />
+      <QuestionCard question={data.question} strings={strings} />
+      <OptionList options={data.question.options} disabled={submitting} onSelect={handleSelect} />
+    </div>
+  );
+}
