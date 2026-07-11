@@ -18,7 +18,14 @@ const baseData: DashboardResponse = {
 
 describe("Dashboard", () => {
   it("renders readiness, stats, mastery, and weakest questions in the user's language", () => {
-    render(<Dashboard data={baseData} onStartPractice={noop} onStartExam={noop} />);
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+      />,
+    );
 
     expect(screen.getByText("83%")).toBeInTheDocument();
     expect(screen.getByText("Readiness")).toBeInTheDocument();
@@ -41,6 +48,7 @@ describe("Dashboard", () => {
         }}
         onStartPractice={noop}
         onStartExam={noop}
+        onOpenFeedback={noop}
       />,
     );
 
@@ -54,6 +62,7 @@ describe("Dashboard", () => {
         data={{ ...baseData, weakest_questions: [] }}
         onStartPractice={noop}
         onStartExam={noop}
+        onOpenFeedback={noop}
       />,
     );
 
@@ -63,12 +72,35 @@ describe("Dashboard", () => {
   it("calls onStartPractice/onStartExam when the nav buttons are clicked", () => {
     const onStartPractice = vi.fn();
     const onStartExam = vi.fn();
-    render(<Dashboard data={baseData} onStartPractice={onStartPractice} onStartExam={onStartExam} />);
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={onStartPractice}
+        onStartExam={onStartExam}
+        onOpenFeedback={noop}
+      />,
+    );
 
     fireEvent.click(screen.getByText("Practice"));
     fireEvent.click(screen.getByText("Exam"));
 
     expect(onStartPractice).toHaveBeenCalledTimes(1);
     expect(onStartExam).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onOpenFeedback when the feedback link is clicked", () => {
+    const onOpenFeedback = vi.fn();
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={onOpenFeedback}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("feedback-link"));
+
+    expect(onOpenFeedback).toHaveBeenCalledTimes(1);
   });
 });

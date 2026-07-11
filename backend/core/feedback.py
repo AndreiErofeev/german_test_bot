@@ -1,0 +1,131 @@
+"""Feedback channel (issue #12, design §5): shared logic between the bot's
+`/feedback` command and the Mini App's `POST /api/feedback` route — persist
+to the `feedback` table, then best-effort post a formatted summary to the
+private admin group (`FEEDBACK_CHAT_ID`). The DB commit happens first, so a
+posting failure (missing config, network error, bot not wired up) never
+loses the feedback; the exception is logged and swallowed.
+"""
+
+from __future__ import annotations
+
+import html
+import logging
+
+from aiogram import Bot
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.core.models import Attempt, Feedback, Question, User
+
+logger = logging.getLogger(__name__)
+
+# Design §5's exact separator between the header block and the feedback text.
+SEPARATOR = "———"
+
+
+async def build_bot_context(session: AsyncSession, user_id: int) -> str:
+    """"question <catalog_number> (<mode>)" from the user's most recent
+    Attempt, else "bot" (controller resolution #2)."""
+    result = await session.execute(
+        select(Attempt, Question)
+        .join(Question, Question.id == Attempt.question_id)
+        .where(Attempt.user_id == user_id)
+        .order_by(Attempt.answered_at.desc())
+        .limit(1)
+    )
+    row = result.first()
+    if row is None:
+        return "bot"
+    attempt, question = row
+    return f"question {question.catalog_number} ({attempt.mode})"
+
+
+def format_admin_post(
+    *,
+    first_name: str,
+    username: str | None,
+    tg_user_id: int,
+    ui_lang: str | None,
+    bundesland: str | None,
+    context: str | None,
+    text: str,
+) -> str:
+    """Exact format from design §5. Goes out under Telegram's HTML parse
+    mode, and `first_name`/`username`/`context`/`text` are all user-supplied
+    (or, for `context`, client-supplied), so they're HTML-escaped here.
+    """
+    who = html.escape(first_name)
+    if username:
+        who += f" (@{html.escape(username)})"
+    lang = ui_lang or "-"
+    land = bundesland or "-"
+    context_line = html.escape(context) if context else "-"
+    return (
+        "💬 Feedback\n"
+        f"From: {who} · id {tg_user_id} · lang {lang} · Bundesland {land}\n"
+        f"Context: {context_line}\n"
+        f"{SEPARATOR}\n"
+        f"{html.escape(text)}"
+    )
+
+
+async def post_to_admin_group(
+    bot: Bot | None,
+    feedback_chat_id: int | None,
+    *,
+    first_name: str,
+    username: str | None,
+    tg_user_id: int,
+    ui_lang: str | None,
+    bundesland: str | None,
+    context: str | None,
+    text: str,
+) -> None:
+    if bot is None or feedback_chat_id is None:
+        return
+    message = format_admin_post(
+        first_name=first_name,
+        username=username,
+        tg_user_id=tg_user_id,
+        ui_lang=ui_lang,
+        bundesland=bundesland,
+        context=context,
+        text=text,
+    )
+    try:
+        await bot.send_message(feedback_chat_id, message)
+    except Exception:
+        logger.exception("Failed to post feedback to admin group (feedback preserved in DB).")
+
+
+async def submit_feedback(
+    session: AsyncSession,
+    *,
+    bot: Bot | None,
+    feedback_chat_id: int | None,
+    user: User,
+    first_name: str,
+    username: str | None,
+    context: str | None,
+    text: str,
+) -> Feedback:
+    """Store the feedback row (committed first) then best-effort post it to
+    the admin group. Shared by the bot's `/feedback` reply handler and the
+    Mini App's `POST /api/feedback` route.
+    """
+    feedback = Feedback(user_id=user.id, text=text, context=context)
+    session.add(feedback)
+    await session.commit()
+
+    await post_to_admin_group(
+        bot,
+        feedback_chat_id,
+        first_name=first_name,
+        username=username,
+        tg_user_id=user.tg_user_id,
+        ui_lang=user.ui_lang,
+        bundesland=user.bundesland,
+        context=context,
+        text=text,
+    )
+    return feedback

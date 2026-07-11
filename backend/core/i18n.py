@@ -45,6 +45,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_no_lang": (
             "Du hast noch keine Übersetzungssprache gewählt – sende /start, um eine zu wählen."
         ),
+        "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
+        "feedback_thanks": "Danke! Ich lese alles.",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -64,6 +66,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_no_lang": (
             "You haven't picked a translation language yet – send /start to choose one."
         ),
+        "feedback_prompt": "What would you like to tell us? Reply to this message.",
+        "feedback_thanks": "Thanks! I read everything.",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -83,6 +87,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_no_lang": (
             "Вы ещё не выбрали язык перевода — отправьте /start, чтобы выбрать."
         ),
+        "feedback_prompt": "Что бы вы хотели нам сообщить? Ответьте на это сообщение.",
+        "feedback_thanks": "Спасибо! Я читаю всё.",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -102,6 +108,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_no_lang": (
             "Henüz bir çeviri dili seçmediniz – seçmek için /start gönderin."
         ),
+        "feedback_prompt": "Bize ne iletmek istersiniz? Bu mesaja yanıt verin.",
+        "feedback_thanks": "Teşekkürler! Her şeyi okuyorum.",
     },
 }
 
