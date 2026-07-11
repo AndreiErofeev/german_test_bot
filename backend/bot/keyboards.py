@@ -59,9 +59,17 @@ def continue_or_redo_keyboard(ui_lang: str) -> InlineKeyboardMarkup:
     )
 
 
-def answer_keyboard(question_id: int, ui_lang: str | None) -> InlineKeyboardMarkup:
+def answer_keyboard(question_id: int, ui_lang: str | None, perm: str) -> InlineKeyboardMarkup:
+    """``perm`` (issue #15) maps each button's display position to the
+    catalog index of the option shown there (identity "0123" for
+    never-shuffle placeholder questions) - it rides along in the callback
+    data so the reveal can be recomputed from the callback alone, in
+    display order, without a DB round trip.
+    """
     option_buttons = [
-        InlineKeyboardButton(text=str(i), callback_data=f"ans:{question_id}:{i - 1}")
+        InlineKeyboardButton(
+            text=str(i), callback_data=f"ans:{question_id}:{perm[i - 1]}:{perm}"
+        )
         for i in range(1, 5)
     ]
     stop_button = InlineKeyboardButton(text=t(ui_lang, "stop"), callback_data="stop")
@@ -88,15 +96,21 @@ def why_next_keyboard(question_id: int, ui_lang: str | None) -> InlineKeyboardMa
 
 
 def exam_answer_keyboard(
-    session_id: int, index: int, ui_lang: str | None
+    session_id: int, index: int, ui_lang: str | None, perm: str
 ) -> InlineKeyboardMarkup:
     """4 option buttons, no stop/next/reveal — exam mode has no mid-exam
     chrome. ``ui_lang`` is unused today (kept for signature parity with
-    ``answer_keyboard``); the option labels are plain numerals.
+    ``answer_keyboard``); the option labels are plain numerals. ``perm``
+    (issue #15) maps each button's display position to the catalog index of
+    the option shown there; unlike ``answer_keyboard`` it doesn't need to
+    ride along in the callback data since exam mode never reveals (scoring
+    only needs the catalog index the tapped button already carries).
     """
     del ui_lang
     option_buttons = [
-        InlineKeyboardButton(text=str(i), callback_data=f"exam:{session_id}:{index}:{i - 1}")
+        InlineKeyboardButton(
+            text=str(i), callback_data=f"exam:{session_id}:{index}:{perm[i - 1]}"
+        )
         for i in range(1, 5)
     ]
     return InlineKeyboardMarkup(inline_keyboard=[option_buttons])

@@ -20,6 +20,7 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
+from backend.bot.handlers.exam import _send_exam_question
 from backend.bot.setup import build_dispatcher
 from backend.core.exam import (
     EXAM_GENERAL_COUNT,
@@ -298,6 +299,83 @@ def test_render_result_card_groups_by_topic_when_topics_are_set():
     assert "Geschichte (2)" in text
     assert "Grundrechte (1)" in text
     assert "#12" not in text  # topic-grouped mode doesn't list catalog numbers
+
+
+# --- per-presentation option shuffle (issue #15) ------------------------------
+# _send_exam_question is exercised directly (not via the full /exam command)
+# so the target question/index is pinned, independent of draw_exam_questions'
+# own randomization.
+
+
+class _FakeTarget:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    async def answer(self, text, reply_markup=None):
+        self.calls.append(("text", text, reply_markup))
+
+    async def answer_photo(self, photo, caption=None, reply_markup=None):
+        self.calls.append(("photo", caption, reply_markup))
+
+
+async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_indices(
+    db_session, monkeypatch
+):
+    question = (await _seed_questions(db_session, "general", 1))[0]  # options A,B,C,D; correct=0
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(db_session, user, [question.id], {})
+    monkeypatch.setattr("backend.bot.handlers.exam.generate_perm", lambda options: "3210")
+    target = _FakeTarget()
+
+    await _send_exam_question(target, db_session, exam_session, 0, user.ui_lang)
+
+    text = target.calls[0][1]
+    assert "1. D" in text
+    assert "2. C" in text
+    assert "3. B" in text
+    assert "4. A" in text  # the correct option, now shown last
+
+    keyboard = target.calls[0][2]
+    buttons = keyboard.inline_keyboard[0]
+    assert [b.callback_data for b in buttons] == [
+        f"exam:{exam_session.id}:0:3",
+        f"exam:{exam_session.id}:0:2",
+        f"exam:{exam_session.id}:0:1",
+        f"exam:{exam_session.id}:0:0",
+    ]
+
+
+async def test_send_exam_question_never_shuffles_a_placeholder_image_question(db_session):
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Welche Zahl zeigt den Bundesadler?",
+        options=["1", "2", "3", "4"],
+        correct_index=2,
+        topic=None,
+        image_path="images/general_021.png",
+        image_credit=None,
+        catalog_version="test",
+    )
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(db_session, user, [question.id], {})
+
+    # Real (unseeded) randomness across many presentations - display order
+    # and every button's callback data must stay identity every time.
+    for _ in range(20):
+        target = _FakeTarget()
+        await _send_exam_question(target, db_session, exam_session, 0, user.ui_lang)
+        keyboard = target.calls[0][2]
+        buttons = keyboard.inline_keyboard[0]
+        assert [b.callback_data for b in buttons] == [
+            f"exam:{exam_session.id}:0:0",
+            f"exam:{exam_session.id}:0:1",
+            f"exam:{exam_session.id}:0:2",
+            f"exam:{exam_session.id}:0:3",
+        ]
 
 
 # --- bot flow (handler tests via the real dispatcher) -----------------------------

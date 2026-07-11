@@ -23,6 +23,7 @@ from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
+from backend.core.randomization import IDENTITY_PERM, generate_perm, is_placeholder_options, permute
 from backend.core.srs import record_review
 from backend.core.users import get_or_create_user
 
@@ -30,20 +31,11 @@ from backend.core.users import get_or_create_user
 # this length; longer text goes out as a separate message instead.
 TELEGRAM_CAPTION_LIMIT = 1024
 
-# The composite image itself shows four numbered choices for these questions
-# (content/README.md); the DB row's options are just "1".."4" placeholders,
-# so listing them again in the body would be noise.
-_PLACEHOLDER_OPTIONS = [str(i) for i in range(1, 5)]
-
 NO_MORE_QUESTIONS_TEXT = "Keine Fragen verfügbar."
 
 # Real translation languages (issue #4b); "none"/None mean the user declined
 # one at onboarding.
 REAL_TRANSLATION_LANGS = {"en", "ru", "tr"}
-
-
-def _is_placeholder_options(options: list[str]) -> bool:
-    return options == _PLACEHOLDER_OPTIONS
 
 
 def translations_enabled(user: User) -> bool:
@@ -53,33 +45,42 @@ def translations_enabled(user: User) -> bool:
     return user.show_translations and user.translation_lang in REAL_TRANSLATION_LANGS
 
 
-def format_question_text(question: Question) -> str:
-    if _is_placeholder_options(question.options):
+def format_question_text(question: Question, perm: str) -> str:
+    if is_placeholder_options(question.options):
         return question.text_de
     lines = [question.text_de, ""]
-    lines.extend(f"{i + 1}. {opt}" for i, opt in enumerate(question.options))
+    options = permute(question.options, perm)
+    lines.extend(f"{i + 1}. {opt}" for i, opt in enumerate(options))
     return "\n".join(lines)
 
 
-def format_question_display(question: Question, translation: QuestionTranslation | None) -> str:
+def format_question_display(
+    question: Question, translation: QuestionTranslation | None, perm: str
+) -> str:
     """Practice-only rendering: the German stem/options (HTML-escaped, since
     this goes out under Telegram's HTML parse mode) plus, when `translation`
     is given, an expandable `<blockquote>` with the translated stem/options
     underneath. Kept separate from `format_question_text`, which the exam
     path also uses and must stay German-only/unescaped.
+
+    ``perm`` (issue #15) is the display permutation for this presentation;
+    the German options and the index-aligned translation options are
+    reordered identically so the two lists still line up.
     """
-    placeholder = _is_placeholder_options(question.options)
+    placeholder = is_placeholder_options(question.options)
     lines = [html.escape(question.text_de)]
     if not placeholder:
         lines.append("")
-        lines.extend(f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(question.options))
+        options = permute(question.options, perm)
+        lines.extend(f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(options))
 
     if translation is not None:
         block_lines = [html.escape(translation.text)]
         if not placeholder:
             block_lines.append("")
+            t_options = permute(translation.options, perm)
             block_lines.extend(
-                f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(translation.options)
+                f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(t_options)
             )
         block_text = "\n".join(block_lines)
         lines.append("")
@@ -88,19 +89,29 @@ def format_question_display(question: Question, translation: QuestionTranslation
     return "\n".join(lines)
 
 
-def format_answer_reveal(question: Question, chosen_index: int) -> str:
-    """Always lists options with a marker, even for placeholder ("1".."4")
-    ones — that's the only way to reveal *which number* was correct.
+def format_answer_reveal(question: Question, chosen_index: int, perm: str) -> str:
+    """Lists options in the same order the user saw (``perm``), with a
+    marker, even for placeholder ("1".."4") ones — that's the only way to
+    reveal *which number* was correct. ``chosen_index`` and
+    ``question.correct_index`` are both catalog indices, so scoring/marking
+    stays correct regardless of display order. The never-shuffle rule for
+    placeholder ("1".."4") options is enforced here too, independent of
+    ``perm`` - it always renders 1->4 even if the callback somehow carried
+    a non-identity permutation.
     """
+    if is_placeholder_options(question.options):
+        perm = IDENTITY_PERM
     lines = [question.text_de, ""]
-    for i, opt in enumerate(question.options):
-        if i == question.correct_index:
+    for position, digit in enumerate(perm):
+        catalog_index = int(digit)
+        opt = question.options[catalog_index]
+        if catalog_index == question.correct_index:
             marker = " ✅"
-        elif i == chosen_index:
+        elif catalog_index == chosen_index:
             marker = " ❌"
         else:
             marker = ""
-        lines.append(f"{i + 1}. {opt}{marker}")
+        lines.append(f"{position + 1}. {opt}{marker}")
     return "\n".join(lines)
 
 
@@ -123,8 +134,9 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
                 QuestionTranslation.lang == user.translation_lang,
             )
         )
-    text = format_question_display(question, translation)
-    keyboard = answer_keyboard(question.id, user.ui_lang)
+    perm = generate_perm(question.options)
+    text = format_question_display(question, translation, perm)
+    keyboard = answer_keyboard(question.id, user.ui_lang, perm)
 
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)
@@ -138,9 +150,19 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
 
 
 async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
-    _, question_id_str, chosen_str = callback.data.split(":")
+    _, question_id_str, chosen_str, *rest = callback.data.split(":")
     question_id = int(question_id_str)
     chosen_index = int(chosen_str)
+
+    # The perm rides in untrusted callback data (issue #15). Two cases fall
+    # back to identity: a pre-issue-15 keyboard still open across the deploy
+    # carries no perm part at all (identity IS the order those users saw),
+    # and a forged/garbled perm that isn't a permutation of "0123" would
+    # crash the reveal below (before the callback is acked). Scoring is
+    # unaffected either way - chosen_index is already a catalog index.
+    perm = rest[0] if rest else IDENTITY_PERM
+    if sorted(perm) != sorted(IDENTITY_PERM):
+        perm = IDENTITY_PERM
 
     question = await session.get(Question, question_id)
     if question is None:
@@ -152,8 +174,10 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     # Edit first: it is the idempotency test-and-set. A duplicate delivery
     # recomputes the identical reveal, Telegram rejects it as "not modified",
     # and we skip recording a second attempt (but still ack the callback so
-    # the client's spinner clears).
-    reveal_text = format_answer_reveal(question, chosen_index)
+    # the client's spinner clears). `perm` came from the callback data
+    # itself (issue #15), so the reveal is reproducible without a DB round
+    # trip and duplicate deliveries recompute byte-identical output.
+    reveal_text = format_answer_reveal(question, chosen_index, perm)
     keyboard = why_next_keyboard(question.id, user.ui_lang)
     if callback.message.photo:
         edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)

@@ -2,7 +2,7 @@
 id: 15
 title: "Randomization: random question order in practice + answer-option shuffle (with image-question exception)"
 github: not filed yet
-status: not started
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-15-randomization
@@ -27,12 +27,12 @@ Two randomization behaviors in the shared core so the bot gets them now and the 
 **Agent: Sonnet.**
 
 ## Acceptance criteria
-- [ ] Unseen practice questions arrive in randomized order (test: sequence differs from catalog order; due-review ordering unchanged)
-- [ ] Options shuffled per presentation in practice and exam; answers scored by catalog index regardless of display position (test includes a correct answer displayed at a non-catalog position)
-- [ ] Placeholder-numbered image questions never shuffle (test: detector matches exactly the 36 expected questions across the 460-question catalog; their rendering keeps 1→4)
-- [ ] Translation options permuted identically to German options
-- [ ] Reveal shows the order the user saw; duplicate taps still absorbed
-- [ ] Live bot test: one placeholder image question (unshuffled), one text question (shuffled), one exam question
+- [x] Unseen practice questions arrive in randomized order (test: sequence differs from catalog order; due-review ordering unchanged)
+- [x] Options shuffled per presentation in practice and exam; answers scored by catalog index regardless of display position (test includes a correct answer displayed at a non-catalog position)
+- [x] Placeholder-numbered image questions never shuffle (test: detector matches exactly the 36 expected questions across the 460-question catalog; their rendering keeps 1→4)
+- [x] Translation options permuted identically to German options
+- [x] Reveal shows the order the user saw; duplicate taps still absorbed
+- [ ] Live bot test: one placeholder image question (unshuffled), one text question (shuffled), one exam question — pending, batched for the owner
 
 ## Blocked by
 - nothing (issues #5/#7/#9 are merged)
@@ -40,3 +40,7 @@ Two randomization behaviors in the shared core so the bot gets them now and the 
 ## Status log
 
 - 2026-07-11 — ticket created (not started); spec from owner requirement + catalog analysis (36 numeric-option image questions)
+- 2026-07-11 — implementation started (in progress): TDD per brief, core `backend/core/randomization.py` promoted from `_is_placeholder_options`, SQL-level random unseen ordering, callback-encoded permutation for practice reveal
+- 2026-07-11 — implementation complete, full suite green (199/199), ruff clean; handed off (in review). Live bot test (placeholder image / text / exam question) still pending — batched for the owner per the task brief
+- 2026-07-11 — review fixes: validate perm from callback data (identity fallback on garbage), treat legacy pre-15 3-part `ans:` callbacks as identity, fix generate_perm rng annotation/fallback mismatch; suite 205/205, ruff clean
+- 2026-07-11 — review approved (spec compliant + quality Approved after one review-fix commit); merged to main (done). Live bot test still pending — batched for the owner

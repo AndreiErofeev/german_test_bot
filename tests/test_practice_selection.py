@@ -88,15 +88,23 @@ async def test_prefers_an_unseen_question_when_no_reviews_are_due(db_session):
     assert picked.id == unseen.id
 
 
-async def test_unseen_questions_are_ordered_deterministically(db_session):
-    later = await _make_question(db_session, catalog_number=5)
-    earlier = await _make_question(db_session, catalog_number=2)
+async def test_unseen_questions_are_served_in_random_not_catalog_order(db_session):
+    # issue #15: unseen used to be a deterministic order_by(catalog_number),
+    # so every user saw the same sequence. Assert it's no longer pinned to
+    # catalog order: across many picks (no state changes between them, so
+    # the same pool is re-queried every time), more than one question shows
+    # up. With 10 candidates, the odds of 40 random draws landing on a
+    # single one by chance are astronomically small.
+    questions = [await _make_question(db_session, catalog_number=n) for n in range(1, 11)]
     user = await _make_user(db_session)
 
-    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+    picked_ids = set()
+    for _ in range(40):
+        picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+        picked_ids.add(picked.id)
 
-    assert picked.id == earlier.id
-    assert picked.id != later.id
+    assert len(picked_ids) > 1
+    assert picked_ids <= {q.id for q in questions}
 
 
 async def test_a_question_with_an_attempt_but_no_srs_state_row_still_counts_as_unseen(db_session):
