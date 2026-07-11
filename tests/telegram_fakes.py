@@ -26,6 +26,7 @@ from aiogram.methods import (
     GetMe,
     SendMessage,
     SendPhoto,
+    SetChatMenuButton,
     TelegramMethod,
 )
 from aiogram.methods.base import TelegramType
@@ -143,6 +144,8 @@ class RecordingSession(BaseSession):
                 content_known=False,
             )
         if isinstance(method, AnswerCallbackQuery):
+            return True
+        if isinstance(method, SetChatMenuButton):
             return True
         if isinstance(method, GetMe):
             return User(

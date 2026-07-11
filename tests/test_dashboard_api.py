@@ -1,0 +1,187 @@
+"""GET /api/me/dashboard (issue #10): the authed Mini App dashboard route.
+Exercises the full stack (initData auth dependency + backend.core.dashboard
+aggregation) through the ASGI TestClient. See backend/api/routes/dashboard.py
+for the documented JSON contract.
+"""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import select
+
+from backend.core.config import get_settings
+from backend.core.db import get_session
+from backend.core.models import Attempt, Question, User
+from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
+
+
+@pytest.fixture
+def fake_bot_token(monkeypatch):
+    monkeypatch.setenv("BOT_TOKEN", FAKE_BOT_TOKEN)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def _override_session(app, db_sessionmaker):
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+
+
+async def test_dashboard_requires_auth(app, client, db_session, db_sessionmaker, fake_bot_token):
+    _override_session(app, db_sessionmaker)
+
+    response = await client.get("/api/me/dashboard")
+
+    assert response.status_code == 401
+
+
+async def test_dashboard_rejects_tampered_init_data(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    init_data = build_init_data(user_id=999, tamper_hash=True)
+
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+
+    assert response.status_code == 401
+
+
+async def test_dashboard_returns_contract_for_authed_user(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    db_session.add(
+        Question(
+            catalog_number=1,
+            scope="general",
+            text_de="Frage 1?",
+            options=["A", "B", "C", "D"],
+            correct_index=0,
+            topic=None,
+            catalog_version="test",
+        )
+    )
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=777888999)
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body == {
+        "ui_lang": None,
+        "readiness": pytest.approx(body["readiness"]),
+        "streak_days": 0,
+        "due_count": 0,
+        "pool_size": 1,
+        "mastery": [{"topic": None, "mastery": 0.0, "attempted": 0, "total": 1}],
+        "weakest_questions": [],
+        "ads_enabled": False,
+    }
+    assert 0.0 <= body["readiness"] <= 1.0
+
+
+async def test_dashboard_reflects_ui_lang_and_ads_enabled_flag(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    _override_session(app, db_sessionmaker)
+    monkeypatch.setenv("ADS_ENABLED", "true")
+    get_settings.cache_clear()
+    try:
+        user = User(tg_user_id=333222111, ui_lang="ru")
+        db_session.add(user)
+        await db_session.commit()
+
+        init_data = build_init_data(user_id=333222111)
+        response = await client.get(
+            "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["ui_lang"] == "ru"
+        assert body["ads_enabled"] is True
+        assert body["pool_size"] == 0  # no questions seeded in this test
+    finally:
+        get_settings.cache_clear()
+
+
+async def test_dashboard_creates_user_on_first_contact(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    init_data = build_init_data(user_id=444555666)
+
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+    assert response.status_code == 200
+
+    result = await db_session.execute(select(User).where(User.tg_user_id == 444555666))
+    assert result.scalar_one_or_none() is not None
+
+
+async def test_dashboard_lists_weakest_questions_with_truncated_text(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    long_text = "Was bedeutet der Grundsatz der Gewaltenteilung im Grundgesetz " + "x" * 40 + "?"
+    question = Question(
+        catalog_number=7,
+        scope="general",
+        text_de=long_text,
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        topic=None,
+        catalog_version="test",
+    )
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+
+    user = User(tg_user_id=222333444)
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+
+    db_session.add_all(
+        [
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=1,
+                is_correct=False,
+            ),
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=1,
+                is_correct=False,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=222333444)
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+
+    assert response.status_code == 200
+    weakest = response.json()["weakest_questions"]
+    assert len(weakest) == 1
+    assert weakest[0]["catalog_number"] == 7
+    assert weakest[0]["scope"] == "general"
+    assert len(weakest[0]["text_de"]) <= 80

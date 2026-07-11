@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from backend.api.routes.dashboard import router as dashboard_router
 from backend.api.routes.health import router as health_router
 from backend.api.routes.questions import router as questions_router
 from backend.api.routes.webhook import router as webhook_router
-from backend.bot.setup import build_bot, build_dispatcher
+from backend.bot.setup import build_bot, build_dispatcher, set_webapp_menu_button
 from backend.core.config import get_settings
 
 logger = logging.getLogger("backend.api")
@@ -28,6 +29,11 @@ async def lifespan(app: FastAPI):
             logger.warning("BOT_TOKEN is invalid; running API-only (Telegram polling skipped).")
         else:
             app.state.bot = bot
+            if settings.webapp_url:
+                try:
+                    await set_webapp_menu_button(bot, settings.webapp_url)
+                except Exception:
+                    logger.exception("Failed to set Mini App menu button.")
             if settings.env == "dev":
                 # handle_signals=False: uvicorn owns SIGINT/SIGTERM in this
                 # one-process setup; aiogram's default (True) would replace
@@ -61,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(webhook_router)
     app.include_router(questions_router)
+    app.include_router(dashboard_router)
     return app
 
 

@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     # Sponsor line on exam result cards (issue #9); off in v1.
     ads_enabled: bool = False
 
+    # Public URL of the deployed Mini App (issue #10), e.g. https://example.com.
+    # Empty = skip setting the bot's chat menu button (Mini App not deployed yet).
+    webapp_url: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

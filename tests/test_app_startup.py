@@ -10,9 +10,11 @@ import re
 from pathlib import Path
 
 import pytest
+from aiogram.methods import SetChatMenuButton
 
 from backend.api.main import create_app, lifespan
 from backend.core.config import get_settings
+from tests.telegram_fakes import make_bot
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,3 +58,38 @@ async def test_empty_token_starts_api_only_with_warning(monkeypatch, caplog, fre
     await _start_and_stop_app(caplog)
 
     assert any("polling skipped" in record.getMessage() for record in caplog.records)
+
+
+async def test_webapp_url_configured_sets_menu_button_at_startup(monkeypatch, fresh_settings):
+    # ENV=prod so lifespan doesn't also spin up a long-polling task against
+    # the fake bot's session (which only implements the methods used here).
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "https://example.com/miniapp")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    app = create_app()
+    async with lifespan(app):
+        assert app.state.bot is fake_bot
+
+    calls = [c for c in fake_bot.session.calls if isinstance(c, SetChatMenuButton)]
+    assert len(calls) == 1
+    assert calls[0].menu_button.web_app.url == "https://example.com/miniapp"
+
+
+async def test_no_webapp_url_skips_menu_button_call(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    app = create_app()
+    async with lifespan(app):
+        assert app.state.bot is fake_bot
+
+    calls = [c for c in fake_bot.session.calls if isinstance(c, SetChatMenuButton)]
+    assert calls == []
