@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { DashboardResponse } from "../types";
 import { Dashboard } from "./Dashboard";
+
+const noop = () => {};
 
 const baseData: DashboardResponse = {
   ui_lang: "en",
@@ -16,7 +18,7 @@ const baseData: DashboardResponse = {
 
 describe("Dashboard", () => {
   it("renders readiness, stats, mastery, and weakest questions in the user's language", () => {
-    render(<Dashboard data={baseData} />);
+    render(<Dashboard data={baseData} onStartPractice={noop} onStartExam={noop} />);
 
     expect(screen.getByText("83%")).toBeInTheDocument();
     expect(screen.getByText("Readiness")).toBeInTheDocument();
@@ -37,6 +39,8 @@ describe("Dashboard", () => {
           mastery: [{ topic: "Grundrechte", mastery: 1, attempted: 2, total: 2 }],
           ads_enabled: true,
         }}
+        onStartPractice={noop}
+        onStartExam={noop}
       />,
     );
 
@@ -45,8 +49,26 @@ describe("Dashboard", () => {
   });
 
   it("shows the empty-state message when there are no weak questions", () => {
-    render(<Dashboard data={{ ...baseData, weakest_questions: [] }} />);
+    render(
+      <Dashboard
+        data={{ ...baseData, weakest_questions: [] }}
+        onStartPractice={noop}
+        onStartExam={noop}
+      />,
+    );
 
     expect(screen.getByText("No weak spots yet — keep practicing!")).toBeInTheDocument();
+  });
+
+  it("calls onStartPractice/onStartExam when the nav buttons are clicked", () => {
+    const onStartPractice = vi.fn();
+    const onStartExam = vi.fn();
+    render(<Dashboard data={baseData} onStartPractice={onStartPractice} onStartExam={onStartExam} />);
+
+    fireEvent.click(screen.getByText("Practice"));
+    fireEvent.click(screen.getByText("Exam"));
+
+    expect(onStartPractice).toHaveBeenCalledTimes(1);
+    expect(onStartExam).toHaveBeenCalledTimes(1);
   });
 });

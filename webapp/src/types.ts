@@ -24,3 +24,70 @@ export interface DashboardResponse {
   weakest_questions: WeakQuestion[];
   ads_enabled: boolean;
 }
+
+// Mirrors the JSON contract documented in backend/api/routes/practice.py /
+// backend/api/routes/exam.py (issue #11).
+
+export interface QuestionOption {
+  index: number; // catalog index - submit this back, not the array position
+  text: string;
+}
+
+export interface QuestionTranslationPayload {
+  text: string;
+  options: QuestionOption[]; // same display order/permutation as `options`
+}
+
+export interface QuestionPayload {
+  question_id: number;
+  catalog_number: number;
+  scope: string;
+  text_de: string;
+  options: QuestionOption[]; // already in server-shuffled display order
+  translation: QuestionTranslationPayload | null;
+  image_url: string | null;
+}
+
+export type PracticeNextResponse = { no_more: true } | ({ no_more: false } & QuestionPayload);
+
+export interface ExplanationPayload {
+  why: string;
+  hint: string;
+}
+
+export interface PracticeAnswerResponse {
+  is_correct: boolean;
+  correct_index: number;
+  explanation: ExplanationPayload | null;
+}
+
+export interface ExamActiveState {
+  active: true;
+  session_id: number;
+  question_count: number;
+  expires_at: string;
+  current_index: number;
+  question: QuestionPayload;
+}
+
+export interface ExamMissedQuestion {
+  scope: string;
+  catalog_number: number;
+  topic: string | null;
+}
+
+export interface ExamResultPayload {
+  finished: true;
+  score: number;
+  passed: boolean;
+  pass_mark: number;
+  weakest: ExamMissedQuestion[];
+}
+
+export interface ExamInactiveState {
+  active: false;
+  last_result: ExamResultPayload | null;
+}
+
+export type ExamStateResponse = ExamActiveState | ExamInactiveState;
+export type ExamAnswerResponse = ExamActiveState | ExamResultPayload;

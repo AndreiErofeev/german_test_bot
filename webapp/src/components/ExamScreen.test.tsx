@@ -1,0 +1,160 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
+import type { ExamActiveState, ExamResultPayload } from "../types";
+import { ExamScreen } from "./ExamScreen";
+
+// Partial-mock so the real ApiError class (used for `instanceof` checks in
+// ExamScreen) stays intact - only the network functions are replaced.
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
+  return { ...actual, startExam: vi.fn(), fetchExamState: vi.fn(), submitExamAnswer: vi.fn() };
+});
+
+function activeState(overrides: Partial<ExamActiveState> = {}): ExamActiveState {
+  return {
+    active: true,
+    session_id: 7,
+    question_count: 33,
+    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    current_index: 0,
+    question: {
+      question_id: 1,
+      catalog_number: 1,
+      scope: "general",
+      text_de: "Frage 1?",
+      options: [
+        { index: 0, text: "A" },
+        { index: 1, text: "B" },
+        { index: 2, text: "C" },
+        { index: 3, text: "D" },
+      ],
+      translation: null,
+      image_url: null,
+    },
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.mocked(startExam).mockReset();
+  vi.mocked(fetchExamState).mockReset();
+  vi.mocked(submitExamAnswer).mockReset();
+});
+
+describe("ExamScreen", () => {
+  it("shows the onboarding-required message on a 409 from start", async () => {
+    vi.mocked(startExam).mockRejectedValue(new ApiError(409, { detail: "bundesland not set" }));
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("exam-onboarding-required")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("Please finish setup first")).toBeInTheDocument();
+  });
+
+  it("renders progress and the first question after starting", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState());
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+
+    await waitFor(() => expect(screen.getByText("Question 1/33")).toBeInTheDocument());
+    expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+  });
+
+  it("advances to the next question with no reveal after answering", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockResolvedValue(
+      activeState({ current_index: 1, question: { ...activeState().question, question_id: 2, text_de: "Frage 2?" } }),
+    );
+
+    render(<ExamScreen initData="init" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    expect(submitExamAnswer).toHaveBeenCalledWith("init", 7, 0, 0);
+    await waitFor(() => expect(screen.getByText("Frage 2?")).toBeInTheDocument());
+    expect(screen.getByText("Question 2/33")).toBeInTheDocument();
+    // No reveal markers - exam gives no feedback.
+    expect(screen.queryByText("✅")).not.toBeInTheDocument();
+  });
+
+  it("renders the result screen (score, passed, weakest) when the exam finishes", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState({ current_index: 32 }));
+    const result: ExamResultPayload = {
+      finished: true,
+      score: 20,
+      passed: true,
+      pass_mark: 17,
+      weakest: [{ scope: "general", catalog_number: 12, topic: null }],
+    };
+    vi.mocked(submitExamAnswer).mockResolvedValue(result);
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Question 33/33")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(screen.getByText("20/33")).toBeInTheDocument();
+    expect(screen.getByText("✅ Passed")).toBeInTheDocument();
+    expect(screen.getByText("general #12")).toBeInTheDocument();
+  });
+
+  it("resyncs via GET /state on a 409 index-mismatch and renders the corrected question", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockRejectedValue(
+      new ApiError(409, { message: "index mismatch", expected_index: 1 }),
+    );
+    vi.mocked(fetchExamState).mockResolvedValue(
+      activeState({ current_index: 1, question: { ...activeState().question, question_id: 2, text_de: "Frage 2?" } }),
+    );
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(fetchExamState).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText("Frage 2?")).toBeInTheDocument());
+  });
+
+  it("renders the last result via GET /state on a 410 (finished/expired)", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockRejectedValue(new ApiError(410, { detail: "exam expired" }));
+    vi.mocked(fetchExamState).mockResolvedValue({
+      active: false,
+      last_result: { finished: true, score: 18, passed: true, pass_mark: 17, weakest: [] },
+    });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(screen.getByText("18/33")).toBeInTheDocument();
+  });
+
+  it("has a back-to-dashboard action on the result screen", async () => {
+    vi.mocked(startExam).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockResolvedValue({
+      finished: true,
+      score: 10,
+      passed: false,
+      pass_mark: 17,
+      weakest: [],
+    });
+    const onExit = vi.fn();
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("A"));
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("Back to dashboard"));
+    expect(onExit).toHaveBeenCalled();
+  });
+});

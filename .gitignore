@@ -13,6 +13,11 @@ node_modules/
 dist/
 .vite/
 
+# Playwright (webapp/e2e, issue #11)
+webapp/playwright-report/
+webapp/test-results/
+webapp/e2e/.auth-state.json
+
 # Env / secrets
 .env
 .env.*

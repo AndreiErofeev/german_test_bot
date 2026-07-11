@@ -2,7 +2,7 @@
 id: 11
 title: "Mini App: practice + exam flows"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/11
-status: in progress
+status: in review
 agent_model: sonnet
 blocked_by: [9, 10, 15]
 branch: issue-11-miniapp-practice-exam
@@ -18,13 +18,13 @@ Randomization parity (per #15, which lands it in core): unseen practice question
 **Agent: Sonnet.**
 
 ## Acceptance criteria
-- [ ] Complete practice session incl. explanations works in Mini App
-- [ ] Complete exam incl. timer + result screen works in Mini App
-- [ ] Attempts/SRS state shared with bot (answering in one surface updates the other)
-- [ ] Playwright smoke test covers both flows
-- [ ] Options arrive shuffled per presentation except placeholder-numbered image questions (parity with #15; API test)
-- [ ] Answers after the 60-minute exam expiry are rejected server-side
-- [ ] Image questions render their image in both practice and exam
+- [x] Complete practice session incl. explanations works in Mini App
+- [x] Complete exam incl. timer + result screen works in Mini App
+- [x] Attempts/SRS state shared with bot (answering in one surface updates the other)
+- [x] Playwright smoke test covers both flows
+- [x] Options arrive shuffled per presentation except placeholder-numbered image questions (parity with #15; API test)
+- [x] Answers after the 60-minute exam expiry are rejected server-side
+- [x] Image questions render their image in both practice and exam
 
 ## Blocked by
 - #9, #10, #15
@@ -35,3 +35,5 @@ Randomization parity (per #15, which lands it in core): unseen practice question
 - 2026-07-11 — spec revised: REST contract + server-side exam expiry + HTTP image serving made explicit; randomization parity added, now blocked by #15
 - 2026-07-11 — part A (REST backend) started: practice next/answer + exam start/state/answer + /images static route, TDD.
 - 2026-07-11 — part A (REST backend) done: `backend/api/routes/practice.py` + `backend/api/routes/exam.py`, `/images` StaticFiles mount, Dockerfile now copies `content/` (needed for the mount to not crash prod startup), vite/Caddy `/images` proxy lines. 302/302 tests green, ruff clean. Part B (React screens + Playwright smoke) still pending — see .superpowers/sdd/reports/issue-11a-report.md for the full API contract and self-review.
+- 2026-07-12 — part B (React screens + Playwright) started: practice/exam screens, shared OptionList/QuestionCard components, i18n strings (de/en/ru/tr), Vitest units, Playwright e2e harness (`webapp/e2e/`).
+- 2026-07-12 — part B done: `PracticeScreen`/`ExamScreen` wired into `App.tsx`'s dashboard/practice/exam view switch; dashboard gains Practice/Exam buttons. Checked `backend/api/main.py`/`tests/test_app_startup.py` per resolution 6 — `ENV=prod` is already the existing "API up, no Telegram polling" switch (polling only starts when `ENV=="dev"`), so no new backend flag was needed; the e2e backend uses that + a fixed fake bot token. Playwright smoke (`webapp/e2e/`, `npm run test:e2e`) exercises both flows against the real backend + Postgres, no mocking: practice answers 2 questions with reveal + explanation, exam completes all 33 questions and renders the result screen (score/pass-mark/weakest), both return to the dashboard. 41/41 vitest, `tsc && vite build` green, 2/2 Playwright specs green (stable across repeated runs); `pytest` 305/305 + ruff clean (backend untouched). Status: in review — see .superpowers/sdd/reports/issue-11b-report.md.
