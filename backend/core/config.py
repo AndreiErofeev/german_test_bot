@@ -48,6 +48,21 @@ class Settings(BaseSettings):
     # Empty = skip setting the bot's chat menu button (Mini App not deployed yet).
     webapp_url: str = ""
 
+    # Private admin group chat id for live-posting feedback submissions
+    # (issue #12, design §5): create the group, add the bot, use its chat id.
+    # None/unset = skip posting; the feedback row is still stored either way.
+    feedback_chat_id: int | None = None
+
+    @field_validator("feedback_chat_id", mode="before")
+    @classmethod
+    def _empty_feedback_chat_id_as_none(cls, value: object) -> object:
+        """An empty-string env value (the shipped .env.example default) must
+        not fail int parsing; treat it the same as unset."""
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None
+
 
 @lru_cache
 def get_settings() -> Settings:

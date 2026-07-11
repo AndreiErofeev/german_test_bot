@@ -183,20 +183,45 @@ def start_update(update_id: int = 1, chat_id: int = 42) -> Update:
     )
 
 
-def message_update(*, update_id: int, chat_id: int, text: str, message_id: int = 10) -> Update:
-    """A plain text message Update (e.g. a `/command arg` invocation)."""
-    return Update.model_validate(
-        {
-            "update_id": update_id,
-            "message": {
-                "message_id": message_id,
-                "date": 0,
-                "chat": {"id": chat_id, "type": "private"},
-                "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
-                "text": text,
-            },
-        }
-    )
+def message_update(
+    *,
+    update_id: int,
+    chat_id: int,
+    text: str,
+    message_id: int = 10,
+    first_name: str = "Test",
+    username: str | None = None,
+    reply_to_message: dict | None = None,
+) -> Update:
+    """A plain text message Update (e.g. a `/command arg` invocation), or a
+    reply to a previous message when `reply_to_message` is given (issue #12:
+    matching a `/feedback` ForceReply prompt — see `bot_message` below).
+    """
+    from_user: dict = {"id": chat_id, "is_bot": False, "first_name": first_name}
+    if username is not None:
+        from_user["username"] = username
+    message: dict = {
+        "message_id": message_id,
+        "date": 0,
+        "chat": {"id": chat_id, "type": "private"},
+        "from": from_user,
+        "text": text,
+    }
+    if reply_to_message is not None:
+        message["reply_to_message"] = reply_to_message
+    return Update.model_validate({"update_id": update_id, "message": message})
+
+
+def bot_message(*, message_id: int, chat_id: int, text: str) -> dict:
+    """A message "from" the bot itself, for use as `reply_to_message` in
+    `message_update` (issue #12's stateless ForceReply matching)."""
+    return {
+        "message_id": message_id,
+        "date": 0,
+        "chat": {"id": chat_id, "type": "private"},
+        "from": {"id": 999999, "is_bot": True, "first_name": "Test Bot"},
+        "text": text,
+    }
 
 
 def callback_update(

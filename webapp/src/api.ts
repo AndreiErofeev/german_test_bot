@@ -88,3 +88,17 @@ export function submitExamAnswer(
     body: JSON.stringify({ session_id: sessionId, index, chosen_index: chosenIndex }),
   });
 }
+
+// POST /api/feedback (backend/api/routes/feedback.py). `context` is a short
+// string naming the screen the user submitted from (e.g. "miniapp:dashboard").
+export function submitFeedback(
+  initData: string,
+  text: string,
+  context: string,
+): Promise<{ ok: boolean }> {
+  return authedJson<{ ok: boolean }>("/api/feedback", initData, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, context }),
+  });
+}

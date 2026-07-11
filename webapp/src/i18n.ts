@@ -43,6 +43,14 @@ export interface Strings {
   examPassMarkLabel: string;
   examWeakestTitle: string;
   examWeakestEmpty: string;
+  // Feedback (issue #12)
+  feedbackLinkLabel: string;
+  feedbackTitle: string;
+  feedbackPlaceholder: string;
+  feedbackSubmitButton: string;
+  feedbackSuccessTitle: string;
+  feedbackSuccessBody: string;
+  feedbackErrorBody: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -84,6 +92,13 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Bestehensgrenze",
     examWeakestTitle: "Schwächste Themen",
     examWeakestEmpty: "Keine offenen Punkte – sehr gut!",
+    feedbackLinkLabel: "Feedback geben",
+    feedbackTitle: "Dein Feedback",
+    feedbackPlaceholder: "Was möchtest du uns mitteilen?",
+    feedbackSubmitButton: "Senden",
+    feedbackSuccessTitle: "Danke!",
+    feedbackSuccessBody: "Wir haben dein Feedback erhalten und lesen alles.",
+    feedbackErrorBody: "Dein Feedback konnte nicht gesendet werden. Versuche es später erneut.",
   },
   en: {
     readinessLabel: "Readiness",
@@ -119,6 +134,13 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Pass mark",
     examWeakestTitle: "Weakest topics",
     examWeakestEmpty: "No weak spots – great job!",
+    feedbackLinkLabel: "Send feedback",
+    feedbackTitle: "Your feedback",
+    feedbackPlaceholder: "What would you like to tell us?",
+    feedbackSubmitButton: "Send",
+    feedbackSuccessTitle: "Thanks!",
+    feedbackSuccessBody: "We've received your feedback and read everything.",
+    feedbackErrorBody: "Couldn't send your feedback. Please try again later.",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -155,6 +177,13 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Проходной балл",
     examWeakestTitle: "Слабые темы",
     examWeakestEmpty: "Слабых мест нет — отлично!",
+    feedbackLinkLabel: "Оставить отзыв",
+    feedbackTitle: "Ваш отзыв",
+    feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
+    feedbackSubmitButton: "Отправить",
+    feedbackSuccessTitle: "Спасибо!",
+    feedbackSuccessBody: "Мы получили ваш отзыв и читаем всё.",
+    feedbackErrorBody: "Не удалось отправить отзыв. Попробуйте позже.",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -190,6 +219,13 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Geçme sınırı",
     examWeakestTitle: "Zayıf konular",
     examWeakestEmpty: "Zayıf nokta yok — harika!",
+    feedbackLinkLabel: "Geri bildirim gönder",
+    feedbackTitle: "Geri bildiriminiz",
+    feedbackPlaceholder: "Bize ne iletmek istersiniz?",
+    feedbackSubmitButton: "Gönder",
+    feedbackSuccessTitle: "Teşekkürler!",
+    feedbackSuccessBody: "Geri bildiriminizi aldık ve her şeyi okuyoruz.",
+    feedbackErrorBody: "Geri bildiriminiz gönderilemedi. Lütfen daha sonra tekrar deneyin.",
   },
 };
 

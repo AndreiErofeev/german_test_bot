@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from aiogram.utils.web_app import safe_parse_webapp_init_data
+from aiogram.utils.web_app import WebAppInitData, WebAppUser, safe_parse_webapp_init_data
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,10 +38,7 @@ def _extract_init_data(authorization: str | None) -> str:
     return init_data
 
 
-async def get_current_user(
-    authorization: str | None = Header(default=None),
-    session: AsyncSession = Depends(get_session),
-) -> User:
+async def _validated_init_data(authorization: str | None) -> WebAppInitData:
     settings = get_settings()
     if not settings.bot_token:
         raise HTTPException(status_code=503, detail="bot not configured")
@@ -60,4 +57,23 @@ async def get_current_user(
     if age > INIT_DATA_MAX_AGE:
         raise HTTPException(status_code=401, detail="initData expired")
 
+    return parsed
+
+
+async def get_current_user(
+    authorization: str | None = Header(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    parsed = await _validated_init_data(authorization)
     return await get_or_create_user(session, parsed.user.id)
+
+
+async def get_current_telegram_user(
+    authorization: str | None = Header(default=None),
+) -> WebAppUser:
+    """The raw Telegram identity from initData (first_name/username/…),
+    for callers that need it alongside — or instead of — the resolved app
+    `User` row (issue #12's admin-group post needs the live Telegram name,
+    which isn't stored on `User`)."""
+    parsed = await _validated_init_data(authorization)
+    return parsed.user

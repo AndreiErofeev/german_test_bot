@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchDashboard } from "./api";
 import { Dashboard } from "./components/Dashboard";
 import { ExamScreen } from "./components/ExamScreen";
+import { FeedbackScreen } from "./components/FeedbackScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { stringsFor } from "./i18n";
@@ -14,9 +15,10 @@ type LoadState =
   | { status: "error" };
 
 // No router library (issue #11 resolution): a single view switch. Leaving
-// practice/exam always returns to "dashboard" and refetches it, so it
-// reflects attempts just recorded by the flow the user was in.
-type View = "dashboard" | "practice" | "exam";
+// practice/exam/feedback always returns to "dashboard" and refetches it, so
+// it reflects attempts (or feedback) just recorded by the flow the user was
+// in.
+type View = "dashboard" | "practice" | "exam" | "feedback";
 
 export default function App() {
   const initData = getInitData();
@@ -60,6 +62,12 @@ export default function App() {
     return <ExamScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />;
   }
 
+  if (view === "feedback" && state.status === "ready") {
+    return (
+      <FeedbackScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
+    );
+  }
+
   // ui_lang isn't known yet during loading/error (it arrives with the
   // dashboard payload), so these transient states fall back to German like
   // the rest of the app's pre-auth chrome.
@@ -83,6 +91,7 @@ export default function App() {
       data={state.data}
       onStartPractice={() => setView("practice")}
       onStartExam={() => setView("exam")}
+      onOpenFeedback={() => setView("feedback")}
     />
   );
 }

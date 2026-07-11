@@ -215,6 +215,31 @@ class SrsState(Base):
     )
 
 
+class Feedback(Base):
+    """One `/feedback` or Mini App feedback-form submission (issue #12,
+    design §5). Every row is also best-effort posted live to the private
+    admin group (``FEEDBACK_CHAT_ID``, see backend.core.feedback) - a
+    posting failure never loses the row, since the DB commit happens first.
+    ``status`` distinguishes new from answered; v1 ships no status-management
+    UI or reply-relay (both later niceties).
+    """
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    context: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="new", server_default="new"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class ExamSession(Base):
     """One timed mock-exam attempt (issue #9, design §5).
 

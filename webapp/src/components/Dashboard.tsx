@@ -10,10 +10,12 @@ export function Dashboard({
   data,
   onStartPractice,
   onStartExam,
+  onOpenFeedback,
 }: {
   data: DashboardResponse;
   onStartPractice: () => void;
   onStartExam: () => void;
+  onOpenFeedback: () => void;
 }) {
   const strings = stringsFor(data.ui_lang);
 
@@ -32,6 +34,9 @@ export function Dashboard({
       <MasteryBars mastery={data.mastery} strings={strings} />
       <WeakestQuestions questions={data.weakest_questions} strings={strings} />
       <AdBanner adsEnabled={data.ads_enabled} />
+      <button className="btn btn--text" onClick={onOpenFeedback} data-testid="feedback-link">
+        {strings.feedbackLinkLabel}
+      </button>
     </div>
   );
 }

@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api.routes.dashboard import router as dashboard_router
 from backend.api.routes.exam import router as exam_router
+from backend.api.routes.feedback import router as feedback_router
 from backend.api.routes.health import router as health_router
 from backend.api.routes.practice import router as practice_router
 from backend.api.routes.questions import router as questions_router
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(practice_router)
     app.include_router(exam_router)
+    app.include_router(feedback_router)
     # Question images served over HTTP (issue #11) - the bot itself still
     # sends them from disk via FSInputFile; this is the Mini App's path.
     app.mount("/images", StaticFiles(directory=CONTENT_DIR / "images"), name="images")
