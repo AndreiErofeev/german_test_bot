@@ -18,6 +18,7 @@ from backend.core.exam import (
     EXAM_PASS_MARK,
     EXAM_QUESTION_COUNT,
     EXAM_STATE_COUNT,
+    MAX_MISSED_LISTED,
 )
 from backend.core.models import Attempt, ExamSession, Question, QuestionTranslation, SrsState, User
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
@@ -242,7 +243,7 @@ async def test_exam_state_inactive_when_no_session(
     response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
 
     assert response.status_code == 200
-    assert response.json() == {"active": False}
+    assert response.json() == {"active": False, "last_result": None}
 
 
 async def test_exam_state_returns_in_progress_payload_matching_start(
@@ -265,7 +266,7 @@ async def test_exam_state_returns_in_progress_payload_matching_start(
     assert body["question_count"] == EXAM_QUESTION_COUNT
 
 
-async def test_exam_state_expired_session_is_finalized_and_reported_inactive(
+async def test_exam_state_expired_session_is_finalized_and_result_surfaced(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
@@ -278,10 +279,42 @@ async def test_exam_state_expired_session_is_finalized_and_reported_inactive(
     response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
 
     assert response.status_code == 200
-    assert response.json() == {"active": False}
+    body = response.json()
+    assert body["active"] is False
+    # The timeout result is reachable over REST (part B's result screen after
+    # the countdown hits zero / a 410): same shape as the 33rd-answer response.
+    assert body["last_result"]["finished"] is True
+    assert body["last_result"]["score"] == 0  # nothing answered before expiry
+    assert body["last_result"]["passed"] is False
+    assert body["last_result"]["pass_mark"] == EXAM_PASS_MARK
+    assert len(body["last_result"]["weakest"]) == MAX_MISSED_LISTED
 
     await db_session.refresh(exam_session)
     assert exam_session.finished_at is not None
+
+
+async def test_exam_state_surfaces_last_result_of_most_recent_finished_exam(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question_ids = [q.id for q in questions]
+    answers = {str(i): 0 for i in range(20)}  # 20 correct (correct_index=0), 13 unanswered
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    exam_session.score = 20
+    exam_session.passed = True
+    exam_session.finished_at = datetime.now(tz=UTC)
+    await db_session.commit()
+
+    response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["active"] is False
+    assert body["last_result"]["finished"] is True
+    assert body["last_result"]["score"] == 20
+    assert body["last_result"]["passed"] is True
 
 
 # --- POST /api/exam/answer -------------------------------------------------------
@@ -363,6 +396,63 @@ async def test_exam_answer_records_attempt_with_no_srs_row(
     assert exam_session.answers == {"0": 0}
 
 
+async def test_exam_answer_duplicate_index_is_409_and_not_rerecorded(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    """A retry (or stale client) resubmitting an already-answered index must
+    not overwrite the stored answer or record a duplicate Attempt row - the
+    409 carries the expected index so a confused client can resync.
+    """
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    first = await client.post(
+        "/api/exam/answer",
+        json={"session_id": exam_session.id, "index": 0, "chosen_index": 0},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+    assert first.status_code == 200
+
+    retry = await client.post(
+        "/api/exam/answer",
+        json={"session_id": exam_session.id, "index": 0, "chosen_index": 1},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert retry.status_code == 409
+    assert retry.json()["detail"] == {"message": "index mismatch", "expected_index": 1}
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1  # only the first submit recorded
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0}  # original answer unchanged
+
+
+async def test_exam_answer_out_of_order_future_index_is_409(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    response = await client.post(
+        "/api/exam/answer",
+        json={"session_id": exam_session.id, "index": 5, "chosen_index": 0},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == {"message": "index mismatch", "expected_index": 0}
+
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+
+
 async def test_exam_answer_never_includes_translation_even_when_user_prefers_one(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
@@ -405,7 +495,7 @@ async def test_exam_answer_after_expiry_is_410_and_finalizes(
         headers=_auth_headers(AUTH_TG_ID),
     )
 
-    assert response.status_code in (409, 410)
+    assert response.status_code == 410
 
     await db_session.refresh(exam_session)
     assert exam_session.finished_at is not None
@@ -433,7 +523,7 @@ async def test_exam_answer_on_already_finished_session_is_rejected(
         headers=_auth_headers(AUTH_TG_ID),
     )
 
-    assert response.status_code in (404, 409, 410)
+    assert response.status_code == 410
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert attempts == []
 

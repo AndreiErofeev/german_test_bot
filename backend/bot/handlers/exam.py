@@ -20,7 +20,6 @@ from datetime import UTC, datetime
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, Message
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.editing import try_edit
@@ -34,6 +33,8 @@ from backend.core.exam import (
     ExamResult,
     draw_exam_questions,
     finalize_exam,
+    first_unanswered_index,
+    get_in_progress_session,
     is_expired,
     render_result_card,
 )
@@ -48,22 +49,6 @@ NEEDS_ONBOARDING_TEXT = "Bitte zuerst /start abschließen."
 # Keeps a strong reference to scheduled timeout tasks so they aren't
 # garbage-collected mid-flight (asyncio only holds a weak one itself).
 _TIMEOUT_TASKS: set[asyncio.Task] = set()
-
-
-async def _get_in_progress_session(session: AsyncSession, user_id: int) -> ExamSession | None:
-    result = await session.execute(
-        select(ExamSession)
-        .where(ExamSession.user_id == user_id, ExamSession.finished_at.is_(None))
-        .order_by(ExamSession.started_at.desc())
-    )
-    return result.scalars().first()
-
-
-def _first_unanswered_index(exam_session: ExamSession) -> int:
-    for i in range(len(exam_session.question_ids)):
-        if str(i) not in exam_session.answers:
-            return i
-    return len(exam_session.question_ids)  # fully answered but not yet finalized (race)
 
 
 async def _send_exam_question(
@@ -169,7 +154,7 @@ async def handle_exam_command(
         return
 
     now = datetime.now(tz=UTC)
-    existing = await _get_in_progress_session(session, user.id)
+    existing = await get_in_progress_session(session, user.id)
     if existing is not None:
         if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
             await _finalize_and_send_result(
@@ -177,7 +162,7 @@ async def handle_exam_command(
             )
         else:
             await _send_exam_question(
-                message, session, existing, _first_unanswered_index(existing), user.ui_lang
+                message, session, existing, first_unanswered_index(existing), user.ui_lang
             )
         return
 

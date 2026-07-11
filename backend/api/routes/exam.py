@@ -30,16 +30,30 @@ the user has no `bundesland` yet — that's required to draw a fresh exam, and
 is checked before looking for an existing session, mirroring the bot's
 onboarding gate); an in-progress session found expired (or, defensively,
 already fully answered) is finalized first and a new one is drawn in its
-place. `GET /state` never creates a session: `{"active": false}` when none
-is in progress (an expired one found there is finalized as a side effect,
-then reported inactive, same as `/start`'s lazy check).
+place.
+
+`GET /state` never creates a session. With no in-progress session it returns
+```
+{"active": false, "last_result": {...} | null}
+```
+where `last_result` is the structured result of the user's most recent
+finished exam (same shape as the 33rd-answer response below; `null` if they
+never finished one). An in-progress session found expired is finalized as a
+side effect and surfaced the same way — never returned as active. This is
+how the client renders the timeout result screen: countdown hits zero or a
+410 arrives → `GET /state` → render `last_result`.
 
 `POST /answer` body: `{"session_id", "index", "chosen_index"}` (`index` and
 `chosen_index` are both catalog-space 0-32 / 0-3; out of range is 422). A
 `session_id` that doesn't exist or isn't the caller's own is 404. A session
 that's already finished, or found expired on this call (finalized here as a
-side effect, mirroring the bot's on-answer expiry check), is 410. On the
-final (33rd) answer the exam finalizes and the response is instead:
+side effect, mirroring the bot's on-answer expiry check; the too-late answer
+is NOT recorded), is 410. Answers must arrive strictly in order: `index`
+must equal the first unanswered index, otherwise 409 with
+`{"detail": {"message": "index mismatch", "expected_index": N}}` and nothing
+recorded — a duplicate submit can neither overwrite a stored answer nor
+create a second Attempt row. On the final (33rd) answer the exam finalizes
+and the response is instead:
 ```
 {"finished": true, "score": 20, "passed": true, "pass_mark": 17,
  "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
@@ -65,28 +79,14 @@ from backend.core.exam import (
     ExamResult,
     draw_exam_questions,
     finalize_exam,
+    first_unanswered_index,
+    get_in_progress_session,
     is_expired,
 )
 from backend.core.models import Attempt, ExamSession, Question, User
 from backend.core.randomization import generate_perm
 
 router = APIRouter(prefix="/api/exam")
-
-
-async def _get_in_progress_session(session: AsyncSession, user_id: int) -> ExamSession | None:
-    result = await session.execute(
-        select(ExamSession)
-        .where(ExamSession.user_id == user_id, ExamSession.finished_at.is_(None))
-        .order_by(ExamSession.started_at.desc())
-    )
-    return result.scalars().first()
-
-
-def _first_unanswered_index(exam_session: ExamSession) -> int:
-    for i in range(len(exam_session.question_ids)):
-        if str(i) not in exam_session.answers:
-            return i
-    return len(exam_session.question_ids)  # fully answered but not yet finalized (race)
 
 
 async def _session_envelope(session: AsyncSession, exam_session: ExamSession, index: int) -> dict:
@@ -124,12 +124,12 @@ async def start_exam(
         raise HTTPException(status_code=409, detail="bundesland not set")
 
     now = datetime.now(tz=UTC)
-    existing = await _get_in_progress_session(session, user.id)
+    existing = await get_in_progress_session(session, user.id)
     if existing is not None:
         if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
             await finalize_exam(session, existing, now)
         else:
-            return await _session_envelope(session, existing, _first_unanswered_index(existing))
+            return await _session_envelope(session, existing, first_unanswered_index(existing))
 
     question_ids = await draw_exam_questions(session, user.bundesland)
     exam_session = ExamSession(
@@ -151,15 +151,27 @@ async def get_exam_state(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     now = datetime.now(tz=UTC)
-    existing = await _get_in_progress_session(session, user.id)
-    if existing is None:
-        return {"active": False}
-
-    if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
+    existing = await get_in_progress_session(session, user.id)
+    if existing is not None:
+        if not (is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT):
+            return await _session_envelope(session, existing, first_unanswered_index(existing))
+        # Expired (or defensively, fully answered) but not yet finalized:
+        # finalize here so the timeout result is reachable over REST — the
+        # finalized session becomes the most recent finished one below.
         await finalize_exam(session, existing, now)
-        return {"active": False}
 
-    return await _session_envelope(session, existing, _first_unanswered_index(existing))
+    last = await session.scalar(
+        select(ExamSession)
+        .where(ExamSession.user_id == user.id, ExamSession.finished_at.is_not(None))
+        .order_by(ExamSession.finished_at.desc())
+        .limit(1)
+    )
+    if last is None:
+        return {"active": False, "last_result": None}
+    # finalize_exam is idempotent: on an already-finished session it only
+    # rebuilds the missed-question summary, never rescoring.
+    result = await finalize_exam(session, last, now)
+    return {"active": False, "last_result": _result_payload(result)}
 
 
 class ExamAnswerRequest(BaseModel):
@@ -185,6 +197,17 @@ async def submit_exam_answer(
         await finalize_exam(session, exam_session, now)
         raise HTTPException(status_code=410, detail="exam expired")
 
+    # Answers must arrive strictly in order: a retry of an already-answered
+    # index (or a stale/skipping client) must neither overwrite the stored
+    # answer nor record a duplicate Attempt. The detail carries the expected
+    # index so a confused client can resync.
+    expected_index = first_unanswered_index(exam_session)
+    if body.index != expected_index:
+        raise HTTPException(
+            status_code=409,
+            detail={"message": "index mismatch", "expected_index": expected_index},
+        )
+
     question = await session.get(Question, exam_session.question_ids[body.index])
     is_correct = body.chosen_index == question.correct_index
     answers = dict(exam_session.answers)
@@ -201,7 +224,7 @@ async def submit_exam_answer(
     )
     await session.commit()
 
-    next_index = _first_unanswered_index(exam_session)
+    next_index = first_unanswered_index(exam_session)
     if next_index >= EXAM_QUESTION_COUNT:
         result = await finalize_exam(session, exam_session, now)
         return _result_payload(result)
