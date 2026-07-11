@@ -7,6 +7,8 @@ routing as tests/test_bot_start.py.
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from aiogram.methods import SendMessage
 from aiogram.types import ForceReply
@@ -146,31 +148,34 @@ async def test_feedback_reply_context_uses_most_recent_attempt(
 
 
 async def test_feedback_reply_without_group_configured_still_stores_row(
-    db_session, db_sessionmaker
+    db_session, db_sessionmaker, caplog
 ):
     """FEEDBACK_CHAT_ID unset: DB write must still happen (acceptance
-    criterion) even though no group post is attempted."""
+    criterion) even though no group post is attempted; the skip is logged
+    (controller resolution #3: "store-only + log")."""
     get_settings.cache_clear()
     user = await _seed_user(db_session)
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
     prompt_text = t(user.ui_lang, "feedback_prompt")
 
-    await dp.feed_update(
-        bot,
-        message_update(
-            update_id=1,
-            chat_id=42,
-            text="feedback text",
-            reply_to_message=bot_message(message_id=11, chat_id=42, text=prompt_text),
-        ),
-    )
+    with caplog.at_level(logging.INFO, logger="backend.core.feedback"):
+        await dp.feed_update(
+            bot,
+            message_update(
+                update_id=1,
+                chat_id=42,
+                text="feedback text",
+                reply_to_message=bot_message(message_id=11, chat_id=42, text=prompt_text),
+            ),
+        )
 
     rows = (await db_session.execute(select(Feedback))).scalars().all()
     assert len(rows) == 1
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1  # only the thanks confirmation, no group post
+    assert "not posted to admin group" in caplog.text
     await bot.session.close()
 
 

@@ -82,6 +82,10 @@ async def post_to_admin_group(
     text: str,
 ) -> None:
     if bot is None or feedback_chat_id is None:
+        logger.info(
+            "Feedback stored but not posted to admin group "
+            "(bot instance or FEEDBACK_CHAT_ID not configured)."
+        )
         return
     message = format_admin_post(
         first_name=first_name,

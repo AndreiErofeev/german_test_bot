@@ -5,6 +5,8 @@ through the ASGI TestClient, mirroring tests/test_dashboard_api.py.
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from aiogram.methods import SendMessage
 from sqlalchemy import select
@@ -94,22 +96,24 @@ async def test_feedback_rejects_context_over_100_chars(
 
 
 async def test_feedback_stores_row_without_bot_configured(
-    app, client, db_session, db_sessionmaker, fake_bot_token
+    app, client, db_session, db_sessionmaker, fake_bot_token, caplog
 ):
     """No lifespan run in this test client, so app.state.bot is unset -
-    the route must fall back to store-only rather than crash (controller
-    resolution #3)."""
+    the route must fall back to store-only + log rather than crash
+    (controller resolution #3)."""
     _override_session(app, db_sessionmaker)
     init_data = build_init_data(user_id=444555666, first_name="Maria")
 
-    response = await client.post(
-        "/api/feedback",
-        json={"text": "Great app!", "context": "miniapp:dashboard"},
-        headers={"Authorization": f"tma {init_data}"},
-    )
+    with caplog.at_level(logging.INFO, logger="backend.core.feedback"):
+        response = await client.post(
+            "/api/feedback",
+            json={"text": "Great app!", "context": "miniapp:dashboard"},
+            headers={"Authorization": f"tma {init_data}"},
+        )
 
     assert response.status_code == 200
     assert response.json() == {"ok": True}
+    assert "not posted to admin group" in caplog.text
 
     rows = (await db_session.execute(select(Feedback))).scalars().all()
     assert len(rows) == 1
