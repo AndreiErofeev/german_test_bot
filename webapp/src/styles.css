@@ -1,0 +1,205 @@
+/* Telegram theme variables (set by src/telegram.ts from WebApp.themeParams
+   when running inside Telegram) with sane light/dark fallbacks for the
+   standalone-web case. */
+:root {
+  --tg-theme-bg-color: #ffffff;
+  --tg-theme-text-color: #111111;
+  --tg-theme-hint-color: #707579;
+  --tg-theme-link-color: #2481cc;
+  --tg-theme-button-color: #2481cc;
+  --tg-theme-button-text-color: #ffffff;
+  --tg-theme-secondary-bg-color: #f0f0f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tg-theme-bg-color: #1c1c1e;
+    --tg-theme-text-color: #f5f5f5;
+    --tg-theme-hint-color: #8e8e93;
+    --tg-theme-link-color: #6ab7ff;
+    --tg-theme-button-color: #2481cc;
+    --tg-theme-button-text-color: #ffffff;
+    --tg-theme-secondary-bg-color: #2c2c2e;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tg-theme-bg-color);
+  color: var(--tg-theme-text-color);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+#root {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  color: var(--tg-theme-text-color);
+}
+
+/* Readiness hero */
+.readiness-hero {
+  text-align: center;
+  padding: 24px 16px;
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: 16px;
+}
+
+.readiness-hero__value {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.readiness-hero__label {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.readiness-hero__subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+}
+
+/* Stat row */
+.stat-row {
+  display: flex;
+  gap: 12px;
+}
+
+.stat-row__item {
+  flex: 1;
+  text-align: center;
+  padding: 14px 8px;
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: 12px;
+}
+
+.stat-row__value {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stat-row__unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--tg-theme-hint-color);
+}
+
+.stat-row__label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--tg-theme-hint-color);
+}
+
+/* Mastery bars */
+.mastery__row {
+  margin-bottom: 12px;
+}
+
+.mastery__row-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.mastery__row-count {
+  color: var(--tg-theme-hint-color);
+}
+
+.mastery__bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tg-theme-secondary-bg-color);
+  overflow: hidden;
+}
+
+.mastery__bar-fill {
+  height: 100%;
+  background: var(--tg-theme-button-color);
+  border-radius: 4px;
+}
+
+/* Weakest questions */
+.weakest__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weakest__item {
+  padding: 10px 12px;
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: 10px;
+}
+
+.weakest__number {
+  display: block;
+  font-size: 12px;
+  color: var(--tg-theme-hint-color);
+  margin-bottom: 2px;
+}
+
+.weakest__text {
+  font-size: 14px;
+}
+
+.weakest__empty {
+  font-size: 14px;
+  color: var(--tg-theme-hint-color);
+}
+
+/* Ad banner */
+.ad-banner {
+  padding: 12px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px dashed var(--tg-theme-hint-color);
+  color: var(--tg-theme-hint-color);
+  font-size: 12px;
+}
+
+/* Notices: "open via Telegram", loading, error */
+.notice {
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.notice__lang {
+  margin-bottom: 20px;
+}
+
+.notice__title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.notice__body {
+  font-size: 14px;
+  color: var(--tg-theme-hint-color);
+  margin: 0;
+}

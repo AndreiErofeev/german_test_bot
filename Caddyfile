@@ -1,6 +1,23 @@
 # Local/dev reverse proxy: plain HTTP on :80 in front of the app.
 # Prod TLS/domain config (auto-HTTPS, real hostname) is set up in the
 # Lightsail deploy issue.
+#
+# The Mini App / standalone site (issue #10, design §4) is a static build
+# (webapp/dist, mounted into this container - see docker-compose.yml)
+# served directly by Caddy; API/webhook/health routes still go to the app.
 :80 {
-	reverse_proxy app:8000
+	handle /api/* {
+		reverse_proxy app:8000
+	}
+	handle /tg/webhook {
+		reverse_proxy app:8000
+	}
+	handle /healthz {
+		reverse_proxy app:8000
+	}
+	handle {
+		root * /srv/webapp
+		try_files {path} /index.html
+		file_server
+	}
 }
