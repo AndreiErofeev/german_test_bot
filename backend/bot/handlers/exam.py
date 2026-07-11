@@ -38,6 +38,7 @@ from backend.core.exam import (
     render_result_card,
 )
 from backend.core.models import Attempt, ExamSession, Question, User
+from backend.core.randomization import generate_perm
 from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
@@ -75,11 +76,18 @@ async def _send_exam_question(
     """Render question at `index` (reusing practice's format_question_text +
     image/caption-length handling) behind an exam answer keyboard, with a
     progress line prefixed.
+
+    Options are shuffled per presentation (issue #15), same rule as
+    practice (placeholder-numbered image questions never shuffle). Exam has
+    no reveal, so unlike practice's callback data the permutation itself
+    doesn't need to be persisted anywhere - a resend on /exam resume is a
+    fresh presentation and reshuffling there is fine.
     """
     question = await session.get(Question, exam_session.question_ids[index])
+    perm = generate_perm(question.options)
     progress = f"Frage {index + 1}/{EXAM_QUESTION_COUNT}"
-    text = f"{progress}\n\n{format_question_text(question)}"
-    keyboard = exam_answer_keyboard(exam_session.id, index, ui_lang)
+    text = f"{progress}\n\n{format_question_text(question, perm)}"
+    keyboard = exam_answer_keyboard(exam_session.id, index, ui_lang, perm)
 
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)

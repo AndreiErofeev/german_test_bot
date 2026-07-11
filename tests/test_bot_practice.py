@@ -98,7 +98,7 @@ async def test_correct_answer_marks_choice_and_records_attempt(db_session, db_se
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
 
@@ -124,7 +124,7 @@ async def test_wrong_answer_marks_both_chosen_and_correct_option(db_session, db_
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
         ),
     )
 
@@ -150,7 +150,7 @@ async def test_image_question_answer_edits_caption_not_text(db_session, db_sessi
             update_id=1,
             chat_id=42,
             message_id=10,
-            data=f"ans:{question.id}:0",
+            data=f"ans:{question.id}:0:0123",
             photo=True,
             caption="...",
         ),
@@ -184,7 +184,7 @@ async def test_answer_reveal_marks_correct_number_for_placeholder_options(
             update_id=1,
             chat_id=42,
             message_id=10,
-            data=f"ans:{question.id}:0",
+            data=f"ans:{question.id}:0:0123",
             photo=True,
             caption="...",
         ),
@@ -245,7 +245,7 @@ async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, 
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=2, chat_id=42, message_id=100, data=f"ans:{question.id}:0", text="..."
+            update_id=2, chat_id=42, message_id=100, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
 
@@ -257,6 +257,201 @@ async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, 
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
     assert edits[0].reply_markup.inline_keyboard[0][1].text == t("ru", "next")
     await bot.session.close()
+
+
+# --- per-presentation option shuffle (issue #15) ------------------------------
+# The permutation rides along in the callback data ("ans:{qid}:{catalog_idx}:
+# {perm}"), so these craft it directly rather than going through send_question -
+# proving the reveal/scoring is reproducible from the callback alone, in the
+# order the user actually saw, regardless of display position.
+
+
+async def test_answer_scores_by_catalog_index_when_correct_option_is_shuffled(
+    db_session, db_sessionmaker
+):
+    # correct_index=0 (Schwarz-Rot-Gold); perm "3210" displays catalog index 0
+    # at position 4 (last), not position 1 - the user taps the button showing
+    # it there, which carries the catalog index (0), not the display position.
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:0:3210",
+            text="...",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    text = edits[0].text
+    assert "1. Schwarz-Rot-Grün" in text  # options[3], now shown first
+    assert "4. Schwarz-Rot-Gold ✅" in text  # options[0], the correct one, now shown last
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].is_correct is True
+    assert attempts[0].chosen_option == 0
+    await bot.session.close()
+
+
+async def test_wrong_answer_reveal_marks_the_shuffled_display_position_not_the_catalog_one(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)  # correct_index=0
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    # perm "3210": position 3 shows catalog index 1 (Blau-Weiß); user taps it.
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:1:3210",
+            text="...",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    text = edits[0].text
+    assert "3. Blau-Weiß ❌" in text
+    assert "4. Schwarz-Rot-Gold ✅" in text
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts[0].is_correct is False
+    assert attempts[0].chosen_option == 1
+    await bot.session.close()
+
+
+async def test_placeholder_options_reveal_ignores_the_perm_in_callback_data(
+    db_session, db_sessionmaker
+):
+    # Composite-picture questions must never shuffle even if a (forged or
+    # stale) callback somehow carried a non-identity perm - the numbers are
+    # paired to the image, not to the callback data.
+    question = await _seed_question(
+        db_session,
+        image_path="images/general_021.png",
+        options=["1", "2", "3", "4"],
+        correct_index=2,
+    )
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:0:3210",
+            photo=True,
+            caption="...",
+        ),
+    )
+
+    captions = [c for c in bot.session.calls if isinstance(c, EditMessageCaption)]
+    # rendered from question.options directly, in catalog order - unaffected
+    # by whatever perm the callback carried
+    assert "3. 3 ✅" in captions[0].caption
+    assert "1. 1 ❌" in captions[0].caption
+    await bot.session.close()
+
+
+async def test_duplicate_answer_callback_with_a_shuffled_perm_records_one_attempt(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0:3210", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
+
+
+async def test_send_question_shuffles_options_and_carries_the_perm_in_the_keyboard(
+    db_session, monkeypatch
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session)
+    monkeypatch.setattr("backend.bot.handlers.practice.generate_perm", lambda options: "3210")
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    text = target.calls[0][1]
+    keyboard = target.calls[0][2]
+    assert "1. Schwarz-Rot-Grün" in text
+    assert "2. Grün-Weiß-Rot" in text
+    assert "3. Blau-Weiß" in text
+    assert "4. Schwarz-Rot-Gold" in text
+
+    buttons = keyboard.inline_keyboard[0]
+    assert [b.callback_data for b in buttons] == [
+        f"ans:{question.id}:3:3210",
+        f"ans:{question.id}:2:3210",
+        f"ans:{question.id}:1:3210",
+        f"ans:{question.id}:0:3210",
+    ]
+
+
+async def test_send_question_shuffle_permutes_the_translation_blockquote_identically(
+    db_session, monkeypatch
+):
+    question = await _seed_question(db_session)
+    await _seed_translation(db_session, question)
+    user = await _seed_user(db_session, translation_lang="ru", show_translations=True)
+    monkeypatch.setattr("backend.bot.handlers.practice.generate_perm", lambda options: "3210")
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    text = target.calls[0][1]
+    # German position 1 is options[3]; the translation is index-aligned, so
+    # its position 1 must be translation.options[3] too.
+    assert "1. Schwarz-Rot-Grün" in text
+    assert "1. Черно-красно-зеленый" in text
+    assert "4. Schwarz-Rot-Gold" in text
+    assert "4. Черно-красно-золотой" in text
+
+
+async def test_send_question_never_shuffles_a_placeholder_image_question(db_session):
+    # Real (unseeded) randomness across many presentations - the display
+    # order and every button's callback data must stay identity every time.
+    question = await _seed_question(
+        db_session, image_path="images/general_021.png", options=["1", "2", "3", "4"]
+    )
+    user = await _seed_user(db_session)
+
+    for _ in range(20):
+        target = _FakeTarget()
+        await send_question(target, db_session, user)
+        keyboard = target.calls[0][2]
+        buttons = keyboard.inline_keyboard[0]
+        assert [b.callback_data for b in buttons] == [
+            f"ans:{question.id}:0:0123",
+            f"ans:{question.id}:1:0123",
+            f"ans:{question.id}:2:0123",
+            f"ans:{question.id}:3:0123",
+        ]
 
 
 # --- idempotency: double-tap / duplicate callback delivery -------------------
@@ -272,7 +467,7 @@ async def test_duplicate_answer_callback_records_one_attempt_and_answers_both(
     await _seed_user(db_session)
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
-    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="...")
+    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="...")
 
     await dp.feed_update(bot, callback_update(update_id=1, **tap))
     await dp.feed_update(bot, callback_update(update_id=2, **tap))
@@ -333,7 +528,7 @@ async def test_answer_reveal_keyboard_has_why_and_next_buttons(db_session, db_se
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
 
@@ -354,7 +549,7 @@ async def test_wrong_answer_reveal_keyboard_also_has_why_button(db_session, db_s
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
         ),
     )
 
@@ -377,7 +572,7 @@ async def test_why_button_after_correct_answer_sends_explanation_from_db(
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -403,7 +598,7 @@ async def test_why_button_after_wrong_answer_sends_explanation_from_db(
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -430,7 +625,7 @@ async def test_why_uses_translation_lang_when_it_is_a_real_language(db_session, 
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -456,7 +651,7 @@ async def test_why_falls_back_to_ui_lang_when_translation_lang_is_the_string_non
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -482,7 +677,7 @@ async def test_why_falls_back_to_ui_lang_when_translation_lang_is_null(
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -507,7 +702,7 @@ async def test_duplicate_why_callback_sends_only_one_explanation_message(
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(bot, callback_update(update_id=2, **tap))
@@ -532,7 +727,7 @@ async def test_after_why_keyboard_is_just_next_and_next_still_works(db_session, 
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -566,7 +761,7 @@ async def test_why_button_missing_explanation_row_is_answered_without_crashing(
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(
@@ -591,7 +786,7 @@ async def test_why_message_escapes_html_special_characters(db_session, db_sessio
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
         ),
     )
     await dp.feed_update(

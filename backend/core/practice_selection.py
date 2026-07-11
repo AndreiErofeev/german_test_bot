@@ -46,7 +46,7 @@ async def pick_next_question(
         select(Question)
         .where(Question.scope.in_(scopes))
         .where(Question.id.not_in(reviewed_question_ids))
-        .order_by(Question.scope, Question.catalog_number)
+        .order_by(func.random())
         .limit(1)
     )
     unseen = (await session.execute(unseen_stmt)).scalar_one_or_none()
