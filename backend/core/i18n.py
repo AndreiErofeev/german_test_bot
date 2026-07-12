@@ -106,6 +106,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Richtig!",
         "answer_wrong": "❌ Falsch",
         "practice_orientation": "Tippe 1–4 zum Antworten · 💡 erklärt die Antwort",
+        "exam_framing_intro": (
+            "📝 Prüfungssimulation\n\n"
+            "• 33 Fragen\n"
+            "• 60 Minuten\n"
+            "• 17 zum Bestehen\n"
+            "• Keine Rückmeldung bis zum Ende\n"
+            "• Fragen nur auf Deutsch\n\n"
+            "Bereit?"
+        ),
+        "exam_start_button": "▶️ Start",
+        "exam_cancel_button": "❌ Abbrechen",
+        "exam_cancelled": "Abgebrochen.",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -169,6 +181,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Correct!",
         "answer_wrong": "❌ Wrong",
         "practice_orientation": "Tap 1–4 to answer · 💡 explains the answer",
+        "exam_framing_intro": (
+            "📝 Exam simulation\n\n"
+            "• 33 questions\n"
+            "• 60 minutes\n"
+            "• 17 to pass\n"
+            "• No feedback until the end\n"
+            "• Questions in German only\n\n"
+            "Ready?"
+        ),
+        "exam_start_button": "▶️ Start",
+        "exam_cancel_button": "❌ Cancel",
+        "exam_cancelled": "Cancelled.",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -236,6 +260,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Правильно!",
         "answer_wrong": "❌ Неправильно",
         "practice_orientation": "Нажмите 1–4, чтобы ответить · 💡 объясняет ответ",
+        "exam_framing_intro": (
+            "📝 Пробный экзамен\n\n"
+            "• 33 вопроса\n"
+            "• 60 минут\n"
+            "• 17 для сдачи\n"
+            "• Без обратной связи до конца\n"
+            "• Вопросы только на немецком\n\n"
+            "Готовы?"
+        ),
+        "exam_start_button": "▶️ Начать",
+        "exam_cancel_button": "❌ Отмена",
+        "exam_cancelled": "Отменено.",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -306,6 +342,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Doğru!",
         "answer_wrong": "❌ Yanlış",
         "practice_orientation": "Cevaplamak için 1–4'e dokunun · 💡 cevabı açıklar",
+        "exam_framing_intro": (
+            "📝 Deneme sınavı\n\n"
+            "• 33 soru\n"
+            "• 60 dakika\n"
+            "• Geçmek için 17\n"
+            "• Sonuna kadar geri bildirim yok\n"
+            "• Sorular yalnızca Almanca\n\n"
+            "Hazır mısınız?"
+        ),
+        "exam_start_button": "▶️ Başlat",
+        "exam_cancel_button": "❌ İptal",
+        "exam_cancelled": "İptal edildi.",
     },
 }
 

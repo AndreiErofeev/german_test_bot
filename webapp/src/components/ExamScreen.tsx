@@ -9,17 +9,21 @@ import { QuestionCard } from "./QuestionCard";
 
 type ExamScreenState =
   | { status: "loading" }
+  | { status: "framing" }
   | { status: "active"; data: ExamActiveState }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
   | { status: "error" };
 
-// Exam lifecycle (issue #11): POST /start resumes automatically server-side,
-// then option taps POST /answer with NO reveal - the next question (or the
-// finished result) renders immediately. The countdown to `expires_at` is
-// display only; the server's `is_expired` is authoritative. A 409
-// (index-mismatch) or 410 (finished/expired) from /answer, or the local
-// countdown hitting zero, all resync via GET /state.
+// Exam lifecycle (issue #11, framing added in #18): on mount, GET /state
+// decides where to land - an in-progress session resumes straight in,
+// otherwise the pre-exam framing renders and POST /start only fires on the
+// user's Start tap (never automatically). From there, option taps POST
+// /answer with NO reveal - the next question (or the finished result)
+// renders immediately. The countdown to `expires_at` is display only; the
+// server's `is_expired` is authoritative. A 409 (index-mismatch) or 410
+// (finished/expired) from /answer, or the local countdown hitting zero, all
+// resync via GET /state.
 export function ExamScreen({
   initData,
   uiLang,
@@ -32,15 +36,14 @@ export function ExamScreen({
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<ExamScreenState>({ status: "loading" });
   const [submitting, setSubmitting] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
   // Question count is only present on the active envelope; remembered here
   // so the result screen can still show "score/total" after it's gone.
   const [total, setTotal] = useState<number | null>(null);
-  // POST /start is not safe to fire twice concurrently (two racing calls can
-  // each miss the other's uncommitted session and create two ExamSession
-  // rows - see backend/api/routes/exam.py). React StrictMode's dev-mode
-  // double effect invocation would otherwise trigger exactly that; guard
-  // the mount effect so it only actually starts the exam once per mount.
+  // GET /state at mount is safe to run twice, but the guard is kept anyway
+  // (issue #18) to avoid a redundant duplicate fetch under React StrictMode's
+  // dev-mode double effect invocation.
   const startedRef = useRef(false);
 
   const syncFromServer = useCallback(() => {
@@ -61,6 +64,20 @@ export function ExamScreen({
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    fetchExamState(initData)
+      .then((response) => {
+        if (response.active) {
+          setTotal(response.question_count);
+          setState({ status: "active", data: response });
+        } else {
+          setState({ status: "framing" });
+        }
+      })
+      .catch(() => setState({ status: "error" }));
+  }, [initData]);
+
+  function handleStart() {
+    setStarting(true);
     startExam(initData)
       .then((data) => {
         setTotal(data.question_count);
@@ -72,8 +89,9 @@ export function ExamScreen({
         } else {
           setState({ status: "error" });
         }
-      });
-  }, [initData]);
+      })
+      .finally(() => setStarting(false));
+  }
 
   const expiresAt = state.status === "active" ? state.data.expires_at : null;
 
@@ -116,6 +134,18 @@ export function ExamScreen({
 
   if (state.status === "loading") {
     return <div className="notice">{strings.loading}</div>;
+  }
+
+  if (state.status === "framing") {
+    return (
+      <div className="notice" data-testid="exam-framing">
+        <p className="notice__title">{strings.examFramingTitle}</p>
+        <p className="notice__body exam-framing__rules">{strings.examFramingRules}</p>
+        <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
+          {strings.examStartButton}
+        </button>
+      </div>
+    );
   }
 
   if (state.status === "onboarding_required") {
@@ -182,6 +212,9 @@ export function ExamScreen({
   const { data } = state;
   return (
     <div className="exam-screen">
+      <button className="btn btn--text" onClick={onExit}>
+        {strings.examExitButton}
+      </button>
       <ExamProgress
         current={data.current_index}
         total={data.question_count}

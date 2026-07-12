@@ -482,7 +482,9 @@ async def test_exam_command_without_bundesland_is_localized(db_session, db_sessi
     await bot.session.close()
 
 
-async def test_exam_command_starts_new_session_with_full_composition(db_session, db_sessionmaker):
+async def test_exam_command_with_no_session_shows_framing_and_creates_nothing(
+    db_session, db_sessionmaker
+):
     await _seed_pool(db_session)
     await _seed_user(db_session)
     bot = make_bot()
@@ -491,14 +493,137 @@ async def test_exam_command_starts_new_session_with_full_composition(db_session,
     await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
 
     sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert sessions == []  # nothing drawn until Start is tapped
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == t("de", "exam_framing_intro")
+    buttons = [b for row in sent[0].reply_markup.inline_keyboard for b in row]
+    assert [b.callback_data for b in buttons] == ["examstart:go", "examstart:cancel"]
+    assert buttons[0].text == t("de", "exam_start_button")
+    assert buttons[1].text == t("de", "exam_cancel_button")
+    await bot.session.close()
+
+
+async def test_exam_command_framing_is_localized(db_session, db_sessionmaker):
+    await _seed_pool(db_session)
+    await _seed_user(db_session, ui_lang="tr")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[0].text == t("tr", "exam_framing_intro")
+    await bot.session.close()
+
+
+async def test_exam_start_confirm_draws_session_and_sends_q1(db_session, db_sessionmaker):
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=2, chat_id=42, message_id=10, data="examstart:go", text="..."),
+    )
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
     assert len(sessions) == 1
     assert len(sessions[0].question_ids) == EXAM_QUESTION_COUNT
     assert sessions[0].answers == {}
     assert sessions[0].finished_at is None
 
+    # the framing message's keyboard is cleared (test-and-set), and Q1 is a
+    # freshly sent message, not an edit of the framing message
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(clears) == 1
+    assert clears[0].reply_markup.inline_keyboard == []
+
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert len(sent) == 1
-    assert "Frage 1/33" in sent[0].text
+    assert len(sent) == 2  # framing + Q1
+    assert "Frage 1/33" in sent[1].text
+    await bot.session.close()
+
+
+async def test_exam_start_cancel_edits_message_and_creates_nothing(db_session, db_sessionmaker):
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2, chat_id=42, message_id=10, data="examstart:cancel", text="..."
+        ),
+    )
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert sessions == []
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 1
+    assert edits[0].text == t("de", "exam_cancelled")
+    assert edits[0].reply_markup.inline_keyboard == []
+
+    # cancel never sends a new message
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # framing only
+    await bot.session.close()
+
+
+async def test_duplicate_exam_start_confirm_tap_creates_only_one_session(
+    db_session, db_sessionmaker
+):
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+    tap = dict(chat_id=42, message_id=10, data="examstart:go", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+    await dp.feed_update(bot, callback_update(update_id=3, **tap))
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert len(sessions) == 1
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 2  # framing + one Q1, not two
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_exam_start_confirm_from_a_second_framing_message_resumes_instead_of_duplicating(
+    db_session, db_sessionmaker
+):
+    # Two /exam invocations before either Start tap land as two distinct
+    # framing messages; tapping Start on both must not create two sessions -
+    # the second tap's one-in-progress guard resumes the first tap's session.
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+    await dp.feed_update(bot, message_update(update_id=2, chat_id=42, text="/exam"))
+
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=3, chat_id=42, message_id=10, data="examstart:go", text="..."),
+    )
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=4, chat_id=42, message_id=11, data="examstart:go", text="..."),
+    )
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert len(sessions) == 1
     await bot.session.close()
 
 

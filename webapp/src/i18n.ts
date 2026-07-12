@@ -43,6 +43,10 @@ export interface Strings {
   practiceDoneTitle: string;
   practiceDoneBody: string;
   // Exam screen
+  examFramingTitle: string;
+  examFramingRules: string;
+  examStartButton: string;
+  examExitButton: string;
   examOnboardingTitle: string;
   examOnboardingBody: string;
   examQuestionLabel: string;
@@ -106,6 +110,11 @@ export const STRINGS: Record<Lang, Strings> = {
     practiceDoneTitle: "Geschafft!",
     practiceDoneBody:
       "Du hast alle fälligen Fragen für jetzt geübt. Schau später wieder vorbei.",
+    examFramingTitle: "Prüfungssimulation",
+    examFramingRules:
+      "• 33 Fragen\n• 60 Minuten\n• 17 zum Bestehen\n• Keine Rückmeldung bis zum Ende\n• Fragen nur auf Deutsch",
+    examStartButton: "▶️ Start",
+    examExitButton: "Beenden (Fortschritt bleibt erhalten)",
     examOnboardingTitle: "Bitte zuerst einrichten",
     examOnboardingBody: "Schließe /start im Bot ab, um die Prüfung zu starten.",
     examQuestionLabel: "Frage",
@@ -161,6 +170,11 @@ export const STRINGS: Record<Lang, Strings> = {
     translationToggleLabel: "Show translation",
     practiceDoneTitle: "All done!",
     practiceDoneBody: "You've practiced all the questions due for now. Check back later.",
+    examFramingTitle: "Exam simulation",
+    examFramingRules:
+      "• 33 questions\n• 60 minutes\n• 17 to pass\n• No feedback until the end\n• Questions in German only",
+    examStartButton: "▶️ Start",
+    examExitButton: "Quit (progress is kept)",
     examOnboardingTitle: "Please finish setup first",
     examOnboardingBody: "Complete /start in the bot to start the exam.",
     examQuestionLabel: "Question",
@@ -217,6 +231,11 @@ export const STRINGS: Record<Lang, Strings> = {
     translationToggleLabel: "Показать перевод",
     practiceDoneTitle: "Готово!",
     practiceDoneBody: "Вы разобрали все вопросы, доступные на данный момент. Загляните позже.",
+    examFramingTitle: "Пробный экзамен",
+    examFramingRules:
+      "• 33 вопроса\n• 60 минут\n• 17 для сдачи\n• Без обратной связи до конца\n• Вопросы только на немецком",
+    examStartButton: "▶️ Начать",
+    examExitButton: "Завершить (прогресс сохранится)",
     examOnboardingTitle: "Сначала завершите настройку",
     examOnboardingBody: "Чтобы начать экзамен, завершите команду /start в боте.",
     examQuestionLabel: "Вопрос",
@@ -272,6 +291,11 @@ export const STRINGS: Record<Lang, Strings> = {
     translationToggleLabel: "Çeviriyi göster",
     practiceDoneTitle: "Tamamlandı!",
     practiceDoneBody: "Şu an için sırası gelen tüm soruları çalıştın. Daha sonra tekrar bak.",
+    examFramingTitle: "Deneme sınavı",
+    examFramingRules:
+      "• 33 soru\n• 60 dakika\n• Geçmek için 17\n• Sonuna kadar geri bildirim yok\n• Sorular yalnızca Almanca",
+    examStartButton: "▶️ Başlat",
+    examExitButton: "Bitir (ilerleme korunur)",
     examOnboardingTitle: "Önce kurulumu tamamlayın",
     examOnboardingBody: "Sınavı başlatmak için bottaki /start komutunu tamamlayın.",
     examQuestionLabel: "Soru",

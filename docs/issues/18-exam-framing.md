@@ -2,7 +2,7 @@
 id: 18
 title: "Exam framing: pre-exam confirm, exit control, option-button affordance"
 github: not filed yet
-status: not started
+status: in review
 agent_model: sonnet
 blocked_by: []
 branch: issue-18-exam-framing
@@ -17,11 +17,13 @@ UX review F2 + F8 + quick wins 5/6 (docs/2026-07-12-ux-review.md). Both surfaces
 3. **Option-button affordance** (F8): `.option-button` in `webapp/src/styles.css` gets a visible border or filled secondary background and ≥44px min tap height, practice + exam alike.
 
 ## Acceptance criteria
-- [ ] Bot: /exam → framing; Start → Q1 with the timer anchored at Start; Abbrechen → no ExamSession row; resume path unchanged (tests)
-- [ ] Mini App: framing rendered before any startExam call; Beenden returns to dashboard and GET /exam/state still shows the session active (tests)
-- [ ] All new strings in de/en/ru/tr on both surfaces (completeness tests pass)
-- [ ] Option buttons: visible affordance + ≥44px tap target
+- [x] Bot: /exam → framing; Start → Q1 with the timer anchored at Start; Abbrechen → no ExamSession row; resume path unchanged (tests)
+- [x] Mini App: framing rendered before any startExam call; Beenden returns to dashboard and GET /exam/state still shows the session active (tests)
+- [x] All new strings in de/en/ru/tr on both surfaces (completeness tests pass)
+- [x] Option buttons: visible affordance + ≥44px tap target
 
 ## Status log
 
 - 2026-07-12 — ticket created from UX review F2/F8 + quick wins 5/6
+- 2026-07-12 — in progress: TDD across `backend/bot/handlers/exam.py` (`/exam` with no in-progress session now sends the localized framing message + `examstart:go`/`examstart:cancel` inline keyboard instead of drawing immediately; the draw+create+schedule-timeout+send-Q1 logic moved into `_resume_or_start_exam`, shared by the new `handle_exam_start_confirm`/`handle_exam_start_cancel` callback handlers), `backend/bot/keyboards.py` (`exam_framing_keyboard`), 4 new i18n keys ×4 languages in `backend/core/i18n.py`. Mini App: `ExamScreen.tsx` restructured so the mount effect calls `fetchExamState` (not `startExam`) - active resumes straight in, otherwise a new "framing" screen renders (rules copy, Start button) and `startExam` only fires on the Start tap; the active screen gained a `btn btn--text` "Beenden" control (mirroring Practice's Stop button) that calls `onExit` directly with no API call, so the session stays server-side resumable. 4 new i18n keys ×4 languages in `webapp/src/i18n.ts`. `.option-button` (`webapp/src/styles.css`): border color switched from `--tg-theme-secondary-bg-color` (same as the button's own background - effectively invisible) to `--tg-theme-hint-color`, plus `min-height: 44px`. Updated `webapp/e2e/exam.spec.ts` to click Start after the framing screen appears.
+- 2026-07-12 — in review: backend full suite 412/412 green (407 baseline + 5 net new, one old composition test replaced by 6 new framing/confirm/cancel/duplicate-tap tests), ruff clean. Frontend 61/61 vitest green (58 baseline + 3 net new), `tsc && vite build` clean. Duplicate-Start-tap safety verified two ways: same-message double tap via `try_edit` test-and-set, and a second *distinct* framing message (from two `/exam` invocations before either is tapped) via `_resume_or_start_exam`'s own in-progress-session re-check - both covered by dedicated tests. The exam REST API (`backend/api/routes/exam.py`) is untouched; the Mini App framing is purely client-side sequencing of the existing `GET /state` / `POST /start` endpoints.
