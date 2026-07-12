@@ -1,0 +1,206 @@
+"""`/delete_me` (issue #13, design §6): localized Yes/No confirmation; Yes
+deletes the user row and, via the DB-level ON DELETE CASCADE on every
+user_id FK, all their attempts/srs_state/exam_sessions/feedback rows; No
+leaves everything untouched. A deleted user who talks to the bot again gets
+fresh onboarding (the normal get_or_create_user bare-row path).
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from aiogram.methods import EditMessageText, SendMessage
+from sqlalchemy import select
+
+from backend.bot.setup import build_dispatcher
+from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, t
+from backend.core.models import Attempt, ExamSession, Feedback, Question, SrsState, User
+from tests.telegram_fakes import callback_update, make_bot, message_update, start_update
+
+TG_USER_ID = 4242
+
+
+async def _seed_user_with_all_row_types(db_session) -> User:
+    """One row in every user-owned table, so the cascade test proves the
+    full acceptance-criterion list: users, srs_state, attempts,
+    exam_sessions, feedback.
+    """
+    user = User(tg_user_id=TG_USER_ID, ui_lang="en", translation_lang="none", bundesland="BY")
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Frage?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    db_session.add_all([user, question])
+    await db_session.commit()
+    await db_session.refresh(user)
+    await db_session.refresh(question)
+
+    db_session.add_all(
+        [
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=0,
+                is_correct=True,
+            ),
+            SrsState(user_id=user.id, question_id=question.id, due_at=datetime.now(tz=UTC)),
+            ExamSession(
+                user_id=user.id,
+                bundesland="BY",
+                question_ids=[question.id],
+                answers={},
+            ),
+            Feedback(user_id=user.id, text="great bot", context="bot"),
+        ]
+    )
+    await db_session.commit()
+    return user
+
+
+async def _count_all_user_rows(db_session) -> dict[str, int]:
+    counts = {}
+    for name, model in (
+        ("users", User),
+        ("attempts", Attempt),
+        ("srs_state", SrsState),
+        ("exam_sessions", ExamSession),
+        ("feedback", Feedback),
+    ):
+        rows = (await db_session.execute(select(model))).scalars().all()
+        counts[name] = len(rows)
+    return counts
+
+
+async def test_delete_me_asks_localized_yes_no_confirmation(db_session, db_sessionmaker):
+    await _seed_user_with_all_row_types(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == t("en", "delete_confirm_prompt")
+    buttons = [btn for row in sent[0].reply_markup.inline_keyboard for btn in row]
+    assert [(b.text, b.callback_data) for b in buttons] == [
+        (t("en", "yes"), "delme:yes"),
+        (t("en", "no"), "delme:no"),
+    ]
+    await bot.session.close()
+
+
+async def test_delete_me_yes_removes_all_user_rows(db_session, db_sessionmaker):
+    await _seed_user_with_all_row_types(db_session)
+    assert await _count_all_user_rows(db_session) == {
+        "users": 1,
+        "attempts": 1,
+        "srs_state": 1,
+        "exam_sessions": 1,
+        "feedback": 1,
+    }
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t("en", "delete_confirm_prompt"),
+        ),
+    )
+
+    assert await _count_all_user_rows(db_session) == {
+        "users": 0,
+        "attempts": 0,
+        "srs_state": 0,
+        "exam_sessions": 0,
+        "feedback": 0,
+    }
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].text == t("en", "delete_done")
+    await bot.session.close()
+
+
+async def test_delete_me_no_keeps_everything(db_session, db_sessionmaker):
+    await _seed_user_with_all_row_types(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:no",
+            text=t("en", "delete_confirm_prompt"),
+        ),
+    )
+
+    counts = await _count_all_user_rows(db_session)
+    assert counts["users"] == 1
+    assert counts["feedback"] == 1
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].text == t("en", "delete_cancelled")
+    await bot.session.close()
+
+
+async def test_deleted_user_gets_fresh_onboarding_on_next_start(db_session, db_sessionmaker):
+    await _seed_user_with_all_row_types(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t("en", "delete_confirm_prompt"),
+        ),
+    )
+    await dp.feed_update(bot, start_update(update_id=2, chat_id=TG_USER_ID))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    # Fresh onboarding = step 1 (UI language), not the welcome-back prompt.
+    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    await bot.session.close()
+
+
+async def test_duplicate_yes_tap_deletes_once_without_crash(db_session, db_sessionmaker):
+    """Redelivered/double-tapped Yes: the second callback's user lookup
+    misses (row already deleted), so the handler just acks - it must not
+    crash and must not resurrect a user row."""
+    await _seed_user_with_all_row_types(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    def tap(uid: int):
+        return callback_update(
+            update_id=uid,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t("en", "delete_confirm_prompt"),
+        )
+
+    await dp.feed_update(bot, tap(1))
+    await dp.feed_update(bot, tap(2))
+
+    assert await _count_all_user_rows(db_session) == {
+        "users": 0,
+        "attempts": 0,
+        "srs_state": 0,
+        "exam_sessions": 0,
+        "feedback": 0,
+    }
+    await bot.session.close()

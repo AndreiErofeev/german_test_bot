@@ -1,0 +1,173 @@
+"""backend.core.reminders (issue #13, design §6): the reminder opt-in field
+helpers, eligibility query, and message rendering - all pure DB logic, no
+bot/Telegram involved (that lives in backend.bot.scheduler, tested
+separately with fakes).
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from backend.core.dashboard import build_dashboard
+from backend.core.i18n import t
+from backend.core.models import Attempt, Question, User
+from backend.core.reminders import (
+    BERLIN_TZ,
+    REMINDER_HOUR_CHOICES,
+    berlin_now,
+    due_for_reminder,
+    mark_reminder_sent,
+    render_reminder_message,
+    set_reminder_time,
+)
+
+BERLIN_SUMMER_NOON = datetime(2026, 7, 12, 12, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+
+
+async def _seed_user(db_session, **overrides) -> User:
+    defaults = dict(tg_user_id=42, ui_lang="en", translation_lang="none", bundesland="BY")
+    defaults.update(overrides)
+    user = User(**defaults)
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+def test_berlin_now_converts_a_summer_utc_instant_to_cest():
+    # 2026-07-12 is deep in DST (CEST, UTC+2) - a fixed regression check that
+    # the conversion is real (zoneinfo), not just a UTC passthrough.
+    utc_instant = datetime(2026, 7, 12, 10, 30, tzinfo=UTC)
+
+    result = berlin_now(utc_instant)
+
+    assert result.tzinfo is not None
+    assert result.utcoffset() == timedelta(hours=2)
+    assert (result.hour, result.minute) == (12, 30)
+
+
+def test_berlin_now_defaults_to_current_real_time():
+    result = berlin_now()
+    assert result.tzinfo == BERLIN_TZ
+
+
+def test_reminder_hour_choices_are_fixed_and_on_the_hour():
+    # Controller resolution #4: a small fixed set, no free-text parsing.
+    assert REMINDER_HOUR_CHOICES == sorted(REMINDER_HOUR_CHOICES)
+    assert all(0 <= hour <= 23 for hour in REMINDER_HOUR_CHOICES)
+
+
+async def test_set_reminder_time_persists_and_clears(db_session):
+    user = await _seed_user(db_session)
+
+    await set_reminder_time(db_session, user, time(8, 0))
+    await db_session.refresh(user)
+    assert user.reminder_time == time(8, 0)
+
+    await set_reminder_time(db_session, user, None)
+    await db_session.refresh(user)
+    assert user.reminder_time is None
+
+
+async def test_mark_reminder_sent_sets_the_date(db_session):
+    user = await _seed_user(db_session)
+    today = date(2026, 7, 12)
+
+    await mark_reminder_sent(db_session, user, today)
+    await db_session.refresh(user)
+
+    assert user.reminder_last_sent_on == today
+
+
+async def test_due_for_reminder_excludes_opted_out_user(db_session):
+    await _seed_user(db_session, tg_user_id=1, reminder_time=None)
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)
+
+    assert due == []
+
+
+async def test_due_for_reminder_excludes_time_not_reached_yet(db_session):
+    await _seed_user(db_session, tg_user_id=1, reminder_time=time(18, 0))
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)  # 12:00 < 18:00
+
+    assert due == []
+
+
+async def test_due_for_reminder_includes_time_already_reached(db_session):
+    user = await _seed_user(db_session, tg_user_id=1, reminder_time=time(8, 0))
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)  # 12:00 >= 08:00
+
+    assert [u.id for u in due] == [user.id]
+
+
+async def test_due_for_reminder_excludes_already_sent_today(db_session):
+    today = BERLIN_SUMMER_NOON.date()
+    await _seed_user(
+        db_session, tg_user_id=1, reminder_time=time(8, 0), reminder_last_sent_on=today
+    )
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)
+
+    assert due == []
+
+
+async def test_due_for_reminder_includes_sent_on_a_previous_day(db_session):
+    yesterday = BERLIN_SUMMER_NOON.date() - timedelta(days=1)
+    user = await _seed_user(
+        db_session, tg_user_id=1, reminder_time=time(8, 0), reminder_last_sent_on=yesterday
+    )
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)
+
+    assert [u.id for u in due] == [user.id]
+
+
+async def test_render_reminder_message_matches_dashboard_numbers(db_session):
+    user = await _seed_user(db_session, ui_lang="en")
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Welche Farben hat die deutsche Flagge?",
+        options=["Schwarz-Rot-Gold", "Blau-Weiß", "Grün-Weiß-Rot", "Schwarz-Rot-Grün"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=0,
+            is_correct=True,
+        )
+    )
+    await db_session.commit()
+
+    now = BERLIN_SUMMER_NOON
+    dashboard = await build_dashboard(db_session, user, now)
+
+    text = await render_reminder_message(db_session, user, now)
+
+    assert text == t("en", "reminder_daily").format(
+        streak=dashboard.streak_days, due=dashboard.due_count
+    )
+
+
+async def test_due_for_reminder_query_shape_scales_with_multiple_users(db_session):
+    """Sanity check the query returns a plain list of ORM User rows (not
+    tuples/rows), so callers can use `.tg_user_id`, `.ui_lang` etc. directly.
+    """
+    await _seed_user(db_session, tg_user_id=1, reminder_time=time(8, 0))
+    await _seed_user(db_session, tg_user_id=2, reminder_time=time(9, 0))
+
+    due = await due_for_reminder(db_session, BERLIN_SUMMER_NOON)
+
+    assert {u.tg_user_id for u in due} == {1, 2}
+    assert all(isinstance(u, User) for u in due)

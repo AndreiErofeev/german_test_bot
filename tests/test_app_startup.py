@@ -39,6 +39,9 @@ async def _start_and_stop_app(caplog) -> object:
     with caplog.at_level(logging.WARNING, logger="backend.api"):
         async with lifespan(app):
             assert app.state.bot is None
+            # No bot -> no reminder scheduler either (issue #13): the loop
+            # must not run when the bot doesn't run.
+            assert app.state.reminder_task is None
     return app
 
 
@@ -93,3 +96,24 @@ async def test_no_webapp_url_skips_menu_button_call(monkeypatch, fresh_settings)
 
     calls = [c for c in fake_bot.session.calls if isinstance(c, SetChatMenuButton)]
     assert calls == []
+
+
+async def test_bot_configured_starts_reminder_scheduler_and_stops_it_on_shutdown(
+    monkeypatch, fresh_settings
+):
+    """Issue #13: the reminder loop starts whenever the bot itself does
+    (prod webhook mode included, not just dev polling) and is cancelled
+    cleanly on shutdown."""
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    app = create_app()
+    async with lifespan(app):
+        assert app.state.reminder_task is not None
+        assert not app.state.reminder_task.done()
+
+    assert app.state.reminder_task.cancelled()

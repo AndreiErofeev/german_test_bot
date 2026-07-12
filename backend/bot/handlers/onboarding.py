@@ -13,7 +13,7 @@ writes themselves are naturally idempotent (re-setting the same value).
 from __future__ import annotations
 
 from aiogram import F, Router
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -101,6 +101,29 @@ async def handle_continue_practicing(callback: CallbackQuery, session: AsyncSess
     await callback.answer()
 
 
+async def handle_language_command(message: Message, session: AsyncSession) -> None:
+    """`/language` (issue #13, design §6): re-runs the UI-language ->
+    translation-language onboarding steps, reusing the exact same prompt,
+    keyboard and callbacks as onboarding's own "Redo setup" entry point -
+    the only difference is arriving here via a command instead of a button
+    tap. The translation-language callback's own continuation to a
+    Bundesland re-prompt is inherited unchanged, matching how "Redo setup"
+    already behaves.
+    """
+    await get_or_create_user(session, message.from_user.id)
+    await message.answer(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard())
+
+
+async def handle_land_command(message: Message, session: AsyncSession) -> None:
+    """`/land` (issue #13, design §6): re-runs just the Bundesland
+    onboarding step, reusing the same prompt/keyboard/callback
+    (`handle_bundesland_chosen`) as the onboarding flow's own Bundesland
+    step - answering it sends a fresh question for the new Bundesland.
+    """
+    user = await get_or_create_user(session, message.from_user.id)
+    await message.answer(t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard())
+
+
 async def handle_redo_setup(callback: CallbackQuery) -> None:
     # Nothing is cleared here: existing ui_lang/translation_lang/bundesland
     # values are only overwritten when their step is answered again, so an
@@ -113,6 +136,8 @@ async def handle_redo_setup(callback: CallbackQuery) -> None:
 
 def register_onboarding_handlers(router: Router) -> None:
     router.message.register(handle_start, CommandStart())
+    router.message.register(handle_language_command, Command("language"))
+    router.message.register(handle_land_command, Command("land"))
     router.callback_query.register(handle_ui_lang_chosen, F.data.startswith("onb:ui:"))
     router.callback_query.register(handle_translation_lang_chosen, F.data.startswith("onb:tr:"))
     router.callback_query.register(handle_bundesland_chosen, F.data.startswith("onb:bl:"))

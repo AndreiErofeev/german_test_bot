@@ -9,6 +9,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from backend.core.bundesland import BUNDESLAENDER
 from backend.core.exam import ExamResult
 from backend.core.i18n import UI_LANG_LABELS, t
+from backend.core.reminders import REMINDER_HOUR_CHOICES
 
 # Telegram won't clear an inline keyboard on edit unless you pass an *empty*
 # markup object — omitting reply_markup (or passing None) leaves the old
@@ -135,3 +136,16 @@ def exam_result_keyboard(
     )
     button = InlineKeyboardButton(text=t(ui_lang, "share_result"), url=share_url)
     return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
+def reminder_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
+    """One button per fixed hour choice (design controller resolution #4: no
+    free-text time parsing) plus an "off" button to opt out.
+    """
+    buttons = [
+        InlineKeyboardButton(text=f"{hour:02d}:00", callback_data=f"rem:set:{hour}")
+        for hour in REMINDER_HOUR_CHOICES
+    ]
+    rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
+    rows.append([InlineKeyboardButton(text=t(ui_lang, "reminder_off"), callback_data="rem:off")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)

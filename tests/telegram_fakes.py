@@ -17,7 +17,7 @@ from itertools import count
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageCaption,
@@ -57,6 +57,10 @@ class RecordingSession(BaseSession):
         # (chat_id, message_id) -> {"content": text-or-caption, "markup": ...}
         # so the edit methods can reject true no-ops the way Telegram does.
         self._messages: dict[tuple[int, int], dict] = {}
+        # chat_ids that simulate having blocked the bot (issue #13 reminders):
+        # sendMessage to one of these raises TelegramForbiddenError instead
+        # of succeeding, mirroring the real Bot API.
+        self.blocked_chat_ids: set[int] = set()
 
     async def close(self) -> None:
         pass
@@ -92,6 +96,10 @@ class RecordingSession(BaseSession):
         self.calls.append(method)
 
         if isinstance(method, SendMessage):
+            if method.chat_id in self.blocked_chat_ids:
+                raise TelegramForbiddenError(
+                    method=method, message="Forbidden: bot was blocked by the user"
+                )
             message_id = next(self._message_ids)
             self._messages[(method.chat_id, message_id)] = {
                 "content": method.text,
