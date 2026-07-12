@@ -24,7 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.editing import try_edit
 from backend.bot.handlers.practice import TELEGRAM_CAPTION_LIMIT, format_question_text
-from backend.bot.keyboards import EMPTY_KEYBOARD, exam_answer_keyboard, exam_result_keyboard
+from backend.bot.keyboards import (
+    EMPTY_KEYBOARD,
+    exam_answer_keyboard,
+    exam_framing_keyboard,
+    exam_result_keyboard,
+)
 from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
 from backend.core.exam import (
@@ -142,12 +147,47 @@ def _schedule_timeout(
     task.add_done_callback(_TIMEOUT_TASKS.discard)
 
 
-async def handle_exam_command(
-    message: Message,
+async def _resume_or_start_exam(
+    target: Message,
     session: AsyncSession,
     sessionmaker: async_sessionmaker[AsyncSession],
     bot: Bot,
+    chat_id: int,
+    user: User,
+    now: datetime,
 ) -> None:
+    """Shared by the confirm handler's happy path and its defensive
+    re-check: resume an in-progress session if one already exists (e.g. a
+    second /exam framing message tapped after the first already drew one -
+    see `handle_exam_start_confirm`), otherwise draw a fresh exam.
+    """
+    existing = await get_in_progress_session(session, user.id)
+    if existing is not None:
+        if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
+            await _finalize_and_send_result(bot, chat_id, session, existing, now, user.ui_lang)
+        else:
+            await _send_exam_question(
+                target, session, existing, first_unanswered_index(existing), user.ui_lang
+            )
+        return
+
+    question_ids = await draw_exam_questions(session, user.bundesland)
+    exam_session = ExamSession(
+        user_id=user.id,
+        bundesland=user.bundesland,
+        question_ids=question_ids,
+        answers={},
+        started_at=now,
+    )
+    session.add(exam_session)
+    await session.commit()
+    await session.refresh(exam_session)
+
+    _schedule_timeout(sessionmaker, exam_session.id, bot, chat_id)
+    await _send_exam_question(target, session, exam_session, 0, user.ui_lang)
+
+
+async def handle_exam_command(message: Message, session: AsyncSession, bot: Bot) -> None:
     user = await get_or_create_user(session, message.from_user.id)
     if user.bundesland is None:
         await message.answer(t(user.ui_lang, "needs_onboarding"))
@@ -166,20 +206,44 @@ async def handle_exam_command(
             )
         return
 
-    question_ids = await draw_exam_questions(session, user.bundesland)
-    exam_session = ExamSession(
-        user_id=user.id,
-        bundesland=user.bundesland,
-        question_ids=question_ids,
-        answers={},
-        started_at=now,
+    # No in-progress session (issue #18, UX review F2): show the pre-exam
+    # framing instead of drawing immediately - the exam is only created, and
+    # its 60-minute clock only starts, on the user's Start tap.
+    await message.answer(
+        t(user.ui_lang, "exam_framing_intro"), reply_markup=exam_framing_keyboard(user.ui_lang)
     )
-    session.add(exam_session)
-    await session.commit()
-    await session.refresh(exam_session)
 
-    _schedule_timeout(sessionmaker, exam_session.id, bot, message.chat.id)
-    await _send_exam_question(message, session, exam_session, 0, user.ui_lang)
+
+async def handle_exam_start_confirm(
+    callback: CallbackQuery,
+    session: AsyncSession,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    bot: Bot,
+) -> None:
+    """Start tapped on the framing message. Clearing its keyboard is the
+    test-and-set (mirroring `handle_exam_answer`): a duplicate delivery of
+    the same tap is a no-op. A second, *distinct* framing message (from a
+    second /exam before either was answered) can't be caught by that alone,
+    since each edits its own message independently - `_resume_or_start_exam`
+    re-checks for an in-progress session first and resumes it instead of
+    drawing a second one.
+    """
+    user = await get_or_create_user(session, callback.from_user.id)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:
+        now = datetime.now(tz=UTC)
+        await _resume_or_start_exam(
+            callback.message, session, sessionmaker, bot, callback.message.chat.id, user, now
+        )
+    await callback.answer()
+
+
+async def handle_exam_start_cancel(callback: CallbackQuery, session: AsyncSession) -> None:
+    user = await get_or_create_user(session, callback.from_user.id)
+    await try_edit(
+        callback.message.edit_text(t(user.ui_lang, "exam_cancelled"), reply_markup=EMPTY_KEYBOARD)
+    )
+    await callback.answer()
 
 
 async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
@@ -243,4 +307,6 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
 
 def register_exam_handlers(router: Router) -> None:
     router.message.register(handle_exam_command, Command("exam"))
+    router.callback_query.register(handle_exam_start_confirm, F.data == "examstart:go")
+    router.callback_query.register(handle_exam_start_cancel, F.data == "examstart:cancel")
     router.callback_query.register(handle_exam_answer, F.data.startswith("exam:"))

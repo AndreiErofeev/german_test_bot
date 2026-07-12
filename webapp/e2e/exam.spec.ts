@@ -14,6 +14,11 @@ test.describe("exam", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Exam", exact: true }).click();
 
+    // Pre-exam framing (issue #18): rendered before any exam is drawn -
+    // Start is what actually calls POST /start and anchors the clock.
+    await expect(page.getByTestId("exam-framing")).toBeVisible();
+    await page.getByRole("button", { name: "Start" }).click();
+
     await expect(page.getByText("Question 1/33")).toBeVisible();
     await expect(page.locator(".option-button")).toHaveCount(4);
 

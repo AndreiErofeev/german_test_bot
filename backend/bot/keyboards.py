@@ -128,6 +128,24 @@ def exam_answer_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=[option_buttons])
 
 
+def exam_framing_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
+    """Pre-exam confirm (issue #18, UX review F2): Start draws the exam and
+    anchors the clock; Abbrechen creates nothing.
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t(ui_lang, "exam_start_button"), callback_data="examstart:go"
+                ),
+                InlineKeyboardButton(
+                    text=t(ui_lang, "exam_cancel_button"), callback_data="examstart:cancel"
+                ),
+            ]
+        ]
+    )
+
+
 def exam_result_keyboard(
     bot_username: str, result: ExamResult, ui_lang: str | None, webapp_url: str = ""
 ) -> InlineKeyboardMarkup:
