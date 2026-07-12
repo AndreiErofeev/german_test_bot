@@ -2,7 +2,7 @@
 id: 16
 title: "Mini App: settings screen (languages, Bundesland, reminder)"
 github: not filed yet
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: [10, 13]
 branch: issue-16-miniapp-settings
@@ -27,3 +27,4 @@ Design §6 gives the Mini App a settings screen that no ticket owned (#10 = dash
 
 - 2026-07-11 — ticket created (not started); split out of the untracked design-§6 settings scope
 - 2026-07-12 — in review: GET/PATCH /api/me/settings (whitelist-validated) + Mini App settings screen implemented, backend TDD (379/379 pytest, ruff clean), frontend 57/57 vitest + build green; cross-surface PATCH→bot-serving tests added for translation_lang, bundesland (+ SRS-state-survives check) and reminder_time round-trip
+- 2026-07-12 — review approved (Sonnet: Needs fixes → null-bundesland placeholder fix 7dedf64 → Approved); merged to main (done)
