@@ -47,6 +47,23 @@ _STRINGS: dict[str, dict[str, str]] = {
         ),
         "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
         "feedback_thanks": "Danke! Ich lese alles.",
+        "stats_text": "📊 Bereitschaft: {readiness}%\n🔥 Serie: {streak} Tage\n📚 Fällig: {due}",
+        "open_dashboard": "📊 Dashboard öffnen",
+        "delete_confirm_prompt": (
+            "⚠️ Wirklich alle deine Daten unwiderruflich löschen "
+            "(Fortschritt, Statistiken, Einstellungen)?"
+        ),
+        "yes": "Ja",
+        "no": "Nein",
+        "delete_done": "✅ Alle deine Daten wurden gelöscht. Sende /start, um neu zu beginnen.",
+        "delete_cancelled": "Abgebrochen. Deine Daten bleiben erhalten.",
+        "reminder_prompt": "Wann möchtest du täglich an das Üben erinnert werden? (Berliner Zeit)",
+        "reminder_off": "🔕 Aus",
+        "reminder_set": "✅ Erinnerung eingestellt: {time} Uhr (Berliner Zeit).",
+        "reminder_cleared": "🔕 Erinnerungen ausgeschaltet.",
+        "reminder_daily": (
+            "🔔 Zeit zum Üben! Serie: {streak} Tage · Fällig: {due}. Sende /start, um zu üben."
+        ),
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -68,6 +85,22 @@ _STRINGS: dict[str, dict[str, str]] = {
         ),
         "feedback_prompt": "What would you like to tell us? Reply to this message.",
         "feedback_thanks": "Thanks! I read everything.",
+        "stats_text": "📊 Readiness: {readiness}%\n🔥 Streak: {streak} days\n📚 Due: {due}",
+        "open_dashboard": "📊 Open dashboard",
+        "delete_confirm_prompt": (
+            "⚠️ Really delete ALL your data permanently (progress, stats, settings)?"
+        ),
+        "yes": "Yes",
+        "no": "No",
+        "delete_done": "✅ All your data has been deleted. Send /start to begin again.",
+        "delete_cancelled": "Cancelled. Your data is untouched.",
+        "reminder_prompt": "When would you like a daily practice reminder? (Berlin time)",
+        "reminder_off": "🔕 Off",
+        "reminder_set": "✅ Reminder set: {time} (Berlin time).",
+        "reminder_cleared": "🔕 Reminders turned off.",
+        "reminder_daily": (
+            "🔔 Time to practice! Streak: {streak} days · Due: {due}. Send /start to practice."
+        ),
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -89,6 +122,26 @@ _STRINGS: dict[str, dict[str, str]] = {
         ),
         "feedback_prompt": "Что бы вы хотели нам сообщить? Ответьте на это сообщение.",
         "feedback_thanks": "Спасибо! Я читаю всё.",
+        "stats_text": (
+            "📊 Готовность: {readiness}%\n🔥 Серия: {streak} дней\n📚 К повторению: {due}"
+        ),
+        "open_dashboard": "📊 Открыть панель",
+        "delete_confirm_prompt": (
+            "⚠️ Действительно удалить ВСЕ ваши данные без возможности восстановления "
+            "(прогресс, статистика, настройки)?"
+        ),
+        "yes": "Да",
+        "no": "Нет",
+        "delete_done": "✅ Все ваши данные удалены. Отправьте /start, чтобы начать заново.",
+        "delete_cancelled": "Отменено. Ваши данные не изменены.",
+        "reminder_prompt": "Когда присылать ежедневное напоминание? (время Берлина)",
+        "reminder_off": "🔕 Выкл",
+        "reminder_set": "✅ Напоминание установлено: {time} (время Берлина).",
+        "reminder_cleared": "🔕 Напоминания выключены.",
+        "reminder_daily": (
+            "🔔 Время позаниматься! Серия: {streak} дней · К повторению: {due}. "
+            "Отправьте /start, чтобы начать."
+        ),
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -110,6 +163,29 @@ _STRINGS: dict[str, dict[str, str]] = {
         ),
         "feedback_prompt": "Bize ne iletmek istersiniz? Bu mesaja yanıt verin.",
         "feedback_thanks": "Teşekkürler! Her şeyi okuyorum.",
+        "stats_text": (
+            "📊 Hazır olma durumu: {readiness}%\n🔥 Seri: {streak} gün\n"
+            "📚 Tekrar edilecek: {due}"
+        ),
+        "open_dashboard": "📊 Paneli aç",
+        "delete_confirm_prompt": (
+            "⚠️ Tüm verilerinizi (ilerleme, istatistikler, ayarlar) kalıcı olarak silmek "
+            "istediğinizden emin misiniz?"
+        ),
+        "yes": "Evet",
+        "no": "Hayır",
+        "delete_done": "✅ Tüm verileriniz silindi. Yeniden başlamak için /start gönderin.",
+        "delete_cancelled": "İptal edildi. Verileriniz değişmedi.",
+        "reminder_prompt": (
+            "Günlük çalışma hatırlatmasını ne zaman almak istersiniz? (Berlin saati)"
+        ),
+        "reminder_off": "🔕 Kapalı",
+        "reminder_set": "✅ Hatırlatma ayarlandı: {time} (Berlin saati).",
+        "reminder_cleared": "🔕 Hatırlatmalar kapatıldı.",
+        "reminder_daily": (
+            "🔔 Çalışma zamanı! Seri: {streak} gün · Tekrar edilecek: {due}. "
+            "Başlamak için /start gönderin."
+        ),
     },
 }
 

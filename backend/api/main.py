@@ -12,9 +12,11 @@ from backend.api.routes.health import router as health_router
 from backend.api.routes.practice import router as practice_router
 from backend.api.routes.questions import router as questions_router
 from backend.api.routes.webhook import router as webhook_router
+from backend.bot.scheduler import run_reminder_scheduler
 from backend.bot.setup import build_bot, build_dispatcher, set_webapp_menu_button
 from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
+from backend.core.db import AsyncSessionLocal
 
 logger = logging.getLogger("backend.api")
 
@@ -24,6 +26,7 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.bot = None
     app.state.dispatcher = build_dispatcher()
+    app.state.reminder_task = None
     polling_task: asyncio.Task | None = None
 
     if not settings.bot_token:
@@ -34,6 +37,12 @@ async def lifespan(app: FastAPI):
             logger.warning("BOT_TOKEN is invalid; running API-only (Telegram polling skipped).")
         else:
             app.state.bot = bot
+            # Reminders (issue #13) must fire in production too, not just
+            # dev long-polling, so this starts whenever the bot itself does
+            # - independent of the dev-only polling branch below.
+            app.state.reminder_task = asyncio.create_task(
+                run_reminder_scheduler(bot, AsyncSessionLocal)
+            )
             if settings.webapp_url:
                 try:
                     await set_webapp_menu_button(bot, settings.webapp_url)
@@ -63,6 +72,14 @@ async def lifespan(app: FastAPI):
                 pass
             except Exception:
                 logger.exception("Telegram polling task failed.")
+        if app.state.reminder_task:
+            app.state.reminder_task.cancel()
+            try:
+                await app.state.reminder_task
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                logger.exception("Reminder scheduler task failed.")
         if app.state.bot:
             await app.state.bot.session.close()
 

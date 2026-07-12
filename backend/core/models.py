@@ -9,12 +9,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 import sqlalchemy as sa
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -106,8 +107,13 @@ class User(Base):
     tutor_trial_used: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
-    # Nullable = opt-out (issue #13 reminders).
+    # Nullable = opt-out (issue #13 reminders). Wall-clock time, interpreted
+    # in Europe/Berlin (see backend.core.reminders) - not UTC.
     reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    # Berlin calendar date the reminder last actually sent on (issue #13);
+    # NULL = never sent. Makes "already sent today" restart-safe without any
+    # in-memory schedule - the scheduler only reads/writes this column.
+    reminder_last_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
