@@ -256,6 +256,26 @@ async def test_mastery_groups_by_topic_when_present(db_session):
     assert by_topic["Geschichte"].attempted == 1
 
 
+async def test_mastery_attempted_counts_distinct_questions_not_attempts(db_session):
+    general = await _seed_questions(db_session, "general", 3)
+    user = await _seed_user(db_session)
+
+    # SRS re-reviews the same question, so attempts routinely outnumber the
+    # pool; the {attempted}/{total} label must count the question once while
+    # accuracy still uses every attempt (1 correct of 2 = 0.5).
+    await _seed_attempt(db_session, user, general[0], is_correct=True, when=NOW)
+    await _seed_attempt(
+        db_session, user, general[0], is_correct=False, when=NOW - timedelta(days=1)
+    )
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    entry = dashboard.mastery[0]
+    assert entry.attempted == 1
+    assert entry.total == 3
+    assert entry.mastery == 0.5
+
+
 async def test_mastery_entry_with_no_attempts_is_zero_not_error(db_session):
     await _seed_questions(db_session, "general", 3)
     user = await _seed_user(db_session)
