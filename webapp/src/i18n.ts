@@ -69,6 +69,7 @@ export interface Strings {
   settingsTranslationLangNoneOption: string;
   settingsShowTranslationsLabel: string;
   settingsBundeslandLabel: string;
+  settingsBundeslandNotSetOption: string;
   settingsReminderLabel: string;
   settingsReminderOffOption: string;
   settingsSavingLabel: string;
@@ -129,6 +130,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsTranslationLangNoneOption: "Keine",
     settingsShowTranslationsLabel: "Übersetzung bei Fragen anzeigen",
     settingsBundeslandLabel: "Bundesland",
+    settingsBundeslandNotSetOption: "Nicht gewählt",
     settingsReminderLabel: "Tägliche Erinnerung (Berliner Zeit)",
     settingsReminderOffOption: "Aus",
     settingsSavingLabel: "Speichert…",
@@ -183,6 +185,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsTranslationLangNoneOption: "None",
     settingsShowTranslationsLabel: "Show translation on questions",
     settingsBundeslandLabel: "Federal state (Bundesland)",
+    settingsBundeslandNotSetOption: "Not set",
     settingsReminderLabel: "Daily reminder (Berlin time)",
     settingsReminderOffOption: "Off",
     settingsSavingLabel: "Saving…",
@@ -238,6 +241,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsTranslationLangNoneOption: "Нет",
     settingsShowTranslationsLabel: "Показывать перевод в вопросах",
     settingsBundeslandLabel: "Федеральная земля",
+    settingsBundeslandNotSetOption: "Не выбрано",
     settingsReminderLabel: "Ежедневное напоминание (время Берлина)",
     settingsReminderOffOption: "Выкл",
     settingsSavingLabel: "Сохранение…",
@@ -292,6 +296,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsTranslationLangNoneOption: "Yok",
     settingsShowTranslationsLabel: "Sorularda çeviriyi göster",
     settingsBundeslandLabel: "Eyalet (Bundesland)",
+    settingsBundeslandNotSetOption: "Seçilmedi",
     settingsReminderLabel: "Günlük hatırlatma (Berlin saati)",
     settingsReminderOffOption: "Kapalı",
     settingsSavingLabel: "Kaydediliyor…",

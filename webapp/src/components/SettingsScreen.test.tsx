@@ -89,6 +89,39 @@ describe("SettingsScreen", () => {
     expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BY");
   });
 
+  it("shows a 'not set' placeholder for a null bundesland and only PATCHes a real pick", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bundesland: null });
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument(),
+    );
+
+    // the placeholder is selected, disabled, and nothing was PATCHed on render
+    const select = screen.getByLabelText("Federal state (Bundesland)");
+    expect(select).toHaveValue("");
+    const placeholder = screen.getByRole("option", { name: "Not set" });
+    expect(placeholder).toBeDisabled();
+    expect(patchSettings).not.toHaveBeenCalled();
+
+    fireEvent.change(select, { target: { value: "BY" } });
+
+    expect(patchSettings).toHaveBeenCalledTimes(1);
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { bundesland: "BY" });
+    // once server-confirmed, the placeholder is gone
+    await waitFor(() => expect(select).toHaveValue("BY"));
+    expect(screen.queryByRole("option", { name: "Not set" })).not.toBeInTheDocument();
+  });
+
   it("does not change the displayed value and shows an error when a PATCH fails", async () => {
     vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
     vi.mocked(patchSettings).mockRejectedValue(new Error("network error"));

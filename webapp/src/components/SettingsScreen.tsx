@@ -154,9 +154,22 @@ export function SettingsScreen({
       <label className="settings-screen__field">
         <span>{strings.settingsBundeslandLabel}</span>
         <select
-          value={data.bundesland ?? BUNDESLAND_OPTIONS[0].code}
-          onChange={(event) => save({ bundesland: event.target.value })}
+          value={data.bundesland ?? ""}
+          onChange={(event) => {
+            // the disabled placeholder can't be picked, but guard anyway -
+            // the empty value must never be PATCHed.
+            if (event.target.value) save({ bundesland: event.target.value });
+          }}
         >
+          {data.bundesland === null && (
+            // A never-onboarded user (get_current_user creates a bare row
+            // on first Mini App contact) has no Bundesland yet; showing a
+            // real Land here would fabricate a choice they never made and
+            // misrepresent their question pool (general-only until set).
+            <option value="" disabled>
+              {strings.settingsBundeslandNotSetOption}
+            </option>
+          )}
           {BUNDESLAND_OPTIONS.map((option) => (
             <option key={option.code} value={option.code}>
               {option.name}
