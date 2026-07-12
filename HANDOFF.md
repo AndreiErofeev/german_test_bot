@@ -22,15 +22,15 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 8 | "Why?" button (pre-generated explanations) | **merged to main** |
 | 9 | Exam simulation (33 Q, 60-min, result card, share) | **merged to main** |
 | 2 | AWS Lightsail deploy | **deferred** by owner (infra) |
-| 10, 11 | Mini App dashboard + practice/exam | not started |
-| 12, 13 | Feedback channel, housekeeping (`/delete_me`, reminders) | not started |
-| 15 | Random practice order + option shuffle (image-question exception) | not started — blocks #11 |
-| 16 | Mini App settings screen | not started — blocked by #10, #13 |
+| 10, 11 | Mini App dashboard + practice/exam | **merged to main** (2026-07-12 run) |
+| 12, 13 | Feedback channel, housekeeping (`/delete_me`, reminders) | **merged to main** (2026-07-12 run) |
+| 15 | Random practice order + option shuffle (image-question exception) | **merged to main** (2026-07-12 run) |
+| 16 | Mini App settings screen | **merged to main** (2026-07-12 run) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 
-Migration chain is linear `0001..0007`. `main` head carries all of 1/3/4/4b/5/6/7/8/9. **These merges are local — not yet pushed to origin** (push is the owner's call; see below).
+Migration chain is linear `0001..0009`. `main` carries all of 1/3/4/4b/5–13/15/16. Everything through issue 9 (`d7c9e64`) is on origin; **the 2026-07-12 run's merges (15, 10, 11, 12, 13, 16 + the mastery-label fix) are local — not yet pushed** (push is the owner's call).
 
-Final whole-branch review (opus, `7fd75f7..HEAD`): **coherent & mergeable as-is, no must-fix.** All carry-over Minors triaged as deferrable (list in `.superpowers/sdd/progress.md`).
+Final whole-branch reviews (opus): first run `7fd75f7..d7c9e64` and second run `d7c9e64..HEAD` both **coherent & ready, no Critical**. The second run's one Important (dashboard mastery label showed total attempts over distinct questions, e.g. "487/310") is fixed on `main`. All deferred Minors triaged as non-blocking (list in `.superpowers/sdd/progress.md`); notable follow-ups: gate or drop the unauthenticated `GET /api/questions/{id}` (returns `correct_index`) before/with the deploy, and the deploy runbook must `npm run build` in `webapp/` before `docker compose up` (Caddy serves `webapp/dist`, which is git-ignored).
 
 ## Bot / live-test setup (no deployment needed)
 
@@ -44,7 +44,12 @@ Live tests done: #5 (onboarding + practice + image questions), and the combined 
 
 ## To resume
 
-Next unstarted issues: **#15** (randomization in core: random unseen-question order + option shuffle, never shuffling the 36 placeholder-numbered image questions — small, unblocked, and a blocker for #11), **#10, #11** (Mini App dashboard + practice/exam over REST — the question API already exposes `translation` + `explanation` via `?lang=`), then **#12** (feedback → admin group), **#13** (housekeeping: `/delete_me`, opt-in reminders), **#16** (Mini App settings, after #10 + #13). Tickets #15/#16 exist locally only — not filed on GitHub yet. **#2** (deploy) and **#14** (CI) are owner-deferred.
+All planned build issues are done. Remaining: **#2** (Lightsail deploy) and **#14** (CI) — both owner-deferred. Owner decisions/actions pending:
+
+1. **Push** the 2026-07-12 run to origin (local `main` is ~25 commits ahead; no workflow files included).
+2. **Live checks, batched** (bot + Mini App on @GermanoidBot; re-seed DB first — see below): (a) #15 randomization: a placeholder image question renders options 1–4 unshuffled, a text question arrives shuffled, exam still scores right; (b) #10/#11 Mini App: set `WEBAPP_URL` (needs a deployed/tunneled HTTPS URL) → menu button opens the app → dashboard/practice/exam full pass; (c) #12: create the private admin group, set `FEEDBACK_CHAT_ID`, send /feedback + a Mini App form submission; (d) #13: set a `/reminder` time and verify arrival (Berlin wall-clock).
+3. **File GitHub issues for #15/#16** (local tickets say `github: not filed yet`).
+4. Mini App e2e locally: `cd webapp && npm run test:e2e` (seeds the DB itself; needs Docker Postgres + `npx playwright install chromium` once).
 
 Recommended follow-up from the final review (not a blocker): **HTML-safety hardening** — exam/onboarding/answer-reveal paths send text unescaped under HTML parse mode. Inert today (0 HTML-special chars across all current content), but a future catalog import containing `<`/`&` would cause a `TelegramBadRequest` on send (which `try_edit` does NOT swallow). Cheap fix: `html.escape` the two shared formatters, or add an ingest-time HTML-safety assertion to the content validation.
 
