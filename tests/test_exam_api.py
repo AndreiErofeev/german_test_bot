@@ -20,7 +20,15 @@ from backend.core.exam import (
     EXAM_STATE_COUNT,
     MAX_MISSED_LISTED,
 )
-from backend.core.models import Attempt, ExamSession, Question, QuestionTranslation, SrsState, User
+from backend.core.models import (
+    Attempt,
+    ExamSession,
+    Explanation,
+    Question,
+    QuestionTranslation,
+    SrsState,
+    User,
+)
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
 AUTH_TG_ID = 555000222
@@ -89,6 +97,25 @@ async def _make_exam_session(
         question_ids=question_ids,
         answers=answers,
         started_at=started_at or datetime.now(tz=UTC),
+    )
+    db_session.add(exam_session)
+    await db_session.commit()
+    await db_session.refresh(exam_session)
+    return exam_session
+
+
+async def _make_finished_exam_session(
+    db_session, user: User, question_ids: list[int], answers: dict, score: int, passed: bool
+) -> ExamSession:
+    exam_session = ExamSession(
+        user_id=user.id,
+        bundesland=user.bundesland,
+        question_ids=question_ids,
+        answers=answers,
+        started_at=datetime.now(tz=UTC),
+        finished_at=datetime.now(tz=UTC),
+        score=score,
+        passed=passed,
     )
     db_session.add(exam_session)
     await db_session.commit()
@@ -580,3 +607,208 @@ async def test_exam_answer_on_final_question_finalizes_and_returns_result(
     await db_session.refresh(exam_session)
     assert exam_session.finished_at is not None
     assert exam_session.score == EXAM_QUESTION_COUNT
+
+
+# --- GET /api/exam/review (issue #22) ---------------------------------------------
+
+
+async def test_exam_review_requires_auth(app, client, db_session, db_sessionmaker, fake_bot_token):
+    _override_session(app, db_sessionmaker)
+
+    response = await client.get("/api/exam/review")
+
+    assert response.status_code == 401
+
+
+async def test_exam_review_404_when_the_user_never_finished_an_exam(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 404
+
+
+async def test_exam_review_404_when_only_an_in_progress_session_exists(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 404
+
+
+async def test_exam_review_empty_items_on_a_perfect_score(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    await _make_finished_exam_session(
+        db_session, user, [q.id for q in questions], answers, score=EXAM_QUESTION_COUNT, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
+
+
+async def test_exam_review_lists_missed_questions_with_indices(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question_ids = [q.id for q in questions]
+    # index 0: correct; index 1: wrong (chose 2); index 2: unanswered
+    answers = {"0": 0, "1": 2, **{str(i): 0 for i in range(3, EXAM_QUESTION_COUNT)}}
+    await _make_finished_exam_session(
+        db_session, user, question_ids, answers, score=31, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 2
+
+    wrong, unanswered = items
+    assert wrong["question"]["question_id"] == questions[1].id
+    assert wrong["chosen_index"] == 2
+    assert wrong["correct_index"] == 0
+
+    assert unanswered["question"]["question_id"] == questions[2].id
+    assert unanswered["chosen_index"] is None
+    assert unanswered["correct_index"] == 0
+
+
+async def test_exam_review_question_payload_is_unshuffled_identity_order(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question_ids = [q.id for q in questions]
+    answers = {str(i): 0 for i in range(1, EXAM_QUESTION_COUNT)}  # only index 0 missed
+    await _make_finished_exam_session(
+        db_session, user, question_ids, answers, score=32, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    question = response.json()["items"][0]["question"]
+    assert [o["index"] for o in question["options"]] == [0, 1, 2, 3]
+    assert question["translation"] is None  # exam surfaces never carry a translation
+
+
+async def test_exam_review_never_includes_translation_even_when_user_prefers_one(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    db_session.add(
+        QuestionTranslation(
+            question_id=questions[0].id, lang="ru", text="...", options=["a", "b", "c", "d"]
+        )
+    )
+    await db_session.commit()
+    user = await _seed_user(
+        db_session, AUTH_TG_ID, translation_lang="ru", show_translations=True
+    )
+    question_ids = [q.id for q in questions]
+    answers = {str(i): 0 for i in range(1, EXAM_QUESTION_COUNT)}
+    await _make_finished_exam_session(
+        db_session, user, question_ids, answers, score=32, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.json()["items"][0]["question"]["translation"] is None
+
+
+async def test_exam_review_includes_explanation_in_the_users_language(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    db_session.add(
+        Explanation(question_id=questions[0].id, lang="ru", why="Причина", hint="Подсказка")
+    )
+    await db_session.commit()
+    user = await _seed_user(db_session, AUTH_TG_ID, translation_lang="ru")
+    question_ids = [q.id for q in questions]
+    answers = {str(i): 0 for i in range(1, EXAM_QUESTION_COUNT)}
+    await _make_finished_exam_session(
+        db_session, user, question_ids, answers, score=32, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.json()["items"][0]["explanation"] == {
+        "why": "Причина",
+        "hint": "Подсказка",
+    }
+
+
+async def test_exam_review_explanation_is_null_when_none_generated(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)  # no Explanation rows seeded
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question_ids = [q.id for q in questions]
+    answers = {str(i): 0 for i in range(1, EXAM_QUESTION_COUNT)}
+    await _make_finished_exam_session(
+        db_session, user, question_ids, answers, score=32, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.json()["items"][0]["explanation"] is None
+
+
+async def test_exam_review_uses_the_most_recently_finished_session(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question_ids = [q.id for q in questions]
+
+    older = await _make_finished_exam_session(
+        db_session, user, question_ids, {}, score=0, passed=False
+    )
+    older.finished_at = datetime.now(tz=UTC) - timedelta(hours=1)
+    await db_session.commit()
+
+    newer_answers = {str(i): 0 for i in range(1, EXAM_QUESTION_COUNT)}  # only index 0 missed
+    await _make_finished_exam_session(
+        db_session, user, question_ids, newer_answers, score=32, passed=True
+    )
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID))
+
+    assert len(response.json()["items"]) == 1  # the newer (mostly-correct) session's, not older's
+
+
+async def test_exam_review_only_returns_the_requesting_users_own_session(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    owner = await _seed_user(db_session, AUTH_TG_ID)
+    await _seed_user(db_session, AUTH_TG_ID + 1)
+    question_ids = [q.id for q in questions]
+    await _make_finished_exam_session(db_session, owner, question_ids, {}, score=0, passed=False)
+
+    response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID + 1))
+
+    assert response.status_code == 404

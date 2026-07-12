@@ -2,7 +2,7 @@
 id: 22
 title: "Exam review mode: step through missed questions with explanations"
 github: not filed yet
-status: not started
+status: in review
 agent_model: sonnet
 blocked_by: [18, 19]
 branch: issue-22-exam-review-mode
@@ -18,10 +18,10 @@ UX review B3 (docs/2026-07-12-ux-review.md): the exam dead-ends at a score; the 
 4. **Bot**: the exam result card keyboard gains a localized [🔍 Fehler ansehen] button → paginated messages, one missed question per message (German stem, options in catalog order with ✅ on correct / ❌ on the user's wrong pick, then 💡 why + 🧠 hint in `explanation_lang(user)`), with a localized [Weiter] button; final message ends with a short encouraging line. Duplicate-tap safe via `try_edit`. Cap: if more than 15 missed, review the first 15 (bot only; note in copy).
 
 ## Acceptance criteria
-- [ ] Core: missed-list derivation covers wrong AND unanswered (incl. timeout sessions); unit tests
-- [ ] API: review payload for latest finished session, explanations in the user's language, auth enforced (tests)
-- [ ] Mini App: review flow reachable from both result paths, renders explanation, i18n complete (tests)
-- [ ] Bot: pagination works, duplicate taps absorbed, i18n complete (tests)
+- [x] Core: missed-list derivation covers wrong AND unanswered (incl. timeout sessions); unit tests
+- [x] API: review payload for latest finished session, explanations in the user's language, auth enforced (tests)
+- [x] Mini App: review flow reachable from both result paths, renders explanation, i18n complete (tests)
+- [x] Bot: pagination works, duplicate taps absorbed, i18n complete (tests)
 
 ## Blocked by
 - #18, #19 (both reshape the exam result surfaces this builds on)
@@ -29,3 +29,11 @@ UX review B3 (docs/2026-07-12-ux-review.md): the exam dead-ends at a score; the 
 ## Status log
 
 - 2026-07-12 — ticket created from UX review B3
+- 2026-07-12 — implemented: `get_missed_review_questions` (core, uncapped, wrong-or-unanswered
+  in exam order), `GET /api/exam/review` (identity-order question payload, no translation, 404
+  when no finished exam, empty `{"items": []}` on a perfect score), bot `[🔍 Fehler ansehen]` +
+  paginated `[Weiter]` review (capped to first 15, `try_edit` idempotent, capped-note copy),
+  Mini App `ExamReview` component wired into both `ExamScreen` result paths (finish + timeout
+  `last_result`). i18n ×4 both sides. Backend 456/456 pytest (+29) + ruff clean; frontend 75/75
+  vitest (+10) + clean build. Status -> in review; see
+  `.superpowers/sdd/reports/issue-22-report.md` for full detail.

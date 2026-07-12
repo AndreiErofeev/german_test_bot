@@ -362,6 +362,22 @@ body {
   margin-top: 10px;
 }
 
+/* Exam review (issue #22) */
+.exam-review {
+  display: flex;
+  flex-direction: column;
+}
+
+.exam-review__progress {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+  margin: 0 0 4px;
+}
+
+.exam-review .btn {
+  margin-top: 14px;
+}
+
 /* Feedback form */
 .feedback-screen {
   display: flex;

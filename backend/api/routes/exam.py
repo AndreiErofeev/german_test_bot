@@ -58,6 +58,23 @@ and the response is instead:
 {"finished": true, "score": 20, "passed": true, "pass_mark": 17,
  "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
 ```
+
+`GET /review` (issue #22): step-through-mistakes for the user's most recent
+*finished* exam (same "most recent finished" lookup as `GET /state`'s
+`last_result`, in-progress sessions are ignored). 404 when the user has never
+finished an exam; a finished exam with a perfect score returns the
+empty-shape `{"items": []}` rather than 404. Ordered (exam order), uncapped —
+the Mini App renders all of them:
+```
+{"items": [
+  {"question": { ... same QuestionPayload shape as practice/exam, but
+                  ALWAYS unshuffled/identity order (study, not quiz) and
+                  never carries a translation, same as the rest of exam ... },
+   "chosen_index": 2 | null,   # null when the question timed out unanswered
+   "correct_index": 0,
+   "explanation": {"why": "...", "hint": "..."} | null}
+]}
+```
 """
 
 from __future__ import annotations
@@ -81,10 +98,12 @@ from backend.core.exam import (
     finalize_exam,
     first_unanswered_index,
     get_in_progress_session,
+    get_missed_review_questions,
     is_expired,
 )
+from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.models import Attempt, ExamSession, Question, User
-from backend.core.randomization import generate_perm
+from backend.core.randomization import IDENTITY_PERM, generate_perm
 
 router = APIRouter(prefix="/api/exam")
 
@@ -229,3 +248,38 @@ async def submit_exam_answer(
         result = await finalize_exam(session, exam_session, now)
         return _result_payload(result)
     return await _session_envelope(session, exam_session, next_index)
+
+
+@router.get("/review")
+async def get_exam_review(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    last = await session.scalar(
+        select(ExamSession)
+        .where(ExamSession.user_id == user.id, ExamSession.finished_at.is_not(None))
+        .order_by(ExamSession.finished_at.desc())
+        .limit(1)
+    )
+    if last is None:
+        raise HTTPException(status_code=404, detail="no finished exam")
+
+    lang = explanation_lang(user)
+    items = []
+    for missed in await get_missed_review_questions(session, last):
+        explanation = await get_explanation(session, missed.question.id, lang)
+        items.append(
+            {
+                # Identity order (study, not quiz) and no translation, same
+                # as the rest of exam — question_payload itself is unchanged.
+                "question": question_payload(missed.question, None, IDENTITY_PERM),
+                "chosen_index": missed.chosen_index,
+                "correct_index": missed.question.correct_index,
+                "explanation": (
+                    {"why": explanation.why, "hint": explanation.hint}
+                    if explanation is not None
+                    else None
+                ),
+            }
+        )
+    return {"items": items}

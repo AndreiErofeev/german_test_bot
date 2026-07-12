@@ -147,12 +147,19 @@ def exam_framing_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
 
 
 def exam_result_keyboard(
-    bot_username: str, result: ExamResult, ui_lang: str | None, webapp_url: str = ""
+    bot_username: str,
+    result: ExamResult,
+    ui_lang: str | None,
+    webapp_url: str = "",
+    exam_session_id: int | None = None,
 ) -> InlineKeyboardMarkup:
     """Share button using Telegram's native share sheet (the growth loop):
     the URL opens `t.me/share/url`, pre-filled with a summary + the bot's
     deep link, no inline-mode handler needed. A "Dashboard" web_app button
-    joins it in the same row when the Mini App is deployed.
+    joins it in the same row when the Mini App is deployed, and a "review
+    mistakes" button (issue #22) joins it too when the exam had any missed
+    questions - it starts the paginated review at page 0 of
+    ``exam_session_id``.
     """
     deep_link = f"https://t.me/{bot_username}"
     status = "bestanden" if result.passed else "nicht bestanden"
@@ -168,7 +175,32 @@ def exam_result_keyboard(
     dashboard_button = _dashboard_button(ui_lang, webapp_url)
     if dashboard_button is not None:
         row.append(dashboard_button)
+    if result.missed and exam_session_id is not None:
+        row.append(
+            InlineKeyboardButton(
+                text=t(ui_lang, "exam_review_button"),
+                callback_data=f"examrev:{exam_session_id}:0",
+            )
+        )
     return InlineKeyboardMarkup(inline_keyboard=[row])
+
+
+def exam_review_keyboard(
+    exam_session_id: int, next_page: int, ui_lang: str | None
+) -> InlineKeyboardMarkup:
+    """[Weiter] on a review page (issue #22): advances to ``next_page`` of
+    the same session's paginated review. The last page carries no keyboard
+    at all (built by the caller, not here).
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t(ui_lang, "next"), callback_data=f"examrev:{exam_session_id}:{next_page}"
+                )
+            ]
+        ]
+    )
 
 
 def no_more_questions_keyboard(ui_lang: str | None, webapp_url: str) -> InlineKeyboardMarkup | None:

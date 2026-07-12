@@ -112,3 +112,16 @@ export interface ExamInactiveState {
 
 export type ExamStateResponse = ExamActiveState | ExamInactiveState;
 export type ExamAnswerResponse = ExamActiveState | ExamResultPayload;
+
+// Mirrors the JSON contract documented in backend/api/routes/exam.py's
+// GET /review (issue #22).
+export interface ExamReviewItem {
+  question: QuestionPayload;
+  chosen_index: number | null; // null when the question timed out unanswered
+  correct_index: number;
+  explanation: ExplanationPayload | null;
+}
+
+export interface ExamReviewResponse {
+  items: ExamReviewItem[];
+}

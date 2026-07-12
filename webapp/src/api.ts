@@ -2,6 +2,7 @@ import type {
   DashboardResponse,
   ExamActiveState,
   ExamAnswerResponse,
+  ExamReviewResponse,
   ExamStateResponse,
   PracticeAnswerResponse,
   PracticeNextResponse,
@@ -89,6 +90,12 @@ export function submitExamAnswer(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ session_id: sessionId, index, chosen_index: chosenIndex }),
   });
+}
+
+// GET /api/exam/review (backend/api/routes/exam.py, issue #22). 404s when
+// the user has never finished an exam - callers surface that as an error.
+export function fetchExamReview(initData: string): Promise<ExamReviewResponse> {
+  return authedJson<ExamReviewResponse>("/api/exam/review", initData);
 }
 
 // POST /api/feedback (backend/api/routes/feedback.py). `context` is a short

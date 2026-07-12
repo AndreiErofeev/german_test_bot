@@ -14,6 +14,7 @@ timer (lost on restart) and, authoritatively, by the on-answer / `/exam`
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 from datetime import UTC, datetime
 
@@ -29,6 +30,7 @@ from backend.bot.keyboards import (
     exam_answer_keyboard,
     exam_framing_keyboard,
     exam_result_keyboard,
+    exam_review_keyboard,
 )
 from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
@@ -36,19 +38,27 @@ from backend.core.exam import (
     EXAM_DURATION,
     EXAM_QUESTION_COUNT,
     ExamResult,
+    ReviewQuestion,
     draw_exam_questions,
     finalize_exam,
     first_unanswered_index,
     get_in_progress_session,
+    get_missed_review_questions,
     is_expired,
     render_result_card,
 )
+from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
 from backend.core.models import Attempt, ExamSession, Question, User
 from backend.core.randomization import generate_perm
 from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
+
+# Review pagination (issue #22) is capped to the first N missed questions in
+# the bot (the Mini App shows them all - no such limit there); noted in the
+# progress copy when the cap actually truncates the list.
+BOT_REVIEW_CAP = 15
 
 # Keeps a strong reference to scheduled timeout tasks so they aren't
 # garbage-collected mid-flight (asyncio only holds a weak one itself).
@@ -90,12 +100,14 @@ async def _send_exam_question(
 
 
 async def _send_result_card(
-    bot: Bot, chat_id: int, result: ExamResult, ui_lang: str | None
+    bot: Bot, chat_id: int, result: ExamResult, ui_lang: str | None, exam_session_id: int
 ) -> None:
     settings = get_settings()
     text = render_result_card(result, ui_lang, settings.ads_enabled)
     username = (await bot.me()).username
-    keyboard = exam_result_keyboard(username, result, ui_lang, settings.webapp_url)
+    keyboard = exam_result_keyboard(
+        username, result, ui_lang, settings.webapp_url, exam_session_id
+    )
     await bot.send_message(chat_id, text, reply_markup=keyboard)
 
 
@@ -108,7 +120,81 @@ async def _finalize_and_send_result(
     ui_lang: str | None,
 ) -> None:
     result = await finalize_exam(session, exam_session, now)
-    await _send_result_card(bot, chat_id, result, ui_lang)
+    await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
+
+
+def _format_review_question(review: ReviewQuestion) -> str:
+    """The German stem + options in catalog order (never shuffled - this is
+    the identity-order review, not a fresh presentation), HTML-escaped since
+    this is sent under Telegram's HTML parse mode. Marks the correct option
+    with ✅ and, if the user chose differently, their wrong pick with ❌; an
+    unanswered (timed-out) question gets no ❌ at all.
+    """
+    question = review.question
+    lines = [html.escape(question.text_de), ""]
+    for i, opt in enumerate(question.options):
+        if i == question.correct_index:
+            marker = " ✅"
+        elif i == review.chosen_index:
+            marker = " ❌"
+        else:
+            marker = ""
+        lines.append(f"{i + 1}. {html.escape(opt)}{marker}")
+    return "\n".join(lines)
+
+
+async def _send_review_question(
+    target: Message,
+    session: AsyncSession,
+    missed: list[ReviewQuestion],
+    page: int,
+    exam_session_id: int,
+    ui_lang: str | None,
+    user: User,
+    total_missed: int,
+) -> None:
+    """Render review page `page` of `missed` (already capped) as its own
+    message: progress line, the question + revealed options, then the
+    pre-generated explanation (issue #8) in the user's explanation language -
+    same 💡/🧠 format as practice's `handle_why`. The last page carries no
+    [Weiter] keyboard and ends with an encouraging line instead.
+    """
+    review = missed[page]
+    question = review.question
+    explanation = await get_explanation(session, question.id, explanation_lang(user))
+
+    lines = [t(ui_lang, "exam_review_progress").format(index=page + 1, total=len(missed))]
+    if page == 0 and total_missed > len(missed):
+        lines.append(
+            t(ui_lang, "exam_review_capped_note").format(shown=len(missed), total=total_missed)
+        )
+    lines.append("")
+    lines.append(_format_review_question(review))
+    if explanation is not None:
+        lines.append("")
+        lines.append(f"💡 {html.escape(explanation.why)}")
+        lines.append("")
+        lines.append(f"🧠 {html.escape(explanation.hint)}")
+
+    is_last = page + 1 >= len(missed)
+    if is_last:
+        lines.append("")
+        lines.append(t(ui_lang, "exam_review_done"))
+        keyboard = None
+    else:
+        keyboard = exam_review_keyboard(exam_session_id, page + 1, ui_lang)
+
+    text = "\n".join(lines)
+
+    if question.image_path:
+        photo = FSInputFile(CONTENT_DIR / question.image_path)
+        if len(text) <= TELEGRAM_CAPTION_LIMIT:
+            await target.answer_photo(photo, caption=text, reply_markup=keyboard)
+        else:
+            await target.answer_photo(photo)
+            await target.answer(text, reply_markup=keyboard)
+    else:
+        await target.answer(text, reply_markup=keyboard)
 
 
 async def _run_exam_timeout(
@@ -305,8 +391,51 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     await callback.answer()
 
 
+async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> None:
+    """[🔍 Fehler ansehen] on the result card, and [Weiter] on each review
+    page thereafter (issue #22) - both carry `examrev:<session_id>:<page>`,
+    `page` being the page this tap should reveal next. Edit-first idempotency
+    (mirroring `handle_exam_answer`/`handle_next`): clearing the tapped
+    message's keyboard is the test-and-set, so a duplicate delivery neither
+    re-sends the page nor advances twice.
+    """
+    _, session_id_str, page_str = callback.data.split(":")
+    exam_session = await session.get(ExamSession, int(session_id_str))
+    if exam_session is None or exam_session.finished_at is None:
+        await callback.answer()
+        return
+
+    # Ownership check, mirroring handle_exam_answer: a forged/guessed
+    # session_id from a different user must not read into someone else's
+    # exam review.
+    user = await get_or_create_user(session, callback.from_user.id)
+    if user.id != exam_session.user_id:
+        await callback.answer()
+        return
+
+    page = int(page_str)
+
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:
+        all_missed = await get_missed_review_questions(session, exam_session)
+        capped = all_missed[:BOT_REVIEW_CAP]
+        if page < len(capped):
+            await _send_review_question(
+                callback.message,
+                session,
+                capped,
+                page,
+                exam_session.id,
+                user.ui_lang,
+                user,
+                len(all_missed),
+            )
+    await callback.answer()
+
+
 def register_exam_handlers(router: Router) -> None:
     router.message.register(handle_exam_command, Command("exam"))
     router.callback_query.register(handle_exam_start_confirm, F.data == "examstart:go")
     router.callback_query.register(handle_exam_start_cancel, F.data == "examstart:cancel")
     router.callback_query.register(handle_exam_answer, F.data.startswith("exam:"))
+    router.callback_query.register(handle_exam_review, F.data.startswith("examrev:"))

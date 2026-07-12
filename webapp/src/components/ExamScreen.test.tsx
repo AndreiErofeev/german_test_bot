@@ -1,14 +1,22 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
+import { ApiError, fetchExamReview, fetchExamState, startExam, submitExamAnswer } from "../api";
 import type { ExamActiveState, ExamResultPayload } from "../types";
 import { ExamScreen } from "./ExamScreen";
 
 // Partial-mock so the real ApiError class (used for `instanceof` checks in
 // ExamScreen) stays intact - only the network functions are replaced.
+// fetchExamReview is mocked too since it's called by the ExamReview
+// component ExamScreen renders once the review flow is entered (issue #22).
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, startExam: vi.fn(), fetchExamState: vi.fn(), submitExamAnswer: vi.fn() };
+  return {
+    ...actual,
+    startExam: vi.fn(),
+    fetchExamState: vi.fn(),
+    submitExamAnswer: vi.fn(),
+    fetchExamReview: vi.fn(),
+  };
 });
 
 function activeState(overrides: Partial<ExamActiveState> = {}): ExamActiveState {
@@ -40,6 +48,7 @@ beforeEach(() => {
   vi.mocked(startExam).mockReset();
   vi.mocked(fetchExamState).mockReset();
   vi.mocked(submitExamAnswer).mockReset();
+  vi.mocked(fetchExamReview).mockReset();
 });
 
 describe("ExamScreen", () => {
@@ -207,5 +216,97 @@ describe("ExamScreen", () => {
 
     fireEvent.click(screen.getByText("Back to dashboard"));
     expect(onExit).toHaveBeenCalled();
+  });
+
+  // --- review entry (issue #22) -------------------------------------------
+
+  it("shows a review-mistakes button on the result screen when there are missed questions, and it enters the review flow", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockResolvedValue({
+      finished: true,
+      score: 20,
+      passed: true,
+      pass_mark: 17,
+      weakest: [{ scope: "general", catalog_number: 12, topic: null }],
+    });
+    vi.mocked(fetchExamReview).mockResolvedValue({
+      items: [
+        {
+          question: {
+            question_id: 1,
+            catalog_number: 12,
+            scope: "general",
+            text_de: "Missed question?",
+            options: [
+              { index: 0, text: "A" },
+              { index: 1, text: "B" },
+              { index: 2, text: "C" },
+              { index: 3, text: "D" },
+            ],
+            translation: null,
+            image_url: null,
+          },
+          chosen_index: 1,
+          correct_index: 0,
+          explanation: null,
+        },
+      ],
+    });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("A"));
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("Review mistakes"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-review")).toBeInTheDocument());
+    expect(screen.getByText("Missed question?")).toBeInTheDocument();
+  });
+
+  it("does not show a review-mistakes button on a perfect-score result", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockResolvedValue({
+      finished: true,
+      score: 33,
+      passed: true,
+      pass_mark: 17,
+      weakest: [],
+    });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("A"));
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+
+    expect(screen.queryByText("Review mistakes")).not.toBeInTheDocument();
+  });
+
+  it("shows the review-mistakes button on the timeout last_result path too", async () => {
+    // Mirrors the "renders the last result via GET /state on a 410" case
+    // above: the countdown/an in-flight answer discovers the exam already
+    // finished (expired), and the result comes from GET /state's
+    // `last_result`, not from the answer response.
+    vi.mocked(fetchExamState)
+      .mockResolvedValueOnce(activeState())
+      .mockResolvedValueOnce({
+        active: false,
+        last_result: {
+          finished: true,
+          score: 10,
+          passed: false,
+          pass_mark: 17,
+          weakest: [{ scope: "general", catalog_number: 3, topic: null }],
+        },
+      });
+    vi.mocked(submitExamAnswer).mockRejectedValue(new ApiError(410, { detail: "exam expired" }));
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(screen.getByText("Review mistakes")).toBeInTheDocument();
   });
 });
