@@ -244,15 +244,21 @@ def callback_update(
     photo: bool = False,
     text: str | None = None,
     caption: str | None = None,
+    reply_markup: dict | None = None,
 ) -> Update:
     """Build a CallbackQuery update as if the user tapped an inline button on
     a message we previously sent (photo=True mirrors a sendPhoto message).
+    `reply_markup` mirrors the tapped message's current inline keyboard, for
+    handlers that rebuild the keyboard from the callback's own snapshot
+    (issue #22's review entry keeps the result card's other buttons).
     """
     message: dict = {
         "message_id": message_id,
         "date": 0,
         "chat": {"id": chat_id, "type": "private"},
     }
+    if reply_markup is not None:
+        message["reply_markup"] = reply_markup
     if photo:
         message["photo"] = [
             {"file_id": "fake", "file_unique_id": "fake", "width": 1, "height": 1}

@@ -303,7 +303,9 @@ async def test_tapping_review_button_sends_first_missed_question_with_reveal_and
     assert "2. B ❌" in text
     assert "💡 Warum-Text" in text
     assert "🧠 Hinweis-Text" in text
-    # the keyboard was cleared (test-and-set) on the result-card tap
+    # the tapped message's markup was edited (test-and-set); with no other
+    # buttons on it (this callback carries no markup snapshot), removing the
+    # review button leaves an empty keyboard
     clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
     assert len(clears) == 1
     assert clears[0].reply_markup.inline_keyboard == []
@@ -469,7 +471,28 @@ async def test_duplicate_review_tap_sends_only_one_page(db_session, db_sessionma
     )
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
-    tap = dict(chat_id=42, message_id=10, data=f"examrev:{exam_session.id}:0", text="...")
+    # The result card's real keyboard: Share (url) + Dashboard (web_app) +
+    # the review button in one row. Tapping review must remove ONLY the
+    # review button - Share/Dashboard survive, no dead-end (review finding).
+    result_card_markup = {
+        "inline_keyboard": [
+            [
+                {"text": "📤 Teilen", "url": "https://t.me/share/url?url=x&text=y"},
+                {
+                    "text": "📊 Dashboard öffnen",
+                    "web_app": {"url": "https://example.com/miniapp"},
+                },
+                {"text": "🔍 Fehler ansehen", "callback_data": f"examrev:{exam_session.id}:0"},
+            ]
+        ]
+    }
+    tap = dict(
+        chat_id=42,
+        message_id=10,
+        data=f"examrev:{exam_session.id}:0",
+        text="...",
+        reply_markup=result_card_markup,
+    )
 
     await dp.feed_update(bot, callback_update(update_id=1, **tap))
     await dp.feed_update(bot, callback_update(update_id=2, **tap))
@@ -478,6 +501,14 @@ async def test_duplicate_review_tap_sends_only_one_page(db_session, db_sessionma
     assert len(sent) == 1
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2  # both taps still get their spinner cleared
+
+    # The edit kept Share/Dashboard and dropped only the review button; the
+    # duplicate tap recomputed the same reduced markup and was rejected as
+    # not-modified - that rejection IS the try_edit test-and-set.
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    kept = [b for row in edits[0].reply_markup.inline_keyboard for b in row]
+    assert [b.text for b in kept] == ["📤 Teilen", "📊 Dashboard öffnen"]
+    assert all(not (b.callback_data or "").startswith("examrev:") for b in kept)
     await bot.session.close()
 
 

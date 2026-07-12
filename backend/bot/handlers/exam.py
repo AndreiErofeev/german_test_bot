@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, FSInputFile, Message
+from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.editing import try_edit
@@ -391,13 +391,31 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     await callback.answer()
 
 
+def _markup_without_review_buttons(markup: InlineKeyboardMarkup | None) -> InlineKeyboardMarkup:
+    """The tapped message's keyboard minus every ``examrev:`` button (issue
+    #22): on the result card this keeps the Share/Dashboard buttons alive
+    instead of stripping the whole row, while a [Weiter] page - whose only
+    button IS the review one - still ends up with an empty keyboard.
+    Removing the tapped button is a genuine markup change either way, so
+    ``try_edit``'s not-modified test-and-set keeps absorbing duplicates.
+    """
+    if markup is None:
+        return EMPTY_KEYBOARD
+    rows = [
+        [b for b in row if not (b.callback_data or "").startswith("examrev:")]
+        for row in markup.inline_keyboard
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row])
+
+
 async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> None:
     """[🔍 Fehler ansehen] on the result card, and [Weiter] on each review
     page thereafter (issue #22) - both carry `examrev:<session_id>:<page>`,
     `page` being the page this tap should reveal next. Edit-first idempotency
-    (mirroring `handle_exam_answer`/`handle_next`): clearing the tapped
-    message's keyboard is the test-and-set, so a duplicate delivery neither
-    re-sends the page nor advances twice.
+    (mirroring `handle_exam_answer`/`handle_next`): removing the tapped
+    review button from the message's keyboard is the test-and-set, so a
+    duplicate delivery neither re-sends the page nor advances twice - and
+    the result card's Share/Dashboard buttons survive the tap.
     """
     _, session_id_str, page_str = callback.data.split(":")
     exam_session = await session.get(ExamSession, int(session_id_str))
@@ -415,7 +433,8 @@ async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> 
 
     page = int(page_str)
 
-    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    keyboard = _markup_without_review_buttons(callback.message.reply_markup)
+    cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=keyboard))
     if cleared:
         all_missed = await get_missed_review_questions(session, exam_session)
         capped = all_missed[:BOT_REVIEW_CAP]
