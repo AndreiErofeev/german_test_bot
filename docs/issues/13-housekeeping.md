@@ -2,7 +2,7 @@
 id: 13
 title: "Housekeeping: /stats, /language, /land, /delete_me, daily reminders"
 github: https://github.com/AndreiErofeev/german_test_bot/issues/13
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: [7]
 branch: issue-13-housekeeping
@@ -32,3 +32,4 @@ Note: reminder times are Europe/Berlin wall-clock (the audience is in Germany); 
 - 2026-07-11 — spec note: reminder field/helpers go in core, shared with Mini App settings (#16)
 - 2026-07-11 — in progress: implementation started on branch issue-13-housekeeping
 - 2026-07-12 — in review: /stats, /language, /land, /delete_me, /reminder + Berlin-time scheduler implemented (migration 0009); full suite 366/366, ruff clean, 0009 round-trips; live reminder arrival pending owner check
+- 2026-07-12 — review approved (Sonnet: spec compliant, all 4 named risks verified clean, quality Approved, 3 Minors deferred); merged to main (done). Live reminder arrival pending owner
