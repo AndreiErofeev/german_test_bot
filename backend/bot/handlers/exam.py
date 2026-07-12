@@ -438,7 +438,7 @@ async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> 
     if cleared:
         all_missed = await get_missed_review_questions(session, exam_session)
         capped = all_missed[:BOT_REVIEW_CAP]
-        if page < len(capped):
+        if 0 <= page < len(capped):
             await _send_review_question(
                 callback.message,
                 session,
