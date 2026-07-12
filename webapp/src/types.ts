@@ -50,6 +50,25 @@ export interface QuestionPayload {
 
 export type PracticeNextResponse = { no_more: true } | ({ no_more: false } & QuestionPayload);
 
+// Mirrors the JSON contract documented in backend/api/routes/settings.py
+// (issue #16).
+export interface SettingsResponse {
+  ui_lang: string | null;
+  translation_lang: string | null;
+  show_translations: boolean;
+  bundesland: string | null;
+  reminder_time: string | null; // "HH:MM" or null (opted out)
+  reminder_hour_choices: number[];
+}
+
+export type SettingsPatch = Partial<{
+  ui_lang: string;
+  translation_lang: string;
+  show_translations: boolean;
+  bundesland: string;
+  reminder_time: string | null;
+}>;
+
 export interface ExplanationPayload {
   why: string;
   hint: string;

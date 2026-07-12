@@ -5,6 +5,8 @@ import type {
   ExamStateResponse,
   PracticeAnswerResponse,
   PracticeNextResponse,
+  SettingsPatch,
+  SettingsResponse,
 } from "./types";
 
 // Thrown by authedJson on a non-2xx response; `status` lets callers branch
@@ -100,5 +102,24 @@ export function submitFeedback(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, context }),
+  });
+}
+
+// GET /api/me/settings (backend/api/routes/settings.py, issue #16).
+export function fetchSettings(initData: string): Promise<SettingsResponse> {
+  return authedJson<SettingsResponse>("/api/me/settings", initData);
+}
+
+// PATCH /api/me/settings (backend/api/routes/settings.py, issue #16). Any
+// subset of the settings fields; the server whitelist-validates and returns
+// the updated settings.
+export function patchSettings(
+  initData: string,
+  patch: SettingsPatch,
+): Promise<SettingsResponse> {
+  return authedJson<SettingsResponse>("/api/me/settings", initData, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
   });
 }
