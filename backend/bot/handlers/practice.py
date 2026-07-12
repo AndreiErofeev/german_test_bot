@@ -17,7 +17,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
-from backend.bot.keyboards import EMPTY_KEYBOARD, answer_keyboard, next_keyboard, why_next_keyboard
+from backend.bot.keyboards import (
+    EMPTY_KEYBOARD,
+    answer_keyboard,
+    next_keyboard,
+    no_more_questions_keyboard,
+    why_next_keyboard,
+)
+from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
@@ -30,8 +37,6 @@ from backend.core.users import get_or_create_user
 # Telegram truncates (silently rejects, per the Bot API) photo captions past
 # this length; longer text goes out as a separate message instead.
 TELEGRAM_CAPTION_LIMIT = 1024
-
-NO_MORE_QUESTIONS_TEXT = "Keine Fragen verfügbar."
 
 # Real translation languages (issue #4b); "none"/None mean the user declined
 # one at onboarding.
@@ -89,7 +94,9 @@ def format_question_display(
     return "\n".join(lines)
 
 
-def format_answer_reveal(question: Question, chosen_index: int, perm: str) -> str:
+def format_answer_reveal(
+    question: Question, chosen_index: int, perm: str, ui_lang: str | None = None
+) -> str:
     """Lists options in the same order the user saw (``perm``), with a
     marker, even for placeholder ("1".."4") ones — that's the only way to
     reveal *which number* was correct. ``chosen_index`` and
@@ -98,10 +105,18 @@ def format_answer_reveal(question: Question, chosen_index: int, perm: str) -> st
     placeholder ("1".."4") options is enforced here too, independent of
     ``perm`` - it always renders 1->4 even if the callback somehow carried
     a non-identity permutation.
+
+    A localized verdict line (QW2) leads the text so the outcome isn't only
+    a mark buried in the option list; it's deterministic from ``question``
+    and ``chosen_index`` alone, so a duplicate-tap re-render (the
+    ``try_edit`` idempotency test-and-set) still recomputes byte-identical
+    output.
     """
+    is_correct = chosen_index == question.correct_index
+    verdict = t(ui_lang, "answer_correct") if is_correct else t(ui_lang, "answer_wrong")
     if is_placeholder_options(question.options):
         perm = IDENTITY_PERM
-    lines = [question.text_de, ""]
+    lines = [verdict, "", question.text_de, ""]
     for position, digit in enumerate(perm):
         catalog_index = int(digit)
         opt = question.options[catalog_index]
@@ -123,7 +138,10 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
     """
     question = await pick_next_question(session, user.id, user.bundesland)
     if question is None:
-        await target.answer(NO_MORE_QUESTIONS_TEXT)
+        await target.answer(
+            t(user.ui_lang, "no_more_questions"),
+            reply_markup=no_more_questions_keyboard(user.ui_lang, get_settings().webapp_url),
+        )
         return
 
     translation = None
@@ -177,7 +195,7 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     # the client's spinner clears). `perm` came from the callback data
     # itself (issue #15), so the reveal is reproducible without a DB round
     # trip and duplicate deliveries recompute byte-identical output.
-    reveal_text = format_answer_reveal(question, chosen_index, perm)
+    reveal_text = format_answer_reveal(question, chosen_index, perm, user.ui_lang)
     keyboard = why_next_keyboard(question.id, user.ui_lang)
     if callback.message.photo:
         edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)

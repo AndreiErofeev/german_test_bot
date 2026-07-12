@@ -93,6 +93,19 @@ _STRINGS: dict[str, dict[str, str]] = {
         "cmd_feedback_desc": "Feedback senden",
         "cmd_help_desc": "Hilfe & Befehlsübersicht",
         "cmd_delete_me_desc": "Alle Daten löschen",
+        "exam_score_line": "Ergebnis: {score}/{total}",
+        "exam_passed": "✅ Bestanden",
+        "exam_failed": "❌ Nicht bestanden",
+        "exam_weak_topics_header": "Schwächste Themen:",
+        "exam_missed_questions_header": "Verpasste Fragen:",
+        "no_more_questions": (
+            "🎉 Du hast alle verfügbaren Fragen durchgearbeitet! "
+            "Mach doch eine Prüfung: /exam"
+        ),
+        "needs_onboarding": "Bitte zuerst /start abschließen.",
+        "answer_correct": "✅ Richtig!",
+        "answer_wrong": "❌ Falsch",
+        "practice_orientation": "Tippe 1–4 zum Antworten · 💡 erklärt die Antwort",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -144,6 +157,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "cmd_feedback_desc": "Send feedback",
         "cmd_help_desc": "Help & command list",
         "cmd_delete_me_desc": "Delete all your data",
+        "exam_score_line": "Result: {score}/{total}",
+        "exam_passed": "✅ Passed",
+        "exam_failed": "❌ Not passed",
+        "exam_weak_topics_header": "Weakest topics:",
+        "exam_missed_questions_header": "Missed questions:",
+        "no_more_questions": (
+            "🎉 You've worked through all available questions! Try an exam: /exam"
+        ),
+        "needs_onboarding": "Please finish /start first.",
+        "answer_correct": "✅ Correct!",
+        "answer_wrong": "❌ Wrong",
+        "practice_orientation": "Tap 1–4 to answer · 💡 explains the answer",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -199,6 +224,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "cmd_feedback_desc": "Отправить отзыв",
         "cmd_help_desc": "Справка и список команд",
         "cmd_delete_me_desc": "Удалить все данные",
+        "exam_score_line": "Результат: {score}/{total}",
+        "exam_passed": "✅ Сдано",
+        "exam_failed": "❌ Не сдано",
+        "exam_weak_topics_header": "Слабые темы:",
+        "exam_missed_questions_header": "Вопросы с ошибками:",
+        "no_more_questions": (
+            "🎉 Вы прошли все доступные вопросы! Попробуйте пробный экзамен: /exam"
+        ),
+        "needs_onboarding": "Сначала завершите настройку через /start.",
+        "answer_correct": "✅ Правильно!",
+        "answer_wrong": "❌ Неправильно",
+        "practice_orientation": "Нажмите 1–4, чтобы ответить · 💡 объясняет ответ",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -257,6 +294,18 @@ _STRINGS: dict[str, dict[str, str]] = {
         "cmd_feedback_desc": "Geri bildirim gönder",
         "cmd_help_desc": "Yardım ve komut listesi",
         "cmd_delete_me_desc": "Tüm verilerini sil",
+        "exam_score_line": "Sonuç: {score}/{total}",
+        "exam_passed": "✅ Geçti",
+        "exam_failed": "❌ Geçemedi",
+        "exam_weak_topics_header": "En zayıf konular:",
+        "exam_missed_questions_header": "Yanlış cevaplanan sorular:",
+        "no_more_questions": (
+            "🎉 Mevcut tüm soruları tamamladınız! Bir deneme sınavı yapın: /exam"
+        ),
+        "needs_onboarding": "Lütfen önce /start ile kurulumu tamamlayın.",
+        "answer_correct": "✅ Doğru!",
+        "answer_wrong": "❌ Yanlış",
+        "practice_orientation": "Cevaplamak için 1–4'e dokunun · 💡 cevabı açıklar",
     },
 }
 

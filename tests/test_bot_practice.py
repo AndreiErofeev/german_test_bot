@@ -15,11 +15,28 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
-from backend.bot.handlers.practice import send_question
+from backend.bot.handlers.practice import format_answer_reveal, send_question
 from backend.bot.setup import build_dispatcher
+from backend.core.config import get_settings
 from backend.core.i18n import t
 from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, User
 from tests.telegram_fakes import callback_update, make_bot, message_update
+
+
+@pytest.fixture
+def webapp_url(monkeypatch):
+    monkeypatch.setenv("WEBAPP_URL", "https://example.com/miniapp")
+    get_settings.cache_clear()
+    yield "https://example.com/miniapp"
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def no_webapp_url(monkeypatch):
+    monkeypatch.setenv("WEBAPP_URL", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 async def _seed_question(db_session, **overrides) -> Question:
@@ -258,6 +275,130 @@ async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, 
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
     assert edits[0].reply_markup.inline_keyboard[0][1].text == t("ru", "next")
     await bot.session.close()
+
+
+# --- reveal verdict line (issue #19, QW2) -------------------------------------
+
+
+def test_format_answer_reveal_leads_with_localized_correct_verdict():
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Q?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    text = format_answer_reveal(question, chosen_index=0, perm="0123", ui_lang="ru")
+    assert text.startswith(t("ru", "answer_correct"))
+
+
+def test_format_answer_reveal_leads_with_localized_wrong_verdict():
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Q?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    text = format_answer_reveal(question, chosen_index=1, perm="0123", ui_lang="tr")
+    assert text.startswith(t("tr", "answer_wrong"))
+
+
+async def test_correct_answer_reveal_carries_the_localized_verdict_line(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="ru")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].text.startswith(t("ru", "answer_correct"))
+    await bot.session.close()
+
+
+async def test_wrong_answer_reveal_carries_the_localized_verdict_line(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="tr")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].text.startswith(t("tr", "answer_wrong"))
+    await bot.session.close()
+
+
+async def test_duplicate_answer_callback_still_recomputes_the_same_verdict_line(
+    db_session, db_sessionmaker
+):
+    # The exact-recompute idempotency invariant: the verdict line is
+    # deterministic from question/chosen_index alone, so the second
+    # (duplicate) delivery's recomputed edit is byte-identical and Telegram
+    # rejects it as "not modified" - absorbed by try_edit, no second Attempt.
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="ru")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+
+    # Both deliveries recompute the identical reveal (the second is rejected
+    # by the fake transport as "not modified", matching real Telegram).
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(edits) == 2
+    assert edits[0].text == edits[1].text
+    assert edits[0].text.startswith(t("ru", "answer_correct"))
+    await bot.session.close()
+
+
+# --- no-more-questions dead-end (issue #19, F5) -------------------------------
+
+
+async def test_send_question_with_no_questions_left_sends_localized_cta(
+    db_session, no_webapp_url
+):
+    user = await _seed_user(db_session, ui_lang="ru")  # empty pool: no questions seeded
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert target.calls == [("text", t("ru", "no_more_questions"), None)]
+
+
+async def test_send_question_with_no_questions_left_has_dashboard_button_when_webapp_url_set(
+    db_session, webapp_url
+):
+    user = await _seed_user(db_session, ui_lang="en")
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert target.calls[0][1] == t("en", "no_more_questions")
+    keyboard = target.calls[0][2]
+    button = keyboard.inline_keyboard[0][0]
+    assert button.text == t("en", "open_dashboard")
+    assert button.web_app.url == webapp_url
 
 
 # --- per-presentation option shuffle (issue #15) ------------------------------

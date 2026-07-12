@@ -85,8 +85,11 @@ async def handle_bundesland_chosen(callback: CallbackQuery, session: AsyncSessio
     user = await get_or_create_user(session, callback.from_user.id)
     user.bundesland = code
     await session.commit()
+    # Orientation line (QW3): one localized line telling a first-time user
+    # how to answer, ahead of the first question that follows.
+    setup_text = f"{t(user.ui_lang, 'setup_done')}\n\n{t(user.ui_lang, 'practice_orientation')}"
     applied = await try_edit(
-        callback.message.edit_text(t(user.ui_lang, "setup_done"), reply_markup=EMPTY_KEYBOARD)
+        callback.message.edit_text(setup_text, reply_markup=EMPTY_KEYBOARD)
     )
     if applied:  # a duplicate tap must not serve a second first-question
         await send_question(callback.message, session, user)
