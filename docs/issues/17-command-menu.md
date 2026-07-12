@@ -2,7 +2,7 @@
 id: 17
 title: "Bot: command menu + /help (discoverability)"
 github: not filed yet
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-17-command-menu
@@ -22,3 +22,4 @@ UX review F1 (docs/2026-07-12-ux-review.md): nothing calls `set_my_commands`, so
 - 2026-07-12 — ticket created from UX review F1 + quick win 5
 - 2026-07-12 — in progress: TDD (RED tests for `set_bot_commands`, startup wiring, `/help`) then implementation
 - 2026-07-12 — in review: `BOT_COMMANDS` + localized `cmd_*_desc`/`help_intro` strings added to `backend/core/i18n.py`; `backend.bot.setup.set_bot_commands` registers default (German) + en/ru/tr language-scoped menus at startup (`backend/api/main.py`, failure-tolerant try/except mirroring the webapp menu button); new `/help` handler (`backend/bot/handlers/help.py`) renders the same descriptions. Full suite 389/389 green (380 baseline + 9 new), ruff clean.
+- 2026-07-12 — review approved (Sonnet, zero findings); merged to main (done). Live menu UI check pending owner
