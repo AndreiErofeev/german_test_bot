@@ -1,0 +1,254 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchSettings, patchSettings } from "../api";
+import type { SettingsResponse } from "../types";
+import { SettingsScreen } from "./SettingsScreen";
+
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
+  return { ...actual, fetchSettings: vi.fn(), patchSettings: vi.fn() };
+});
+
+const baseSettings: SettingsResponse = {
+  ui_lang: "en",
+  translation_lang: "none",
+  show_translations: true,
+  bundesland: "BW",
+  reminder_time: null,
+  reminder_hour_choices: [7, 8, 12, 18, 20, 21],
+};
+
+const noop = () => {};
+
+beforeEach(() => {
+  vi.mocked(fetchSettings).mockReset();
+  vi.mocked(patchSettings).mockReset();
+});
+
+describe("SettingsScreen", () => {
+  it("loads and renders the fetched settings", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Settings")).toBeInTheDocument());
+    expect(fetchSettings).toHaveBeenCalledWith("init-data");
+    expect(screen.getByLabelText("Language")).toHaveValue("en");
+    expect(screen.getByLabelText("Translation language")).toHaveValue("none");
+    expect(screen.getByLabelText("Show translation on questions")).toBeChecked();
+    expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
+    expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("off");
+  });
+
+  it("shows an error notice when the initial fetch fails", async () => {
+    vi.mocked(fetchSettings).mockRejectedValue(new Error("network error"));
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
+  });
+
+  it("PATCHes only the changed field on select change and shows the saved indicator", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Federal state (Bundesland)"), {
+      target: { value: "BY" },
+    });
+
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { bundesland: "BY" });
+    await waitFor(() => expect(screen.getByText("Saved")).toBeInTheDocument());
+    expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BY");
+  });
+
+  it("shows a 'not set' placeholder for a null bundesland and only PATCHes a real pick", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bundesland: null });
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument(),
+    );
+
+    // the placeholder is selected, disabled, and nothing was PATCHed on render
+    const select = screen.getByLabelText("Federal state (Bundesland)");
+    expect(select).toHaveValue("");
+    const placeholder = screen.getByRole("option", { name: "Not set" });
+    expect(placeholder).toBeDisabled();
+    expect(patchSettings).not.toHaveBeenCalled();
+
+    fireEvent.change(select, { target: { value: "BY" } });
+
+    expect(patchSettings).toHaveBeenCalledTimes(1);
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { bundesland: "BY" });
+    // once server-confirmed, the placeholder is gone
+    await waitFor(() => expect(select).toHaveValue("BY"));
+    expect(screen.queryByRole("option", { name: "Not set" })).not.toBeInTheDocument();
+  });
+
+  it("does not change the displayed value and shows an error when a PATCH fails", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    vi.mocked(patchSettings).mockRejectedValue(new Error("network error"));
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Federal state (Bundesland)"), {
+      target: { value: "BY" },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText("Couldn't save. Please try again.")).toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
+  });
+
+  it("PATCHes reminder_time as null when 'Off' is selected", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, reminder_time: "08:00" });
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, reminder_time: null });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("08:00"),
+    );
+
+    fireEvent.change(screen.getByLabelText("Daily reminder (Berlin time)"), {
+      target: { value: "off" },
+    });
+
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { reminder_time: null });
+  });
+
+  it("calls onUiLangChange with the server-confirmed language after a ui_lang PATCH", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, ui_lang: "de" });
+    const onUiLangChange = vi.fn();
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={onUiLangChange}
+      />,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Language")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "de" } });
+
+    await waitFor(() => expect(onUiLangChange).toHaveBeenCalledWith("de"));
+    // the screen itself re-renders in the new language immediately
+    expect(await screen.findByText("Einstellungen")).toBeInTheDocument();
+  });
+
+  it("calls onOpenFeedback when the feedback link is clicked", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onOpenFeedback = vi.fn();
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={onOpenFeedback}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("feedback-link")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId("feedback-link"));
+
+    expect(onOpenFeedback).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onExit when the back button is clicked", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onExit = vi.fn();
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={onExit}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() => expect(screen.getByText("Back to dashboard")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("Back to dashboard"));
+
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders localized strings for a non-English uiLang", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, ui_lang: "de" });
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="de"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByText("Einstellungen")).toBeInTheDocument());
+    expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
+    expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
+  });
+});

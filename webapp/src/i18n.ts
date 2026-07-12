@@ -5,6 +5,16 @@ export type Lang = "de" | "en" | "ru" | "tr";
 
 export const UI_LANGS: Lang[] = ["de", "en", "ru", "tr"];
 
+// Native display names for language pickers (issue #16 settings screen),
+// mirroring backend/core/i18n.py UI_LANG_LABELS - shown as-is, never
+// translated, same as the bot's onboarding keyboard.
+export const UI_LANG_NATIVE_LABELS: Record<Lang, string> = {
+  de: "Deutsch",
+  en: "English",
+  ru: "Русский",
+  tr: "Türkçe",
+};
+
 export interface Strings {
   readinessLabel: string;
   readinessSubtitle: string;
@@ -51,6 +61,20 @@ export interface Strings {
   feedbackSuccessTitle: string;
   feedbackSuccessBody: string;
   feedbackErrorBody: string;
+  // Settings (issue #16)
+  settingsLinkLabel: string;
+  settingsTitle: string;
+  settingsUiLangLabel: string;
+  settingsTranslationLangLabel: string;
+  settingsTranslationLangNoneOption: string;
+  settingsShowTranslationsLabel: string;
+  settingsBundeslandLabel: string;
+  settingsBundeslandNotSetOption: string;
+  settingsReminderLabel: string;
+  settingsReminderOffOption: string;
+  settingsSavingLabel: string;
+  settingsSavedLabel: string;
+  settingsSaveErrorLabel: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -99,6 +123,19 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Danke!",
     feedbackSuccessBody: "Wir haben dein Feedback erhalten und lesen alles.",
     feedbackErrorBody: "Dein Feedback konnte nicht gesendet werden. Versuche es später erneut.",
+    settingsLinkLabel: "Einstellungen",
+    settingsTitle: "Einstellungen",
+    settingsUiLangLabel: "Sprache",
+    settingsTranslationLangLabel: "Übersetzungssprache",
+    settingsTranslationLangNoneOption: "Keine",
+    settingsShowTranslationsLabel: "Übersetzung bei Fragen anzeigen",
+    settingsBundeslandLabel: "Bundesland",
+    settingsBundeslandNotSetOption: "Nicht gewählt",
+    settingsReminderLabel: "Tägliche Erinnerung (Berliner Zeit)",
+    settingsReminderOffOption: "Aus",
+    settingsSavingLabel: "Speichert…",
+    settingsSavedLabel: "Gespeichert",
+    settingsSaveErrorLabel: "Konnte nicht gespeichert werden. Versuche es erneut.",
   },
   en: {
     readinessLabel: "Readiness",
@@ -141,6 +178,19 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Thanks!",
     feedbackSuccessBody: "We've received your feedback and read everything.",
     feedbackErrorBody: "Couldn't send your feedback. Please try again later.",
+    settingsLinkLabel: "Settings",
+    settingsTitle: "Settings",
+    settingsUiLangLabel: "Language",
+    settingsTranslationLangLabel: "Translation language",
+    settingsTranslationLangNoneOption: "None",
+    settingsShowTranslationsLabel: "Show translation on questions",
+    settingsBundeslandLabel: "Federal state (Bundesland)",
+    settingsBundeslandNotSetOption: "Not set",
+    settingsReminderLabel: "Daily reminder (Berlin time)",
+    settingsReminderOffOption: "Off",
+    settingsSavingLabel: "Saving…",
+    settingsSavedLabel: "Saved",
+    settingsSaveErrorLabel: "Couldn't save. Please try again.",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -184,6 +234,19 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Спасибо!",
     feedbackSuccessBody: "Мы получили ваш отзыв и читаем всё.",
     feedbackErrorBody: "Не удалось отправить отзыв. Попробуйте позже.",
+    settingsLinkLabel: "Настройки",
+    settingsTitle: "Настройки",
+    settingsUiLangLabel: "Язык",
+    settingsTranslationLangLabel: "Язык перевода",
+    settingsTranslationLangNoneOption: "Нет",
+    settingsShowTranslationsLabel: "Показывать перевод в вопросах",
+    settingsBundeslandLabel: "Федеральная земля",
+    settingsBundeslandNotSetOption: "Не выбрано",
+    settingsReminderLabel: "Ежедневное напоминание (время Берлина)",
+    settingsReminderOffOption: "Выкл",
+    settingsSavingLabel: "Сохранение…",
+    settingsSavedLabel: "Сохранено",
+    settingsSaveErrorLabel: "Не удалось сохранить. Попробуйте ещё раз.",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -226,6 +289,19 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Teşekkürler!",
     feedbackSuccessBody: "Geri bildiriminizi aldık ve her şeyi okuyoruz.",
     feedbackErrorBody: "Geri bildiriminiz gönderilemedi. Lütfen daha sonra tekrar deneyin.",
+    settingsLinkLabel: "Ayarlar",
+    settingsTitle: "Ayarlar",
+    settingsUiLangLabel: "Dil",
+    settingsTranslationLangLabel: "Çeviri dili",
+    settingsTranslationLangNoneOption: "Yok",
+    settingsShowTranslationsLabel: "Sorularda çeviriyi göster",
+    settingsBundeslandLabel: "Eyalet (Bundesland)",
+    settingsBundeslandNotSetOption: "Seçilmedi",
+    settingsReminderLabel: "Günlük hatırlatma (Berlin saati)",
+    settingsReminderOffOption: "Kapalı",
+    settingsSavingLabel: "Kaydediliyor…",
+    settingsSavedLabel: "Kaydedildi",
+    settingsSaveErrorLabel: "Kaydedilemedi. Lütfen tekrar deneyin.",
   },
 };
 

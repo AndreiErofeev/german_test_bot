@@ -11,6 +11,7 @@ from backend.api.routes.feedback import router as feedback_router
 from backend.api.routes.health import router as health_router
 from backend.api.routes.practice import router as practice_router
 from backend.api.routes.questions import router as questions_router
+from backend.api.routes.settings import router as settings_router
 from backend.api.routes.webhook import router as webhook_router
 from backend.bot.scheduler import run_reminder_scheduler
 from backend.bot.setup import build_bot, build_dispatcher, set_webapp_menu_button
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(practice_router)
     app.include_router(exam_router)
     app.include_router(feedback_router)
+    app.include_router(settings_router)
     # Question images served over HTTP (issue #11) - the bot itself still
     # sends them from disk via FSInputFile; this is the Mini App's path.
     app.mount("/images", StaticFiles(directory=CONTENT_DIR / "images"), name="images")

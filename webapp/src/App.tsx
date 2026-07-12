@@ -5,6 +5,7 @@ import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
+import { SettingsScreen } from "./components/SettingsScreen";
 import { stringsFor } from "./i18n";
 import { applyTelegramTheme, getInitData } from "./telegram";
 import type { DashboardResponse } from "./types";
@@ -15,10 +16,10 @@ type LoadState =
   | { status: "error" };
 
 // No router library (issue #11 resolution): a single view switch. Leaving
-// practice/exam/feedback always returns to "dashboard" and refetches it, so
-// it reflects attempts (or feedback) just recorded by the flow the user was
-// in.
-type View = "dashboard" | "practice" | "exam" | "feedback";
+// practice/exam/feedback/settings always returns to "dashboard" and
+// refetches it, so it reflects attempts (or feedback, or settings) just
+// recorded by the flow the user was in.
+type View = "dashboard" | "practice" | "exam" | "feedback" | "settings";
 
 export default function App() {
   const initData = getInitData();
@@ -68,6 +69,22 @@ export default function App() {
     );
   }
 
+  if (view === "settings" && state.status === "ready") {
+    return (
+      <SettingsScreen
+        initData={initData}
+        uiLang={state.data.ui_lang}
+        onExit={exitToDashboard}
+        onOpenFeedback={() => setView("feedback")}
+        onUiLangChange={(lang) =>
+          setState((prev) =>
+            prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,
+          )
+        }
+      />
+    );
+  }
+
   // ui_lang isn't known yet during loading/error (it arrives with the
   // dashboard payload), so these transient states fall back to German like
   // the rest of the app's pre-auth chrome.
@@ -92,6 +109,7 @@ export default function App() {
       onStartPractice={() => setView("practice")}
       onStartExam={() => setView("exam")}
       onOpenFeedback={() => setView("feedback")}
+      onOpenSettings={() => setView("settings")}
     />
   );
 }

@@ -24,6 +24,7 @@ describe("Dashboard", () => {
         onStartPractice={noop}
         onStartExam={noop}
         onOpenFeedback={noop}
+        onOpenSettings={noop}
       />,
     );
 
@@ -49,6 +50,7 @@ describe("Dashboard", () => {
         onStartPractice={noop}
         onStartExam={noop}
         onOpenFeedback={noop}
+        onOpenSettings={noop}
       />,
     );
 
@@ -63,6 +65,7 @@ describe("Dashboard", () => {
         onStartPractice={noop}
         onStartExam={noop}
         onOpenFeedback={noop}
+        onOpenSettings={noop}
       />,
     );
 
@@ -78,6 +81,7 @@ describe("Dashboard", () => {
         onStartPractice={onStartPractice}
         onStartExam={onStartExam}
         onOpenFeedback={noop}
+        onOpenSettings={noop}
       />,
     );
 
@@ -96,11 +100,29 @@ describe("Dashboard", () => {
         onStartPractice={noop}
         onStartExam={noop}
         onOpenFeedback={onOpenFeedback}
+        onOpenSettings={noop}
       />,
     );
 
     fireEvent.click(screen.getByTestId("feedback-link"));
 
     expect(onOpenFeedback).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onOpenSettings when the settings link is clicked", () => {
+    const onOpenSettings = vi.fn();
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={onOpenSettings}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("settings-link"));
+
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 });

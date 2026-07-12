@@ -2,7 +2,7 @@
 id: 16
 title: "Mini App: settings screen (languages, Bundesland, reminder)"
 github: not filed yet
-status: not started
+status: done
 agent_model: sonnet
 blocked_by: [10, 13]
 branch: issue-16-miniapp-settings
@@ -15,10 +15,10 @@ Design §6 gives the Mini App a settings screen that no ticket owned (#10 = dash
 **Agent: Sonnet.**
 
 ## Acceptance criteria
-- [ ] All settings readable and editable in the Mini App in all 3 UI languages
-- [ ] Changing translation language or Bundesland in the Mini App changes what the bot serves next (shared `users` row; covered by API + handler test)
-- [ ] Reminder opt-in/time round-trips with the bot reminder scheduler (#13)
-- [ ] Invalid values rejected server-side (language / Bundesland whitelists)
+- [x] All settings readable and editable in the Mini App in all 3 UI languages
+- [x] Changing translation language or Bundesland in the Mini App changes what the bot serves next (shared `users` row; covered by API + handler test)
+- [x] Reminder opt-in/time round-trips with the bot reminder scheduler (#13)
+- [x] Invalid values rejected server-side (language / Bundesland whitelists)
 
 ## Blocked by
 - #10, #13
@@ -26,3 +26,5 @@ Design §6 gives the Mini App a settings screen that no ticket owned (#10 = dash
 ## Status log
 
 - 2026-07-11 — ticket created (not started); split out of the untracked design-§6 settings scope
+- 2026-07-12 — in review: GET/PATCH /api/me/settings (whitelist-validated) + Mini App settings screen implemented, backend TDD (379/379 pytest, ruff clean), frontend 57/57 vitest + build green; cross-surface PATCH→bot-serving tests added for translation_lang, bundesland (+ SRS-state-survives check) and reminder_time round-trip
+- 2026-07-12 — review approved (Sonnet: Needs fixes → null-bundesland placeholder fix 7dedf64 → Approved); merged to main (done)
