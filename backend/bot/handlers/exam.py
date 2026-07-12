@@ -38,13 +38,12 @@ from backend.core.exam import (
     is_expired,
     render_result_card,
 )
+from backend.core.i18n import t
 from backend.core.models import Attempt, ExamSession, Question, User
 from backend.core.randomization import generate_perm
 from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
-
-NEEDS_ONBOARDING_TEXT = "Bitte zuerst /start abschließen."
 
 # Keeps a strong reference to scheduled timeout tasks so they aren't
 # garbage-collected mid-flight (asyncio only holds a weak one itself).
@@ -88,9 +87,10 @@ async def _send_exam_question(
 async def _send_result_card(
     bot: Bot, chat_id: int, result: ExamResult, ui_lang: str | None
 ) -> None:
-    text = render_result_card(result, ui_lang, get_settings().ads_enabled)
+    settings = get_settings()
+    text = render_result_card(result, ui_lang, settings.ads_enabled)
     username = (await bot.me()).username
-    keyboard = exam_result_keyboard(username, result, ui_lang)
+    keyboard = exam_result_keyboard(username, result, ui_lang, settings.webapp_url)
     await bot.send_message(chat_id, text, reply_markup=keyboard)
 
 
@@ -150,7 +150,7 @@ async def handle_exam_command(
 ) -> None:
     user = await get_or_create_user(session, message.from_user.id)
     if user.bundesland is None:
-        await message.answer(NEEDS_ONBOARDING_TEXT)
+        await message.answer(t(user.ui_lang, "needs_onboarding"))
         return
 
     now = datetime.now(tz=UTC)

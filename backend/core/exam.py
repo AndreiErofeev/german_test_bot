@@ -9,6 +9,7 @@ scoring function itself is pure (no DB, no clock) so it's cheap to TDD.
 
 from __future__ import annotations
 
+import html
 import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -16,6 +17,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.i18n import t
 from backend.core.models import ExamSession, Question
 
 EXAM_QUESTION_COUNT = 33
@@ -29,6 +31,10 @@ EXAM_DURATION = timedelta(minutes=60)
 # cap how many we list either way.
 MAX_MISSED_LISTED = 10
 
+# Weak-area listing (F6 short-term): truncate the missed question's stem to
+# roughly this many characters before appending the scope+number suffix.
+WEAK_AREA_TEXT_LIMIT = 60
+
 SPONSOR_LINE = "🔸 Gesponsert von: [Platzhalter]"
 
 
@@ -37,6 +43,7 @@ class MissedQuestion:
     scope: str
     catalog_number: int
     topic: str | None
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -150,13 +157,33 @@ async def finalize_exam(
                     scope=question.scope,
                     catalog_number=question.catalog_number,
                     topic=question.topic,
+                    text=question.text_de,
                 )
             )
 
     return ExamResult(score=exam_session.score, passed=exam_session.passed, missed=missed)
 
 
-def _weak_area_lines(missed: list[MissedQuestion]) -> list[str]:
+def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "…"
+
+
+def _format_missed_question(missed: MissedQuestion) -> str:
+    """A single weak-area listing line: the missed question's (truncated,
+    HTML-escaped — this feeds the HTML-parse-mode result card) stem, with
+    scope+catalog number as a suffix so the question is still identifiable.
+    Truncation happens before escaping so a cut mid-entity can't happen.
+    """
+    suffix = f"{missed.scope} #{missed.catalog_number}"
+    truncated = _truncate_question_text(missed.text)
+    if not truncated:
+        return f"• {suffix}"
+    return f"• {html.escape(truncated)} ({suffix})"
+
+
+def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[str]:
     if not missed:
         return []
     topics = [m.topic for m in missed if m.topic]
@@ -165,25 +192,24 @@ def _weak_area_lines(missed: list[MissedQuestion]) -> list[str]:
         for topic in topics:
             counts[topic] = counts.get(topic, 0) + 1
         summary = ", ".join(f"{topic} ({n})" for topic, n in counts.items())
-        return ["", "Schwächste Themen:", summary]
+        return ["", t(ui_lang, "exam_weak_topics_header"), summary]
     # No topic taxonomy in the catalog today (Question.topic is null for all
     # 460 questions) — fall back to listing the missed questions themselves.
-    listing = ", ".join(f"{m.scope} #{m.catalog_number}" for m in missed)
-    return ["", "Verpasste Fragen:", listing]
+    listing = [_format_missed_question(m) for m in missed]
+    return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 
 def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: bool) -> str:
-    """Exam result text (score, pass/fail, weak areas, optional ad line).
-
-    ``ui_lang`` is accepted for parity with the rest of the bot's chrome
-    builders and future localization; exam text stays German-only for now,
-    like the question stems themselves.
+    """Exam result text: score, pass/fail verdict, and weak areas, all
+    localized via ``t(ui_lang, ...)``; the question stems quoted in the weak
+    areas listing stay German (like the question stems themselves) but are
+    HTML-escaped since this is sent under HTML parse mode.
     """
     lines = [
-        f"Ergebnis: {result.score}/{EXAM_QUESTION_COUNT}",
-        "✅ Bestanden" if result.passed else "❌ Nicht bestanden",
+        t(ui_lang, "exam_score_line").format(score=result.score, total=EXAM_QUESTION_COUNT),
+        t(ui_lang, "exam_passed") if result.passed else t(ui_lang, "exam_failed"),
     ]
-    lines.extend(_weak_area_lines(result.missed))
+    lines.extend(_weak_area_lines(result.missed, ui_lang))
     if ads_enabled:
         lines.append("")
         lines.append(SPONSOR_LINE)

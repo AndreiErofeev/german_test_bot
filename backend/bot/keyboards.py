@@ -4,12 +4,23 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from backend.core.bundesland import BUNDESLAENDER
 from backend.core.exam import ExamResult
 from backend.core.i18n import UI_LANG_LABELS, t
 from backend.core.reminders import REMINDER_HOUR_CHOICES
+
+
+def _dashboard_button(ui_lang: str | None, webapp_url: str) -> InlineKeyboardButton | None:
+    """Shared "open dashboard" web_app button, only shown when the Mini App
+    is deployed (``webapp_url`` set) - same gating pattern as /stats.
+    """
+    if not webapp_url:
+        return None
+    return InlineKeyboardButton(
+        text=t(ui_lang, "open_dashboard"), web_app=WebAppInfo(url=webapp_url)
+    )
 
 # Telegram won't clear an inline keyboard on edit unless you pass an *empty*
 # markup object — omitting reply_markup (or passing None) leaves the old
@@ -118,11 +129,12 @@ def exam_answer_keyboard(
 
 
 def exam_result_keyboard(
-    bot_username: str, result: ExamResult, ui_lang: str | None
+    bot_username: str, result: ExamResult, ui_lang: str | None, webapp_url: str = ""
 ) -> InlineKeyboardMarkup:
     """Share button using Telegram's native share sheet (the growth loop):
     the URL opens `t.me/share/url`, pre-filled with a summary + the bot's
-    deep link, no inline-mode handler needed.
+    deep link, no inline-mode handler needed. A "Dashboard" web_app button
+    joins it in the same row when the Mini App is deployed.
     """
     deep_link = f"https://t.me/{bot_username}"
     status = "bestanden" if result.passed else "nicht bestanden"
@@ -134,8 +146,21 @@ def exam_result_keyboard(
         f"https://t.me/share/url?url={quote(deep_link, safe='')}"
         f"&text={quote(share_text, safe='')}"
     )
-    button = InlineKeyboardButton(text=t(ui_lang, "share_result"), url=share_url)
-    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+    row = [InlineKeyboardButton(text=t(ui_lang, "share_result"), url=share_url)]
+    dashboard_button = _dashboard_button(ui_lang, webapp_url)
+    if dashboard_button is not None:
+        row.append(dashboard_button)
+    return InlineKeyboardMarkup(inline_keyboard=[row])
+
+
+def no_more_questions_keyboard(ui_lang: str | None, webapp_url: str) -> InlineKeyboardMarkup | None:
+    """Practice dead-end (F5): an "open dashboard" button when the Mini App
+    is deployed, otherwise no keyboard at all (the CTA to /exam is textual).
+    """
+    dashboard_button = _dashboard_button(ui_lang, webapp_url)
+    if dashboard_button is None:
+        return None
+    return InlineKeyboardMarkup(inline_keyboard=[[dashboard_button]])
 
 
 def reminder_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:

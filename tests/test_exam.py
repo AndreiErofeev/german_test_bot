@@ -11,6 +11,7 @@ from __future__ import annotations
 import random
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageCaption,
@@ -22,6 +23,7 @@ from sqlalchemy import select
 
 from backend.bot.handlers.exam import _send_exam_question
 from backend.bot.setup import build_dispatcher
+from backend.core.config import get_settings
 from backend.core.exam import (
     EXAM_GENERAL_COUNT,
     EXAM_PASS_MARK,
@@ -37,8 +39,17 @@ from backend.core.exam import (
     render_result_card,
     score_exam,
 )
+from backend.core.i18n import t
 from backend.core.models import Attempt, ExamSession, Question, SrsState, User
 from tests.telegram_fakes import FAKE_BOT_USERNAME, callback_update, make_bot, message_update
+
+
+@pytest.fixture
+def webapp_url(monkeypatch):
+    monkeypatch.setenv("WEBAPP_URL", "https://example.com/miniapp")
+    get_settings.cache_clear()
+    yield "https://example.com/miniapp"
+    get_settings.cache_clear()
 
 
 async def _seed_questions(db_session, scope: str, count: int, start: int = 1) -> list[Question]:
@@ -301,6 +312,66 @@ def test_render_result_card_groups_by_topic_when_topics_are_set():
     assert "#12" not in text  # topic-grouped mode doesn't list catalog numbers
 
 
+# --- result card localization (issue #19) -------------------------------------
+
+
+def test_render_result_card_localizes_score_verdict_and_headers_in_russian():
+    passed = render_result_card(ExamResult(score=20, passed=True, missed=[]), "ru", False)
+    assert t("ru", "exam_score_line").format(score=20, total=EXAM_QUESTION_COUNT) in passed
+    assert t("ru", "exam_passed") in passed
+
+    missed = [MissedQuestion(scope="general", catalog_number=12, topic=None, text="Frage?")]
+    failed = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    assert t("ru", "exam_failed") in failed
+    assert t("ru", "exam_missed_questions_header") in failed
+
+
+def test_render_result_card_localizes_weak_topics_header_in_russian():
+    missed = [
+        MissedQuestion(scope="general", catalog_number=12, topic="Geschichte"),
+        MissedQuestion(scope="general", catalog_number=45, topic="Geschichte"),
+    ]
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    assert t("ru", "exam_weak_topics_header") in text
+    assert "Geschichte (2)" in text  # the topic name itself isn't translated
+
+
+def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_suffix():
+    long_text = (
+        "Wie heißt die Hauptstadt der Bundesrepublik Deutschland und in welchem Bundesland "
+        "liegt sie?"
+    )
+    missed = [MissedQuestion(scope="general", catalog_number=47, topic=None, text=long_text)]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "(general #47)" in text
+    assert long_text not in text  # truncated, not the full stem
+    assert "…" in text
+
+
+def test_render_result_card_missed_question_text_under_the_limit_is_shown_in_full():
+    missed = [MissedQuestion(scope="BY", catalog_number=3, topic=None, text="Kurze Frage?")]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "Kurze Frage? (BY #3)" in text
+
+
+def test_render_result_card_escapes_html_special_characters_in_missed_question_text():
+    # The result card is sent under Telegram's HTML parse mode; question text
+    # is content-derived and must be escaped even though today's catalog is
+    # HTML-inert.
+    missed = [
+        MissedQuestion(scope="general", catalog_number=1, topic=None, text="A & B <script>?")
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "A &amp; B &lt;script&gt;?" in text
+    assert "<script>" not in text
+
+
 # --- per-presentation option shuffle (issue #15) ------------------------------
 # _send_exam_question is exercised directly (not via the full /exam command)
 # so the target question/index is pinned, independent of draw_exam_questions'
@@ -392,10 +463,22 @@ async def test_exam_command_without_bundesland_prompts_to_finish_onboarding(
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert "/start" in sent[0].text
+    assert sent[0].text == t("de", "needs_onboarding")
 
     sessions = (await db_session.execute(select(ExamSession))).scalars().all()
     assert sessions == []
+    await bot.session.close()
+
+
+async def test_exam_command_without_bundesland_is_localized(db_session, db_sessionmaker):
+    await _seed_user(db_session, bundesland=None, ui_lang="ru")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[0].text == t("ru", "needs_onboarding")
     await bot.session.close()
 
 
@@ -496,6 +579,63 @@ async def test_answering_all_questions_finalizes_and_sends_result_card(db_sessio
     button = sent[0].reply_markup.inline_keyboard[0][0]
     assert button.url.startswith("https://t.me/share/url?")
     assert FAKE_BOT_USERNAME in button.url
+    await bot.session.close()
+
+
+async def test_result_card_has_no_dashboard_button_without_webapp_url(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}:0",
+            text="...",
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    buttons = [btn for row in sent[0].reply_markup.inline_keyboard for btn in row]
+    assert len(buttons) == 1  # share only
+    await bot.session.close()
+
+
+async def test_result_card_has_dashboard_button_beside_share_when_webapp_url_set(
+    db_session, db_sessionmaker, webapp_url
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}:0",
+            text="...",
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    row = sent[0].reply_markup.inline_keyboard[0]
+    assert len(row) == 2
+    assert row[0].url.startswith("https://t.me/share/url?")  # share stays first
+    assert row[1].text == t("de", "open_dashboard")
+    assert row[1].web_app.url == webapp_url
     await bot.session.close()
 
 
