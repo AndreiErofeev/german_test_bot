@@ -69,6 +69,10 @@ class Dashboard:
     # unit-testable rather than only observable through the blended score.
     coverage: float
     recent_accuracy: float
+    # True if the user has ever answered a question, any mode (issue #20,
+    # UX review F7): the Mini App's cold-start signal to show an encouraging
+    # empty state instead of a demoralizing 0% readiness hero.
+    has_attempts: bool
 
 
 def _pool_scopes(bundesland: str | None) -> list[str]:
@@ -236,4 +240,5 @@ async def build_dashboard(
         weakest_questions=weakest_questions,
         coverage=coverage,
         recent_accuracy=recent_accuracy,
+        has_attempts=bool(answered_ats),
     )

@@ -138,6 +138,29 @@ async def test_full_coverage_and_high_accuracy_gives_high_readiness(db_session):
     assert dashboard.readiness > 0.99
 
 
+# --- has_attempts signal (issue #20, cold-start dashboard empty state) --------------
+
+
+async def test_has_attempts_false_for_a_brand_new_user(db_session):
+    await _seed_questions(db_session, "general", 5)
+    user = await _seed_user(db_session)
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.has_attempts is False
+
+
+async def test_has_attempts_true_after_a_single_attempt(db_session):
+    general = await _seed_questions(db_session, "general", 5)
+    user = await _seed_user(db_session)
+
+    await _seed_attempt(db_session, user, general[0], is_correct=True, when=NOW)
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.has_attempts is True
+
+
 # --- recent accuracy window ---------------------------------------------------------
 
 

@@ -114,6 +114,12 @@ class User(Base):
     # NULL = never sent. Makes "already sent today" restart-safe without any
     # in-memory schedule - the scheduler only reads/writes this column.
     reminder_last_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Instant the one-tap reminder offer (issue #20) was sent, NULL = never
+    # offered. Stamped at send time (not answer time) so a declined or
+    # ignored offer never repeats - see backend.core.reminders.should_offer_reminder.
+    reminder_offered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

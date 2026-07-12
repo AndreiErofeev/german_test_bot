@@ -80,6 +80,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "reminder_daily": (
             "🔔 Zeit zum Üben! Serie: {streak} Tage · Fällig: {due}. Sende /start, um zu üben."
         ),
+        "reminder_offer": "🔔 Möchtest du täglich an das Üben erinnert werden?",
         "help_intro": (
             "Ich helfe dir, dich auf den Einbürgerungstest vorzubereiten. Verfügbare Befehle:"
         ),
@@ -155,6 +156,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "reminder_daily": (
             "🔔 Time to practice! Streak: {streak} days · Due: {due}. Send /start to practice."
         ),
+        "reminder_offer": "🔔 Want a daily reminder to practice?",
         "help_intro": (
             "I help you prepare for the Einbürgerungstest (German citizenship test). "
             "Available commands:"
@@ -234,6 +236,7 @@ _STRINGS: dict[str, dict[str, str]] = {
             "🔔 Время позаниматься! Серия: {streak} дней · К повторению: {due}. "
             "Отправьте /start, чтобы начать."
         ),
+        "reminder_offer": "🔔 Хотите получать ежедневное напоминание о занятиях?",
         "help_intro": (
             "Я помогаю подготовиться к тесту на получение немецкого гражданства "
             "(Einbürgerungstest). Доступные команды:"
@@ -316,6 +319,7 @@ _STRINGS: dict[str, dict[str, str]] = {
             "🔔 Çalışma zamanı! Seri: {streak} gün · Tekrar edilecek: {due}. "
             "Başlamak için /start gönderin."
         ),
+        "reminder_offer": "🔔 Günlük çalışma hatırlatması almak ister misiniz?",
         "help_intro": (
             "Einbürgerungstest'e (Alman vatandaşlık sınavı) hazırlanmana yardımcı oluyorum. "
             "Kullanılabilir komutlar:"

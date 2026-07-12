@@ -31,7 +31,16 @@ export function Dashboard({
           {strings.examButton}
         </button>
       </div>
-      <ReadinessHero readiness={data.readiness} strings={strings} />
+      {data.bundesland === null && (
+        <button
+          className="btn btn--text"
+          onClick={onOpenSettings}
+          data-testid="bundesland-nudge"
+        >
+          {strings.bundeslandNudge}
+        </button>
+      )}
+      <ReadinessHero readiness={data.readiness} hasAttempts={data.has_attempts} strings={strings} />
       <StatRow streakDays={data.streak_days} dueCount={data.due_count} strings={strings} />
       <MasteryBars mastery={data.mastery} strings={strings} />
       <WeakestQuestions questions={data.weakest_questions} strings={strings} />

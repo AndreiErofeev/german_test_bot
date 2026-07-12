@@ -5,6 +5,8 @@ directly against a minimal fake target to isolate the caption/text-fallback
 formatting logic.
 """
 
+from datetime import UTC, datetime, time
+
 import pytest
 from aiogram.methods import (
     AnswerCallbackQuery,
@@ -20,6 +22,7 @@ from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
 from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, User
+from backend.core.reminders import REMINDER_HOUR_CHOICES
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
 
@@ -378,7 +381,9 @@ async def test_duplicate_answer_callback_still_recomputes_the_same_verdict_line(
 async def test_send_question_with_no_questions_left_sends_localized_cta(
     db_session, no_webapp_url
 ):
-    user = await _seed_user(db_session, ui_lang="ru")  # empty pool: no questions seeded
+    # Opted into reminders already (issue #20's offer would otherwise append
+    # a second message here - see the dedicated offer tests below).
+    user = await _seed_user(db_session, ui_lang="ru", reminder_time=time(8, 0))
     target = _FakeTarget()
 
     await send_question(target, db_session, user)
@@ -389,7 +394,7 @@ async def test_send_question_with_no_questions_left_sends_localized_cta(
 async def test_send_question_with_no_questions_left_has_dashboard_button_when_webapp_url_set(
     db_session, webapp_url
 ):
-    user = await _seed_user(db_session, ui_lang="en")
+    user = await _seed_user(db_session, ui_lang="en", reminder_time=time(8, 0))
     target = _FakeTarget()
 
     await send_question(target, db_session, user)
@@ -399,6 +404,163 @@ async def test_send_question_with_no_questions_left_has_dashboard_button_when_we
     button = keyboard.inline_keyboard[0][0]
     assert button.text == t("en", "open_dashboard")
     assert button.web_app.url == webapp_url
+
+
+# --- one-tap reminder offer (issue #20, UX review F4) -------------------------
+# Both practice end states (Stop, no-more-questions) offer the reminder at
+# most once ever, gated on backend.core.reminders.should_offer_reminder.
+
+
+async def test_send_question_no_more_appends_reminder_offer_when_eligible(
+    db_session, no_webapp_url
+):
+    user = await _seed_user(db_session, ui_lang="ru", reminder_time=None)
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 2
+    assert target.calls[0] == ("text", t("ru", "no_more_questions"), None)
+    offer_text, offer_keyboard = target.calls[1][1], target.calls[1][2]
+    assert offer_text == t("ru", "reminder_offer")
+    hour_buttons = [
+        b
+        for row in offer_keyboard.inline_keyboard
+        for b in row
+        if b.callback_data.startswith("rem:set:")
+    ]
+    assert [b.callback_data for b in hour_buttons] == [
+        f"rem:set:{hour}" for hour in REMINDER_HOUR_CHOICES
+    ]
+
+    await db_session.refresh(user)
+    assert user.reminder_offered_at is not None
+
+
+async def test_send_question_no_more_skips_offer_when_already_opted_in(
+    db_session, no_webapp_url
+):
+    user = await _seed_user(db_session, ui_lang="ru", reminder_time=time(8, 0))
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 1
+
+
+async def test_send_question_no_more_skips_offer_when_already_offered_before(
+    db_session, no_webapp_url
+):
+    already_offered = datetime(2026, 7, 1, tzinfo=UTC)
+    user = await _seed_user(
+        db_session, ui_lang="ru", reminder_time=None, reminder_offered_at=already_offered
+    )
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert len(target.calls) == 1
+    await db_session.refresh(user)
+    assert user.reminder_offered_at == already_offered  # unchanged, not re-stamped
+
+
+async def test_stop_button_offers_reminder_when_eligible(db_session, db_sessionmaker):
+    user = await _seed_user(db_session, reminder_time=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == t(user.ui_lang, "reminder_offer")
+    hour_buttons = [
+        b
+        for row in sent[0].reply_markup.inline_keyboard
+        for b in row
+        if b.callback_data.startswith("rem:set:")
+    ]
+    assert [b.callback_data for b in hour_buttons] == [
+        f"rem:set:{hour}" for hour in REMINDER_HOUR_CHOICES
+    ]
+    off_buttons = [
+        b
+        for row in sent[0].reply_markup.inline_keyboard
+        for b in row
+        if b.callback_data == "rem:off"
+    ]
+    assert len(off_buttons) == 1
+
+    await db_session.refresh(user)
+    assert user.reminder_offered_at is not None
+    await bot.session.close()
+
+
+async def test_stop_button_does_not_offer_reminder_when_already_opted_in(
+    db_session, db_sessionmaker
+):
+    await _seed_user(db_session, reminder_time=time(20, 0))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent == []
+    await bot.session.close()
+
+
+async def test_stop_button_does_not_reoffer_reminder_once_already_offered(
+    db_session, db_sessionmaker
+):
+    already_offered = datetime(2026, 7, 1, tzinfo=UTC)
+    await _seed_user(db_session, reminder_time=None, reminder_offered_at=already_offered)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent == []
+    await bot.session.close()
+
+
+async def test_duplicate_stop_callback_offers_reminder_only_once(db_session, db_sessionmaker):
+    await _seed_user(db_session, reminder_time=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+    await dp.feed_update(bot, callback_update(update_id=2, chat_id=42, message_id=10, data="stop"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    await bot.session.close()
+
+
+async def test_tapping_an_hour_from_the_stop_offer_sets_the_reminder(db_session, db_sessionmaker):
+    # The offer reuses the existing rem:set:/rem:off callbacks verbatim - the
+    # handler doesn't care that the message it's editing came from Stop
+    # rather than /reminder.
+    user = await _seed_user(db_session, reminder_time=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="stop"))
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2,
+            chat_id=42,
+            message_id=11,
+            data="rem:set:20",
+            text=t(user.ui_lang, "reminder_offer"),
+        ),
+    )
+
+    await db_session.refresh(user)
+    assert user.reminder_time == time(20, 0)
+    await bot.session.close()
 
 
 # --- per-presentation option shuffle (issue #15) ------------------------------
@@ -938,7 +1100,9 @@ async def test_duplicate_why_callback_sends_only_one_explanation_message(
 async def test_after_why_keyboard_is_just_next_and_next_still_works(db_session, db_sessionmaker):
     question = await _seed_question(db_session)
     await _seed_explanation(db_session, question, lang="de")
-    await _seed_user(db_session, ui_lang="de", translation_lang="none")
+    # Opted into reminders already (issue #20's offer would otherwise append
+    # a third message once Next hits the empty pool below).
+    await _seed_user(db_session, ui_lang="de", translation_lang="none", reminder_time=time(8, 0))
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
