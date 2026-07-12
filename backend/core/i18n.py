@@ -10,6 +10,22 @@ from __future__ import annotations
 
 UI_LANGS: list[str] = ["de", "en", "ru", "tr"]
 
+# Canonical command menu order (issue #17, UX review F1): registered at
+# startup via backend.bot.setup.set_bot_commands and rendered by /help.
+# /timetravel is a debug command and deliberately excluded.
+BOT_COMMANDS: list[str] = [
+    "start",
+    "exam",
+    "stats",
+    "reminder",
+    "translations",
+    "language",
+    "land",
+    "feedback",
+    "help",
+    "delete_me",
+]
+
 # Native display names for language-choice buttons (shown before any
 # language has been picked, so they're never "translated").
 UI_LANG_LABELS: dict[str, str] = {
@@ -64,6 +80,19 @@ _STRINGS: dict[str, dict[str, str]] = {
         "reminder_daily": (
             "🔔 Zeit zum Üben! Serie: {streak} Tage · Fällig: {due}. Sende /start, um zu üben."
         ),
+        "help_intro": (
+            "Ich helfe dir, dich auf den Einbürgerungstest vorzubereiten. Verfügbare Befehle:"
+        ),
+        "cmd_start_desc": "Einrichtung starten oder Übung fortsetzen",
+        "cmd_exam_desc": "Prüfung · 33 Fragen · 60 Min",
+        "cmd_stats_desc": "Fortschritt & Statistik",
+        "cmd_reminder_desc": "Tägliche Erinnerung einstellen",
+        "cmd_translations_desc": "Übersetzungen ein-/ausschalten",
+        "cmd_language_desc": "Sprache & Übersetzungssprache ändern",
+        "cmd_land_desc": "Bundesland ändern",
+        "cmd_feedback_desc": "Feedback senden",
+        "cmd_help_desc": "Hilfe & Befehlsübersicht",
+        "cmd_delete_me_desc": "Alle Daten löschen",
     },
     "en": {
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
@@ -101,6 +130,20 @@ _STRINGS: dict[str, dict[str, str]] = {
         "reminder_daily": (
             "🔔 Time to practice! Streak: {streak} days · Due: {due}. Send /start to practice."
         ),
+        "help_intro": (
+            "I help you prepare for the Einbürgerungstest (German citizenship test). "
+            "Available commands:"
+        ),
+        "cmd_start_desc": "Start setup or resume practicing",
+        "cmd_exam_desc": "Exam · 33 questions · 60 min",
+        "cmd_stats_desc": "Progress & stats",
+        "cmd_reminder_desc": "Set a daily practice reminder",
+        "cmd_translations_desc": "Toggle translations on/off",
+        "cmd_language_desc": "Change UI & translation language",
+        "cmd_land_desc": "Change your federal state (Bundesland)",
+        "cmd_feedback_desc": "Send feedback",
+        "cmd_help_desc": "Help & command list",
+        "cmd_delete_me_desc": "Delete all your data",
     },
     "ru": {
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
@@ -142,6 +185,20 @@ _STRINGS: dict[str, dict[str, str]] = {
             "🔔 Время позаниматься! Серия: {streak} дней · К повторению: {due}. "
             "Отправьте /start, чтобы начать."
         ),
+        "help_intro": (
+            "Я помогаю подготовиться к тесту на получение немецкого гражданства "
+            "(Einbürgerungstest). Доступные команды:"
+        ),
+        "cmd_start_desc": "Начать настройку или продолжить практику",
+        "cmd_exam_desc": "Экзамен · 33 вопроса · 60 мин",
+        "cmd_stats_desc": "Прогресс и статистика",
+        "cmd_reminder_desc": "Настроить ежедневное напоминание",
+        "cmd_translations_desc": "Включить или выключить перевод",
+        "cmd_language_desc": "Изменить язык интерфейса и перевода",
+        "cmd_land_desc": "Изменить федеральную землю",
+        "cmd_feedback_desc": "Отправить отзыв",
+        "cmd_help_desc": "Справка и список команд",
+        "cmd_delete_me_desc": "Удалить все данные",
     },
     "tr": {
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
@@ -186,6 +243,20 @@ _STRINGS: dict[str, dict[str, str]] = {
             "🔔 Çalışma zamanı! Seri: {streak} gün · Tekrar edilecek: {due}. "
             "Başlamak için /start gönderin."
         ),
+        "help_intro": (
+            "Einbürgerungstest'e (Alman vatandaşlık sınavı) hazırlanmana yardımcı oluyorum. "
+            "Kullanılabilir komutlar:"
+        ),
+        "cmd_start_desc": "Kuruluma başla veya alıştırmaya devam et",
+        "cmd_exam_desc": "Sınav · 33 soru · 60 dk",
+        "cmd_stats_desc": "İlerleme ve istatistikler",
+        "cmd_reminder_desc": "Günlük hatırlatma ayarla",
+        "cmd_translations_desc": "Çevirileri aç/kapat",
+        "cmd_language_desc": "Arayüz ve çeviri dilini değiştir",
+        "cmd_land_desc": "Eyaletini (Bundesland) değiştir",
+        "cmd_feedback_desc": "Geri bildirim gönder",
+        "cmd_help_desc": "Yardım ve komut listesi",
+        "cmd_delete_me_desc": "Tüm verilerini sil",
     },
 }
 
