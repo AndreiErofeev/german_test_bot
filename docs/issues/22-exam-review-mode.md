@@ -2,7 +2,7 @@
 id: 22
 title: "Exam review mode: step through missed questions with explanations"
 github: not filed yet
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: [18, 19]
 branch: issue-22-exam-review-mode
@@ -37,3 +37,4 @@ UX review B3 (docs/2026-07-12-ux-review.md): the exam dead-ends at a score; the 
   `last_result`). i18n ×4 both sides. Backend 456/456 pytest (+29) + ruff clean; frontend 75/75
   vitest (+10) + clean build. Status -> in review; see
   `.superpowers/sdd/reports/issue-22-report.md` for full detail.
+- 2026-07-12 — review: Needs fixes (result-card keyboard wiped on review tap) → fix c36ed76 (keyboard rebuilt minus examrev buttons) → Approved. Merged to main (done). Deferred to owner: whether the review payload should carry translations
