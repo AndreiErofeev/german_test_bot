@@ -38,7 +38,9 @@ class MasteryEntry:
     (today's reality: `Question.topic` is unset catalog-wide) or when a pool
     question itself has no topic; grouping is otherwise per `Question.topic`.
     `mastery` is the accuracy (0.0 if never attempted) over all-time attempts
-    on this group's questions; `total` is the group's pool size.
+    on this group's questions; `total` is the group's pool size. `attempted`
+    counts distinct questions tried — not attempts — so the rendered
+    "{attempted}/{total}" label can never exceed `total` under SRS re-reviews.
     """
 
     topic: str | None
@@ -169,6 +171,7 @@ async def build_dashboard(
                 Question.topic,
                 func.count(func.distinct(Question.id)).label("total"),
                 func.count(Attempt.id).label("attempted"),
+                func.count(func.distinct(Attempt.question_id)).label("attempted_questions"),
                 func.coalesce(func.sum(correct_case), 0).label("correct"),
             )
             .select_from(Question)
@@ -185,7 +188,7 @@ async def build_dashboard(
                 MasteryEntry(
                     topic=row.topic,
                     mastery=(row.correct / row.attempted) if row.attempted else 0.0,
-                    attempted=row.attempted,
+                    attempted=row.attempted_questions,
                     total=row.total,
                 )
                 for row in mastery_rows
