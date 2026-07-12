@@ -86,6 +86,8 @@ async def test_dashboard_returns_contract_for_authed_user(
         "mastery": [{"topic": None, "mastery": 0.0, "attempted": 0, "total": 1}],
         "weakest_questions": [],
         "ads_enabled": False,
+        "has_attempts": False,
+        "bundesland": None,
     }
     assert 0.0 <= body["readiness"] <= 1.0
 
@@ -128,6 +130,51 @@ async def test_dashboard_creates_user_on_first_contact(
 
     result = await db_session.execute(select(User).where(User.tg_user_id == 444555666))
     assert result.scalar_one_or_none() is not None
+
+
+async def test_dashboard_has_attempts_true_and_bundesland_set(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Frage 1?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        topic=None,
+        catalog_version="test",
+    )
+    db_session.add(question)
+    await db_session.commit()
+    await db_session.refresh(question)
+
+    user = User(tg_user_id=111222333, bundesland="BY")
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=0,
+            is_correct=True,
+        )
+    )
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=111222333)
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["has_attempts"] is True
+    assert body["bundesland"] == "BY"
 
 
 async def test_dashboard_lists_weakest_questions_with_truncated_text(

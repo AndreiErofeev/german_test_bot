@@ -14,6 +14,8 @@ const baseData: DashboardResponse = {
   mastery: [{ topic: null, mastery: 0.72, attempted: 18, total: 310 }],
   weakest_questions: [{ catalog_number: 5, scope: "general", text_de: "Was ist das?" }],
   ads_enabled: false,
+  has_attempts: true,
+  bundesland: "BY",
 };
 
 describe("Dashboard", () => {
@@ -122,6 +124,76 @@ describe("Dashboard", () => {
     );
 
     fireEvent.click(screen.getByTestId("settings-link"));
+
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  // --- cold-start empty state + Bundesland nudge (issue #20, UX review F7) ---
+
+  it("shows the readiness percentage hero when the user has attempts", () => {
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={noop}
+      />,
+    );
+
+    expect(screen.getByText("83%")).toBeInTheDocument();
+    expect(screen.queryByTestId("readiness-empty")).not.toBeInTheDocument();
+  });
+
+  it("shows an encouraging empty state instead of the readiness hero at zero attempts", () => {
+    render(
+      <Dashboard
+        data={{ ...baseData, has_attempts: false }}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={noop}
+      />,
+    );
+
+    expect(screen.queryByText("83%")).not.toBeInTheDocument();
+    expect(screen.getByTestId("readiness-empty")).toBeInTheDocument();
+    expect(screen.getByText("No practice yet")).toBeInTheDocument();
+    expect(
+      screen.getByText("Practice a few questions to unlock your pass-chance estimate."),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the Bundesland nudge once a Bundesland is set", () => {
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={noop}
+      />,
+    );
+
+    expect(screen.queryByTestId("bundesland-nudge")).not.toBeInTheDocument();
+  });
+
+  it("shows a Bundesland nudge linking to settings when Bundesland is unset", () => {
+    const onOpenSettings = vi.fn();
+    render(
+      <Dashboard
+        data={{ ...baseData, bundesland: null }}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={onOpenSettings}
+      />,
+    );
+
+    const nudge = screen.getByTestId("bundesland-nudge");
+    expect(nudge).toHaveTextContent("Choose your federal state in Settings for more accurate results.");
+
+    fireEvent.click(nudge);
 
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });

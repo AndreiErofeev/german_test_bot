@@ -22,8 +22,24 @@ Response JSON:
     {"catalog_number": 5, "scope": "general", "text_de": "Was ist...? (<=80 chars)"}
   ],                           # <=5 pool questions with >=2 attempts, lowest
                                # accuracy first, ties broken by more lapses
-  "ads_enabled": false         # dashboard banner container renders nothing
+  "ads_enabled": false,        # dashboard banner container renders nothing
                                # in the client while this is false
+  "has_attempts": false,       # true once the user has ever answered a
+                               # question, any mode (issue #20, UX review F7)
+                               # - the Mini App's cold-start signal for an
+                               # encouraging empty state instead of "0%".
+                               # Picked over a zero `mastery[].attempted`
+                               # count: mastery is one entry only while
+                               # Question.topic is unset catalog-wide (see
+                               # backend.core.dashboard) - once topics land
+                               # it's several entries, so a dedicated
+                               # boolean (from the same query as streak_days)
+                               # stays a single direct signal either way.
+  "bundesland": null           # the authed user's Bundesland, str | null
+                               # (issue #20, UX review F7) - the Mini App
+                               # nudges to Settings when this is null. Read
+                               # straight off the already-loaded `User` row,
+                               # not build_dashboard - no extra query needed.
 }
 ```
 """
@@ -73,4 +89,6 @@ async def get_dashboard(
             for w in dashboard.weakest_questions
         ],
         "ads_enabled": settings.ads_enabled,
+        "has_attempts": dashboard.has_attempts,
+        "bundesland": user.bundesland,
     }

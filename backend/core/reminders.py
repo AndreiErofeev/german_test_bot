@@ -58,6 +58,22 @@ async def mark_reminder_sent(session: AsyncSession, user: User, sent_on: date) -
     await session.commit()
 
 
+def should_offer_reminder(user: User) -> bool:
+    """True the first time a practice session ends while the user is opted
+    out of reminders and has never been offered the one-tap setup (issue
+    #20, UX review F4) - checked at the Stop / no-more-questions moments.
+    Declining ("off") or ignoring the offer both leave `reminder_time` NULL,
+    but `reminder_offered_at` is stamped as soon as the offer is *sent*
+    (mark_reminder_offered), so either way it never re-offers.
+    """
+    return user.reminder_time is None and user.reminder_offered_at is None
+
+
+async def mark_reminder_offered(session: AsyncSession, user: User, sent_at: datetime) -> None:
+    user.reminder_offered_at = sent_at
+    await session.commit()
+
+
 async def due_for_reminder(session: AsyncSession, now_berlin: datetime) -> list[User]:
     """Users whose reminder is due right now (Berlin wall-clock): opted in,
     their chosen time has been reached, and they haven't already gotten

@@ -23,6 +23,8 @@ export interface DashboardResponse {
   mastery: MasteryEntry[];
   weakest_questions: WeakQuestion[];
   ads_enabled: boolean;
+  has_attempts: boolean; // cold-start signal (issue #20): false -> empty state instead of the readiness hero
+  bundesland: string | null; // null -> settings nudge (issue #20)
 }
 
 // Mirrors the JSON contract documented in backend/api/routes/practice.py /

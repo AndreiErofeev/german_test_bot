@@ -18,6 +18,12 @@ export const UI_LANG_NATIVE_LABELS: Record<Lang, string> = {
 export interface Strings {
   readinessLabel: string;
   readinessSubtitle: string;
+  // Cold-start empty state (issue #20, UX review F7): shown instead of the
+  // readiness hero while the user has zero attempts.
+  readinessEmptyTitle: string;
+  readinessEmptyBody: string;
+  // Nudge to Settings when the user's Bundesland is unset (issue #20).
+  bundeslandNudge: string;
   streakLabel: string;
   streakUnit: string;
   dueLabel: string;
@@ -87,6 +93,9 @@ export const STRINGS: Record<Lang, Strings> = {
   de: {
     readinessLabel: "Bereitschaft",
     readinessSubtitle: "Geschätzte Bestehenswahrscheinlichkeit",
+    readinessEmptyTitle: "Noch keine Übung",
+    readinessEmptyBody: "Übe ein paar Fragen, um deine Bestehenschance freizuschalten.",
+    bundeslandNudge: "Wähle dein Bundesland in den Einstellungen für genauere Ergebnisse.",
     streakLabel: "Serie",
     streakUnit: "Tage",
     dueLabel: "Fällige Wiederholungen",
@@ -149,6 +158,9 @@ export const STRINGS: Record<Lang, Strings> = {
   en: {
     readinessLabel: "Readiness",
     readinessSubtitle: "Estimated chance of passing",
+    readinessEmptyTitle: "No practice yet",
+    readinessEmptyBody: "Practice a few questions to unlock your pass-chance estimate.",
+    bundeslandNudge: "Choose your federal state in Settings for more accurate results.",
     streakLabel: "Streak",
     streakUnit: "days",
     dueLabel: "Due for review",
@@ -209,6 +221,9 @@ export const STRINGS: Record<Lang, Strings> = {
   ru: {
     readinessLabel: "Готовность",
     readinessSubtitle: "Оценка вероятности сдачи",
+    readinessEmptyTitle: "Пока нет практики",
+    readinessEmptyBody: "Порешайте несколько вопросов, чтобы узнать свои шансы на успех.",
+    bundeslandNudge: "Укажите свою федеральную землю в настройках для более точных результатов.",
     streakLabel: "Серия",
     streakUnit: "дней",
     dueLabel: "Повторения на сегодня",
@@ -270,6 +285,9 @@ export const STRINGS: Record<Lang, Strings> = {
   tr: {
     readinessLabel: "Hazır Olma",
     readinessSubtitle: "Tahmini geçme olasılığı",
+    readinessEmptyTitle: "Henüz pratik yok",
+    readinessEmptyBody: "Geçme şansınızı görmek için birkaç soru çözün.",
+    bundeslandNudge: "Daha doğru sonuçlar için Ayarlar'dan eyaletinizi seçin.",
     streakLabel: "Seri",
     streakUnit: "gün",
     dueLabel: "Tekrar zamanı gelenler",

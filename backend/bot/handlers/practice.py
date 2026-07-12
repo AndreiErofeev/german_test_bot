@@ -10,6 +10,7 @@ a duplicate neither records a second attempt nor sends a second question.
 from __future__ import annotations
 
 import html
+from datetime import UTC, datetime
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, FSInputFile, Message
@@ -22,6 +23,7 @@ from backend.bot.keyboards import (
     answer_keyboard,
     next_keyboard,
     no_more_questions_keyboard,
+    reminder_keyboard,
     why_next_keyboard,
 )
 from backend.core.config import get_settings
@@ -31,6 +33,7 @@ from backend.core.i18n import t
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.randomization import IDENTITY_PERM, generate_perm, is_placeholder_options, permute
+from backend.core.reminders import mark_reminder_offered, should_offer_reminder
 from backend.core.srs import record_review
 from backend.core.users import get_or_create_user
 
@@ -130,6 +133,24 @@ def format_answer_reveal(
     return "\n".join(lines)
 
 
+async def _offer_reminder_if_eligible(target: Message, session: AsyncSession, user: User) -> None:
+    """One-tap reminder offer (issue #20, UX review F4): sent at most once
+    ever, the first time a practice session ends (Stop or no-more-questions)
+    while the user is opted out and has never been offered before
+    (backend.core.reminders.should_offer_reminder). Reuses reminder_keyboard
+    and the existing `rem:set:`/`rem:off` callbacks from /reminder (issue
+    #13) verbatim, so tapping an hour just works regardless of which message
+    it's attached to. Stamped at send time, not answer time, so a declined
+    or ignored offer never repeats.
+    """
+    if not should_offer_reminder(user):
+        return
+    await target.answer(
+        t(user.ui_lang, "reminder_offer"), reply_markup=reminder_keyboard(user.ui_lang)
+    )
+    await mark_reminder_offered(session, user, datetime.now(tz=UTC))
+
+
 async def send_question(target: Message, session: AsyncSession, user: User) -> None:
     """Send the user's next practice question as a new message.
 
@@ -142,6 +163,7 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
             t(user.ui_lang, "no_more_questions"),
             reply_markup=no_more_questions_keyboard(user.ui_lang, get_settings().webapp_url),
         )
+        await _offer_reminder_if_eligible(target, session, user)
         return
 
     translation = None
@@ -249,6 +271,8 @@ async def handle_next(callback: CallbackQuery, session: AsyncSession) -> None:
 async def handle_stop(callback: CallbackQuery, session: AsyncSession) -> None:
     user = await get_or_create_user(session, callback.from_user.id)
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+    if cleared:  # duplicate taps must not repeat the reminder offer
+        await _offer_reminder_if_eligible(callback.message, session, user)
     await callback.answer(t(user.ui_lang, "stopped") if cleared else None)
 
 

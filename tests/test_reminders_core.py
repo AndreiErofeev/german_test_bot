@@ -17,9 +17,11 @@ from backend.core.reminders import (
     REMINDER_HOUR_CHOICES,
     berlin_now,
     due_for_reminder,
+    mark_reminder_offered,
     mark_reminder_sent,
     render_reminder_message,
     set_reminder_time,
+    should_offer_reminder,
 )
 
 BERLIN_SUMMER_NOON = datetime(2026, 7, 12, 12, 0, tzinfo=ZoneInfo("Europe/Berlin"))
@@ -158,6 +160,38 @@ async def test_render_reminder_message_matches_dashboard_numbers(db_session):
     assert text == t("en", "reminder_daily").format(
         streak=dashboard.streak_days, due=dashboard.due_count
     )
+
+
+# --- one-tap reminder offer (issue #20, UX review F4) -------------------------
+
+
+def test_should_offer_reminder_true_when_opted_out_and_never_offered():
+    user = User(tg_user_id=1, reminder_time=None, reminder_offered_at=None)
+    assert should_offer_reminder(user) is True
+
+
+def test_should_offer_reminder_false_when_already_opted_in():
+    user = User(tg_user_id=1, reminder_time=time(8, 0), reminder_offered_at=None)
+    assert should_offer_reminder(user) is False
+
+
+def test_should_offer_reminder_false_when_already_offered_before():
+    user = User(
+        tg_user_id=1,
+        reminder_time=None,
+        reminder_offered_at=datetime(2026, 7, 1, tzinfo=UTC),
+    )
+    assert should_offer_reminder(user) is False
+
+
+async def test_mark_reminder_offered_sets_the_timestamp(db_session):
+    user = await _seed_user(db_session)
+    sent_at = datetime(2026, 7, 12, 9, 0, tzinfo=UTC)
+
+    await mark_reminder_offered(db_session, user, sent_at)
+    await db_session.refresh(user)
+
+    assert user.reminder_offered_at == sent_at
 
 
 async def test_due_for_reminder_query_shape_scales_with_multiple_users(db_session):
