@@ -9,6 +9,7 @@ from backend.bot.handlers.debug import register_debug_handlers
 from backend.bot.handlers.delete_me import register_delete_me_handlers
 from backend.bot.handlers.exam import register_exam_handlers
 from backend.bot.handlers.feedback import register_feedback_handlers
+from backend.bot.handlers.help import register_help_handlers
 from backend.bot.handlers.onboarding import register_onboarding_handlers
 from backend.bot.handlers.practice import register_practice_handlers
 from backend.bot.handlers.reminders import register_reminder_handlers
@@ -27,4 +28,5 @@ def create_router() -> Router:
     register_stats_handlers(router)
     register_delete_me_handlers(router)
     register_reminder_handlers(router)
+    register_help_handlers(router)
     return router

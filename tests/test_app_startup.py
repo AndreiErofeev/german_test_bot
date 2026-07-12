@@ -8,9 +8,10 @@ shipped default ever drifts out of sync with the placeholder detection.
 import logging
 import re
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
-from aiogram.methods import SetChatMenuButton
+from aiogram.methods import SetChatMenuButton, SetMyCommands
 
 from backend.api.main import create_app, lifespan
 from backend.core.config import get_settings
@@ -96,6 +97,49 @@ async def test_no_webapp_url_skips_menu_button_call(monkeypatch, fresh_settings)
 
     calls = [c for c in fake_bot.session.calls if isinstance(c, SetChatMenuButton)]
     assert calls == []
+
+
+async def test_bot_configured_registers_command_menu_at_startup(monkeypatch, fresh_settings):
+    """Issue #17: startup registers the Telegram command menu (default scope
+    + en/ru/tr language-scoped overrides) whenever the bot itself runs."""
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    app = create_app()
+    async with lifespan(app):
+        assert app.state.bot is fake_bot
+
+    calls = [c for c in fake_bot.session.calls if isinstance(c, SetMyCommands)]
+    assert len(calls) == 4
+
+
+async def test_command_menu_registration_failure_does_not_break_startup(
+    monkeypatch, caplog, fresh_settings
+):
+    """Acceptance: a failing set_my_commands call must be logged and
+    swallowed, not crash startup - mirrors the webapp menu button's
+    failure-tolerant style."""
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr(
+        "backend.api.main.set_bot_commands", AsyncMock(side_effect=RuntimeError("boom"))
+    )
+
+    app = create_app()
+    with caplog.at_level(logging.WARNING, logger="backend.api"):
+        async with lifespan(app):
+            assert app.state.bot is fake_bot
+            assert not app.state.reminder_task.done()
+
+    assert any("command menu" in record.getMessage().lower() for record in caplog.records)
 
 
 async def test_bot_configured_starts_reminder_scheduler_and_stops_it_on_shutdown(

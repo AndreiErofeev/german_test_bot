@@ -14,7 +14,7 @@ from backend.api.routes.questions import router as questions_router
 from backend.api.routes.settings import router as settings_router
 from backend.api.routes.webhook import router as webhook_router
 from backend.bot.scheduler import run_reminder_scheduler
-from backend.bot.setup import build_bot, build_dispatcher, set_webapp_menu_button
+from backend.bot.setup import build_bot, build_dispatcher, set_bot_commands, set_webapp_menu_button
 from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
 from backend.core.db import AsyncSessionLocal
@@ -38,6 +38,10 @@ async def lifespan(app: FastAPI):
             logger.warning("BOT_TOKEN is invalid; running API-only (Telegram polling skipped).")
         else:
             app.state.bot = bot
+            try:
+                await set_bot_commands(bot)
+            except Exception:
+                logger.exception("Failed to set bot command menu.")
             # Reminders (issue #13) must fire in production too, not just
             # dev long-polling, so this starts whenever the bot itself does
             # - independent of the dev-only polling branch below.

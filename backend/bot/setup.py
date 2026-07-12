@@ -9,13 +9,14 @@ without crashing the app.
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import MenuButtonWebApp, WebAppInfo
+from aiogram.types import BotCommand, MenuButtonWebApp, WebAppInfo
 from aiogram.utils.token import TokenValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.handlers import create_router
 from backend.bot.session_middleware import DbSessionMiddleware
 from backend.core.db import AsyncSessionLocal
+from backend.core.i18n import BOT_COMMANDS, UI_LANGS, t
 
 # Chat menu button label (issue #10): set once for all chats at startup, so
 # it can't be per-user-language; kept short and neutral.
@@ -53,3 +54,27 @@ async def set_webapp_menu_button(bot: Bot, webapp_url: str) -> None:
             text=WEBAPP_MENU_BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url)
         )
     )
+
+
+def _bot_commands_for_lang(lang: str) -> list[BotCommand]:
+    return [
+        BotCommand(command=cmd, description=t(lang, f"cmd_{cmd}_desc")) for cmd in BOT_COMMANDS
+    ]
+
+
+async def set_bot_commands(bot: Bot) -> None:
+    """Register the Telegram command menu (issue #17, UX review F1) so
+    /exam, /stats, /reminder etc. are discoverable instead of invisible.
+
+    Default scope carries German descriptions (Telegram's fallback for any
+    client language without its own override); en/ru/tr each get a
+    `language_code`-scoped set so users see the menu in their own UI
+    language. `/timetravel` (debug) is deliberately excluded via
+    `BOT_COMMANDS`. Called once at startup; the caller decides what to do if
+    the Bot API call itself fails.
+    """
+    await bot.set_my_commands(_bot_commands_for_lang("de"))
+    for lang in UI_LANGS:
+        if lang == "de":
+            continue
+        await bot.set_my_commands(_bot_commands_for_lang(lang), language_code=lang)
