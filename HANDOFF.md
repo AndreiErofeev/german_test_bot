@@ -26,11 +26,15 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 12, 13 | Feedback channel, housekeeping (`/delete_me`, reminders) | **merged to main** (2026-07-12 run) |
 | 15 | Random practice order + option shuffle (image-question exception) | **merged to main** (2026-07-12 run) |
 | 16 | Mini App settings screen | **merged to main** (2026-07-12 run) |
+| 17–20, 22 | UX run: command menu + /help, exam framing/exit, localization polish, retention surfacing, exam review mode | **merged to main** (2026-07-12 UX run, from `docs/2026-07-12-ux-review.md`) |
+| 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 
-Migration chain is linear `0001..0009`. `main` carries all of 1/3/4/4b/5–13/15/16. Everything through issue 9 (`d7c9e64`) is on origin; **the 2026-07-12 run's merges (15, 10, 11, 12, 13, 16 + the mastery-label fix) are local — not yet pushed** (push is the owner's call).
+Migration chain is linear `0001..0010`. `main` carries all of 1/3/4/4b/5–13/15–20/22. Everything through issue 9 (`d7c9e64`) is on origin; **both 2026-07-12 runs (~48 commits: issues 15/10/11/12/13/16, the UX run 17–20/22, and fixes) are local — not yet pushed** (push is the owner's call).
 
-Final whole-branch reviews (opus): first run `7fd75f7..d7c9e64` and second run `d7c9e64..HEAD` both **coherent & ready, no Critical**. The second run's one Important (dashboard mastery label showed total attempts over distinct questions, e.g. "487/310") is fixed on `main`. All deferred Minors triaged as non-blocking (list in `.superpowers/sdd/progress.md`); notable follow-ups: gate or drop the unauthenticated `GET /api/questions/{id}` (returns `correct_index`) before/with the deploy, and the deploy runbook must `npm run build` in `webapp/` before `docker compose up` (Caddy serves `webapp/dist`, which is git-ignored).
+Final whole-branch reviews (opus): all three — `7fd75f7..d7c9e64`, the Mini App run, and the UX run (`3cbf1e2..HEAD`) — **coherent & ready, no Critical**. Each run's single Important was fixed on `main` (mastery label; exam-review keyboard wipe) plus the recommended negative-page guard. All deferred Minors triaged non-blocking (list in `.superpowers/sdd/progress.md`); notable follow-ups: gate or drop the unauthenticated `GET /api/questions/{id}` (returns `correct_index`) before/with the deploy; the deploy runbook must `npm run build` in `webapp/` before `docker compose up` (Caddy serves the git-ignored `webapp/dist`); owner product call pending on whether the exam-review payload should include question translations.
+
+Controller-verified on final `main` (2026-07-12): pytest 456/456, ruff clean, vitest 75/75, `tsc && vite build` clean, Playwright e2e 2/2 (incl. the new exam-framing step), migration head 0010, and a live API smoke against the running bot/API (cold-start dashboard signals, settings round-trip, shuffled practice, full 33-question exam → result → review endpoint with explanations, 410/409/401 paths).
 
 ## Bot / live-test setup (no deployment needed)
 
