@@ -2,7 +2,7 @@
 id: 19
 title: "Bot: localize result card + dead-ends; practice reveal polish"
 github: not filed yet
-status: in review
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-19-bot-localization-polish
@@ -31,3 +31,4 @@ Note: `format_answer_reveal`'s exact-recompute duplicate-tap idempotency must su
 - 2026-07-12 — ticket created from UX review F3/F5/F6-short + quick wins 1–4
 - 2026-07-12 — in progress: TDD across `backend/core/exam.py` (localized `render_result_card`/`_weak_area_lines`, truncated+escaped missed-question text), `backend/bot/handlers/practice.py` (localized `no_more_questions` + dashboard button, verdict line in `format_answer_reveal`), `backend/bot/handlers/exam.py` (localized `needs_onboarding`, dashboard button on the result keyboard), `backend/bot/handlers/onboarding.py` (orientation line appended to `setup_done`), `backend/bot/keyboards.py` (shared `_dashboard_button`/`no_more_questions_keyboard`, `exam_result_keyboard` gains `webapp_url`), 10 new i18n keys ×4 languages in `backend/core/i18n.py`.
 - 2026-07-12 — in review: full suite 407/407 green (389 baseline + 18 new), ruff clean. `MissedQuestion` gained a `text` field (default `""`, backward-compatible) consumed only by the bot's `render_result_card`; the Mini App's `backend/api/routes/exam.py::_result_payload` builds its dict manually from `scope`/`catalog_number`/`topic` and is untouched/unbroken. `format_question_text` (exam question rendering) and the exam no-feedback flow are untouched.
+- 2026-07-12 — review approved (Sonnet, Minors only: t()-based assertions per repo convention, /land re-shows orientation line, dashboard-button copy reuses open_dashboard key, share_text still German [out of scope]); merged to main (done)
