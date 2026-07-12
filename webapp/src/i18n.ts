@@ -63,6 +63,8 @@ export interface Strings {
   examPassMarkLabel: string;
   examWeakestTitle: string;
   examWeakestEmpty: string;
+  // Exam review (issue #22)
+  examReviewButton: string;
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
@@ -134,6 +136,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Bestehensgrenze",
     examWeakestTitle: "Schwächste Themen",
     examWeakestEmpty: "Keine offenen Punkte – sehr gut!",
+    examReviewButton: "Fehler durchsehen",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
     feedbackPlaceholder: "Was möchtest du uns mitteilen?",
@@ -197,6 +200,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Pass mark",
     examWeakestTitle: "Weakest topics",
     examWeakestEmpty: "No weak spots – great job!",
+    examReviewButton: "Review mistakes",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
     feedbackPlaceholder: "What would you like to tell us?",
@@ -261,6 +265,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Проходной балл",
     examWeakestTitle: "Слабые темы",
     examWeakestEmpty: "Слабых мест нет — отлично!",
+    examReviewButton: "Разбор ошибок",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
     feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
@@ -324,6 +329,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Geçme sınırı",
     examWeakestTitle: "Zayıf konular",
     examWeakestEmpty: "Zayıf nokta yok — harika!",
+    examReviewButton: "Hataları inceleyin",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
     feedbackPlaceholder: "Bize ne iletmek istersiniz?",

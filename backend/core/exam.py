@@ -164,6 +164,50 @@ async def finalize_exam(
     return ExamResult(score=exam_session.score, passed=exam_session.passed, missed=missed)
 
 
+@dataclass(frozen=True)
+class ReviewQuestion:
+    """One missed question for the post-exam review flow (issue #22):
+    wrong-or-unanswered, in the order it appeared in the exam. ``chosen_index``
+    is ``None`` when the question timed out unanswered.
+    """
+
+    question: Question
+    chosen_index: int | None
+
+
+async def get_missed_review_questions(
+    session: AsyncSession, exam_session: ExamSession
+) -> list[ReviewQuestion]:
+    """The full ordered list of questions missed (wrong OR unanswered) in a
+    finished ``exam_session``, for the review flow (issue #22) — shared by
+    the API (``GET /api/exam/review``) and the bot's review pagination.
+
+    Unlike ``finalize_exam``'s ``MissedQuestion`` summary (capped, carries
+    only scope/catalog_number/topic/text for the weak-areas listing), this
+    carries the whole ``Question`` row plus what the user chose, so both
+    surfaces can render the actual options and reveal the correct one.
+    Uncapped — callers apply their own presentation limits.
+    """
+    questions = (
+        (
+            await session.execute(
+                select(Question).where(Question.id.in_(exam_session.question_ids))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_id = {q.id: q for q in questions}
+
+    missed: list[ReviewQuestion] = []
+    for i, qid in enumerate(exam_session.question_ids):
+        question = by_id[qid]
+        chosen = exam_session.answers.get(str(i))
+        if chosen != question.correct_index:
+            missed.append(ReviewQuestion(question=question, chosen_index=chosen))
+    return missed
+
+
 def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
     if len(text) <= limit:
         return text

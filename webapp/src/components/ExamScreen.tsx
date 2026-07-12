@@ -4,6 +4,7 @@ import { formatCountdown, msUntil } from "../countdown";
 import { stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
 import { ExamProgress } from "./ExamProgress";
+import { ExamReview } from "./ExamReview";
 import { OptionList } from "./OptionList";
 import { QuestionCard } from "./QuestionCard";
 
@@ -38,6 +39,10 @@ export function ExamScreen({
   const [submitting, setSubmitting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
+  // The review flow (issue #22) renders on top of the result screen; exiting
+  // it always goes straight to the dashboard (onExit), not back to the
+  // result screen.
+  const [reviewing, setReviewing] = useState(false);
   // Question count is only present on the active envelope; remembered here
   // so the result screen can still show "score/total" after it's gone.
   const [total, setTotal] = useState<number | null>(null);
@@ -174,6 +179,11 @@ export function ExamScreen({
 
   if (state.status === "result") {
     const { result } = state;
+
+    if (reviewing) {
+      return <ExamReview initData={initData} uiLang={uiLang} onExit={onExit} />;
+    }
+
     return (
       <div className="exam-result" data-testid="exam-result">
         <p className="notice__title">{strings.examResultTitle}</p>
@@ -202,6 +212,11 @@ export function ExamScreen({
             </ul>
           )}
         </section>
+        {result.weakest.length > 0 && (
+          <button className="btn" onClick={() => setReviewing(true)}>
+            {strings.examReviewButton}
+          </button>
+        )}
         <button className="btn btn--primary" onClick={onExit}>
           {strings.backToDashboardButton}
         </button>

@@ -14,7 +14,7 @@ export function OptionList({
   options: QuestionOption[];
   disabled: boolean;
   onSelect: (index: number) => void;
-  reveal?: { correctIndex: number; chosenIndex: number } | null;
+  reveal?: { correctIndex: number; chosenIndex: number | null } | null;
 }) {
   return (
     <div className="option-list" role="group">
