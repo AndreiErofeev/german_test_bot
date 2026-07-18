@@ -1,6 +1,6 @@
 # Handoff
 
-State of the build as of 2026-07-10. Read `docs/2026-07-04-einbuergerungstest-trainer-design.md` for *what* is being built and `docs/issues/` for per-issue specs — this file is only the *where we are / how to continue*.
+State of the build as of 2026-07-18. Read `docs/2026-07-04-einbuergerungstest-trainer-design.md` for *what* is being built and `docs/issues/` for per-issue specs — this file is only the *where we are / how to continue*.
 
 ## How the work is run
 
@@ -30,11 +30,13 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 
-Migration chain is linear `0001..0010`. `main` carries all of 1/3/4/4b/5–13/15–20/22. Everything through issue 9 (`d7c9e64`) is on origin; **both 2026-07-12 runs (~48 commits: issues 15/10/11/12/13/16, the UX run 17–20/22, and fixes) are local — not yet pushed** (push is the owner's call).
+Migration chain is linear `0001..0010`. `main` carries all of 1/3/4/4b/5–13/15–20/22. Everything through issue 9 (`d7c9e64`) is on origin; **both 2026-07-12 runs (~48 commits: issues 15/10/11/12/13/16, the UX run 17–20/22, and fixes) plus the 2026-07-18 hardening run (9 commits) are local — not yet pushed** (push is the owner's call).
 
 Final whole-branch reviews (opus): all three — `7fd75f7..d7c9e64`, the Mini App run, and the UX run (`3cbf1e2..HEAD`) — **coherent & ready, no Critical**. Each run's single Important was fixed on `main` (mastery label; exam-review keyboard wipe) plus the recommended negative-page guard. All deferred Minors triaged non-blocking (list in `.superpowers/sdd/progress.md`); notable follow-ups: gate or drop the unauthenticated `GET /api/questions/{id}` (returns `correct_index`) before/with the deploy; the deploy runbook must `npm run build` in `webapp/` before `docker compose up` (Caddy serves the git-ignored `webapp/dist`); owner product call pending on whether the exam-review payload should include question translations.
 
 Controller-verified on final `main` (2026-07-12): pytest 456/456, ruff clean, vitest 75/75, `tsc && vite build` clean, Playwright e2e 2/2 (incl. the new exam-framing step), migration head 0010, and a live API smoke against the running bot/API (cold-start dashboard signals, settings round-trip, shuffled practice, full 33-question exam → result → review endpoint with explanations, 410/409/401 paths).
+
+**2026-07-18 hardening run** (9 commits on `main`; 3 branches × separate impl/test/review sonnet subagents, one final all-up verifier — GREEN): fixed the 6 priority findings from the 2026-07-17 xhigh code review. (1) Bot exam answers now go through a shared `backend.core.exam.record_exam_answer` guard (also used by the API route, byte-identical HTTP behavior) — a stale-keyboard tap can no longer overwrite an answer, duplicate an Attempt, or fork the flow; (2) exam Start-confirm re-checks `bundesland` (post-`/delete_me` crash); (3) onboarding callbacks whitelist-validate before writing; (4) `format_question_text`/`format_answer_reveal` now `html.escape` (closes the HTML-safety follow-up below); (5) Mini App countdown-zero resync fires once per `expires_at` with a 5s retry instead of 1 Hz with option reshuffle; (6) `ExamReview` guards empty `items`. All regression tests were proven to fail on pre-fix `main`. Suites after the run: pytest 468/468, ruff clean, vitest 77/77, `tsc && vite build` clean. Lower-priority findings from the same review, still open: efficiency (streak loads full attempt history per dashboard call; reminder renders a full dashboard per due user; exam-review explanation N+1; `GET /api/exam/state` rebuilds the finalize summary each call), timeout-card parity for Mini-App-started exams, Settings screen's hardcoded Bundesland/translation-lang lists (drift risk), bare `int()` casts on callback data (forged-data crash before ack), and the feedback ForceReply matcher swallowing later-registered commands typed as a reply.
 
 ## Bot / live-test setup (no deployment needed)
 
@@ -55,7 +57,7 @@ All planned build issues are done. Remaining: **#2** (Lightsail deploy) and **#1
 3. **File GitHub issues for #15/#16** (local tickets say `github: not filed yet`).
 4. Mini App e2e locally: `cd webapp && npm run test:e2e` (seeds the DB itself; needs Docker Postgres + `npx playwright install chromium` once).
 
-Recommended follow-up from the final review (not a blocker): **HTML-safety hardening** — exam/onboarding/answer-reveal paths send text unescaped under HTML parse mode. Inert today (0 HTML-special chars across all current content), but a future catalog import containing `<`/`&` would cause a `TelegramBadRequest` on send (which `try_edit` does NOT swallow). Cheap fix: `html.escape` the two shared formatters, or add an ingest-time HTML-safety assertion to the content validation.
+~~Recommended follow-up from the final review: HTML-safety hardening~~ — **done in the 2026-07-18 hardening run** (`html.escape` in the two shared formatters + regression tests), along with the exam answer-index guard, onboarding whitelists, and the two Mini App exam-screen fixes. See the hardening-run paragraph above for what's still open from the 2026-07-17 review.
 
 ## Non-obvious gotchas
 
