@@ -55,6 +55,24 @@ export function ExamReview({
 
   const { items } = state;
   const item = items[index];
+
+  // GET /exam/review returns the most recent finished exam, which can
+  // differ from the result screen the user is looking at (e.g. a newer
+  // perfect-score exam finished via the bot in the meantime) - `items` can
+  // come back empty. Mirrors the bot's own page-index guard for the same
+  // endpoint (backend/bot/handlers/exam.py).
+  if (!item) {
+    return (
+      <div className="notice">
+        <p className="notice__title">{strings.errorTitle}</p>
+        <p className="notice__body">{strings.errorBody}</p>
+        <button className="btn btn--primary" onClick={onExit}>
+          {strings.backToDashboardButton}
+        </button>
+      </div>
+    );
+  }
+
   const isLast = index + 1 >= items.length;
 
   return (

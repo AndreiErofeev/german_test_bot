@@ -50,6 +50,10 @@ export function ExamScreen({
   // (issue #18) to avoid a redundant duplicate fetch under React StrictMode's
   // dev-mode double effect invocation.
   const startedRef = useRef(false);
+  // Countdown-zero resync (issue: reshuffle-under-finger fix) fires once per
+  // expires_at, not once per tick - a client clock ahead of the server's
+  // would otherwise resync at 1 Hz for the whole skew window.
+  const zeroSyncRef = useRef<string | null>(null);
 
   const syncFromServer = useCallback(() => {
     fetchExamState(initData)
@@ -102,17 +106,48 @@ export function ExamScreen({
 
   useEffect(() => {
     if (!expiresAt) return;
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    // Once the countdown hits zero, the server is the sole authority on
+    // whether the exam is actually over (client clock skew is common on
+    // phones). If it says the exam is still active, DON'T apply the
+    // response - GET /state reshuffles option order on every call, which
+    // would swap the options out from under the user's finger. Just check
+    // back again in a few seconds instead of resyncing every tick.
+    const checkExpiry = () => {
+      fetchExamState(initData)
+        .then((response) => {
+          if (cancelled) return;
+          if (response.active) {
+            retryTimer = setTimeout(checkExpiry, 5000);
+          } else if (response.last_result) {
+            setState({ status: "result", result: response.last_result });
+          } else {
+            setState({ status: "error" });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setState({ status: "error" });
+        });
+    };
+
     const tick = () => {
       const remaining = msUntil(expiresAt, new Date());
       setTimeLeftMs(remaining);
-      if (remaining <= 0) {
-        syncFromServer();
+      if (remaining <= 0 && zeroSyncRef.current !== expiresAt) {
+        zeroSyncRef.current = expiresAt;
+        checkExpiry();
       }
     };
     tick();
     const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [expiresAt, syncFromServer]);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      clearTimeout(retryTimer);
+    };
+  }, [expiresAt, initData]);
 
   function handleSelect(chosenIndex: number) {
     if (state.status !== "active") return;
