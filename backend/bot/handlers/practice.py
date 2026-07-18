@@ -55,10 +55,10 @@ def translations_enabled(user: User) -> bool:
 
 def format_question_text(question: Question, perm: str) -> str:
     if is_placeholder_options(question.options):
-        return question.text_de
-    lines = [question.text_de, ""]
+        return html.escape(question.text_de)
+    lines = [html.escape(question.text_de), ""]
     options = permute(question.options, perm)
-    lines.extend(f"{i + 1}. {opt}" for i, opt in enumerate(options))
+    lines.extend(f"{i + 1}. {html.escape(opt)}" for i, opt in enumerate(options))
     return "\n".join(lines)
 
 
@@ -69,7 +69,8 @@ def format_question_display(
     this goes out under Telegram's HTML parse mode) plus, when `translation`
     is given, an expandable `<blockquote>` with the translated stem/options
     underneath. Kept separate from `format_question_text`, which the exam
-    path also uses and must stay German-only/unescaped.
+    path also uses and must stay German-only (also HTML-escaped, since it
+    goes out under the same parse mode).
 
     ``perm`` (issue #15) is the display permutation for this presentation;
     the German options and the index-aligned translation options are
@@ -119,10 +120,10 @@ def format_answer_reveal(
     verdict = t(ui_lang, "answer_correct") if is_correct else t(ui_lang, "answer_wrong")
     if is_placeholder_options(question.options):
         perm = IDENTITY_PERM
-    lines = [verdict, "", question.text_de, ""]
+    lines = [verdict, "", html.escape(question.text_de), ""]
     for position, digit in enumerate(perm):
         catalog_index = int(digit)
-        opt = question.options[catalog_index]
+        opt = html.escape(question.options[catalog_index])
         if catalog_index == question.correct_index:
             marker = " ✅"
         elif catalog_index == chosen_index:

@@ -21,14 +21,18 @@ from backend.bot.editing import try_edit
 from backend.bot.handlers.practice import send_question
 from backend.bot.keyboards import (
     EMPTY_KEYBOARD,
+    TRANSLATION_LANG_CODES,
     bundesland_keyboard,
     continue_or_redo_keyboard,
     translation_lang_keyboard,
     ui_lang_keyboard,
 )
-from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, t
+from backend.core.bundesland import BUNDESLAENDER
+from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANG_LABELS, t
 from backend.core.models import User
 from backend.core.users import get_or_create_user
+
+TRANSLATION_LANG_VALUES = {*TRANSLATION_LANG_CODES, "none"}
 
 
 async def _send_current_step(target: Message, user: User) -> None:
@@ -56,6 +60,9 @@ async def handle_start(message: Message, session: AsyncSession) -> None:
 
 async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
     lang = callback.data.split(":")[2]
+    if lang not in UI_LANG_LABELS:
+        await callback.answer()
+        return
     user = await get_or_create_user(session, callback.from_user.id)
     user.ui_lang = lang
     await session.commit()
@@ -69,6 +76,9 @@ async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) 
 
 async def handle_translation_lang_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
     lang = callback.data.split(":")[2]
+    if lang not in TRANSLATION_LANG_VALUES:
+        await callback.answer()
+        return
     user = await get_or_create_user(session, callback.from_user.id)
     user.translation_lang = lang
     await session.commit()
@@ -82,6 +92,9 @@ async def handle_translation_lang_chosen(callback: CallbackQuery, session: Async
 
 async def handle_bundesland_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
     code = callback.data.split(":")[2]
+    if code not in BUNDESLAENDER:
+        await callback.answer()
+        return
     user = await get_or_create_user(session, callback.from_user.id)
     user.bundesland = code
     await session.commit()
