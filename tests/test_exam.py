@@ -245,6 +245,88 @@ async def test_finalize_exam_missed_list_is_capped(db_session):
     assert len(result.missed) == MAX_MISSED_LISTED
 
 
+# --- record_exam_answer (regression: stale/forged-index guard) -----------------
+# `record_exam_answer` is imported locally in each test (not at module level)
+# so that on pre-fix code — where it doesn't exist yet — only these specific
+# tests fail with an ImportError, instead of an import-time failure taking
+# down every other test in this module (including the bot-flow regression
+# tests below, which must fail on behavior, not on collection).
+
+
+async def test_record_exam_answer_accepts_the_expected_index(db_session):
+    from backend.core.exam import record_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+
+    outcome = await record_exam_answer(db_session, exam_session, 0, 0)
+
+    assert outcome.accepted is True
+    assert outcome.expected_index == 0
+    assert exam_session.answers == {"0": 0}
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].mode == "exam"
+    assert attempts[0].chosen_option == 0
+    assert attempts[0].is_correct is True  # _seed_questions sets correct_index=0
+
+
+async def test_record_exam_answer_refuses_a_duplicate_or_mismatched_index(db_session):
+    from backend.core.exam import record_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 0})
+
+    outcome = await record_exam_answer(db_session, exam_session, 0, 1)  # index 0 already answered
+
+    assert outcome.accepted is False
+    assert outcome.expected_index == 1
+    assert exam_session.answers == {"0": 0}  # unchanged
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []  # no duplicate row
+
+
+@pytest.mark.parametrize("index", [40, -1])
+async def test_record_exam_answer_refuses_an_out_of_range_index_without_raising(db_session, index):
+    from backend.core.exam import record_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+
+    outcome = await record_exam_answer(db_session, exam_session, index, 0)
+
+    assert outcome.accepted is False
+    assert outcome.expected_index == 0
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+
+
+@pytest.mark.parametrize("chosen_index", [-1, 7])
+async def test_record_exam_answer_refuses_an_out_of_range_chosen_index(db_session, chosen_index):
+    from backend.core.exam import record_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+
+    outcome = await record_exam_answer(db_session, exam_session, 0, chosen_index)
+
+    assert outcome.accepted is False
+    assert outcome.expected_index == 0
+    assert exam_session.answers == {}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+
+
 # --- is_expired (pure) -----------------------------------------------------------
 
 
@@ -545,6 +627,33 @@ async def test_exam_start_confirm_draws_session_and_sends_q1(db_session, db_sess
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 2  # framing + Q1
     assert "Frage 1/33" in sent[1].text
+    await bot.session.close()
+
+
+async def test_exam_start_confirm_with_no_bundesland_shows_onboarding_and_creates_nothing(
+    db_session, db_sessionmaker
+):
+    # Regression: a Start tap on a leftover framing message after /delete_me
+    # removed and re-created the user row (no bundesland set again) used to
+    # reach draw_exam_questions and crash on rng.sample([], ...) — only
+    # handle_exam_command re-checked bundesland, not this confirm handler.
+    # Seeding a user row with bundesland=None directly simulates that state.
+    await _seed_pool(db_session)
+    await _seed_user(db_session, bundesland=None)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=1, chat_id=42, message_id=10, data="examstart:go", text="..."),
+    )
+
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert sessions == []
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text == t("de", "needs_onboarding")
     await bot.session.close()
 
 
@@ -896,6 +1005,97 @@ async def test_duplicate_exam_answer_callback_records_one_attempt_and_answers_bo
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_stale_keyboard_answer_from_a_different_message_does_not_overwrite_or_duplicate(
+    db_session, db_sessionmaker
+):
+    # Unlike test_duplicate_exam_answer_callback_records_one_attempt_and_answers_both
+    # above (same message_id, already caught by try_edit's not-modified
+    # test-and-set), this simulates a genuinely stale keyboard: an older
+    # /exam message - e.g. left over from a resend on resume - still carries
+    # live buttons for an index that's since been answered elsewhere.
+    # try_edit succeeds here (a distinct, never-before-edited fake message),
+    # so only record_exam_answer's index check can catch it.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:0:0",
+            text="...",
+        ),
+    )
+    # the stale tap: a different message, same index, a different chosen
+    # option so an overwrite would be unmistakable
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2,
+            chat_id=42,
+            message_id=11,
+            data=f"exam:{exam_session.id}:0:1",
+            text="...",
+        ),
+    )
+
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0}  # first value kept, not overwritten
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    assert attempts[0].chosen_option == 0
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # only the first tap's "next question", not a second
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_exam_answer_with_forged_out_of_range_index_is_a_no_op(db_session, db_sessionmaker):
+    # Regression: an index beyond question_ids (e.g. a forged/guessed
+    # callback) used to index straight into exam_session.question_ids and
+    # raise IndexError; record_exam_answer now refuses it as a plain
+    # index-mismatch before ever touching question_ids.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:40:0",
+            text="...",
+        ),
+    )
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {}
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent == []  # no next question sent
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1
     await bot.session.close()
 
 
