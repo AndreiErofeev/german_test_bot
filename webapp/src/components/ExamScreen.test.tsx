@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, fetchExamReview, fetchExamState, startExam, submitExamAnswer } from "../api";
 import type { ExamActiveState, ExamResultPayload } from "../types";
@@ -308,5 +308,84 @@ describe("ExamScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(screen.getByText("Review mistakes")).toBeInTheDocument();
+  });
+
+  // --- countdown-zero resync (reshuffle-under-finger fix) ----------------
+
+  it("resyncs once per expires_at on countdown-zero, retries every 5s while active without reshuffling the rendered options, then lands on the result screen once the server confirms the exam ended", async () => {
+    vi.useFakeTimers();
+    try {
+      const now = new Date("2024-01-01T00:00:00.000Z");
+      vi.setSystemTime(now);
+
+      // Already expired at mount, so the countdown effect's first tick()
+      // fires the zero-sync check immediately (no need to advance timers to
+      // get there).
+      const expiresAt = new Date(now.getTime() - 1000).toISOString();
+      const original = activeState({ expires_at: expiresAt });
+      // Same session, same expires_at, but GET /state reshuffles option
+      // order on every call - the rendered options must NOT pick this up.
+      const reshuffled = activeState({
+        expires_at: expiresAt,
+        question: {
+          ...original.question,
+          options: [
+            { index: 2, text: "C" },
+            { index: 0, text: "A" },
+            { index: 3, text: "D" },
+            { index: 1, text: "B" },
+          ],
+        },
+      });
+      const finished = {
+        active: false as const,
+        last_result: { finished: true as const, score: 12, passed: false, pass_mark: 17, weakest: [] },
+      };
+
+      vi.mocked(fetchExamState)
+        .mockResolvedValueOnce(original) // initial mount fetch
+        .mockResolvedValueOnce(reshuffled) // zero-sync check: still active
+        .mockResolvedValueOnce(finished); // retry ~5s later: exam is over
+
+      render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+
+      // Flush the mount fetch and the countdown effect's immediate
+      // zero-sync check it triggers.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+      // Exactly one zero-sync check fired for this expires_at, not one per
+      // tick (zeroSyncRef guard).
+      expect(fetchExamState).toHaveBeenCalledTimes(2);
+      // The reshuffled response must not have replaced the rendered
+      // question/options.
+      const optionGroup = screen.getByRole("group");
+      expect(within(optionGroup).getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "A",
+        "B",
+        "C",
+        "D",
+      ]);
+
+      // More ticks before the 5s retry elapses must not trigger another
+      // state check.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+      expect(fetchExamState).toHaveBeenCalledTimes(2);
+
+      // The retry timer fires ~5s after the zero-sync response; the server
+      // now confirms the exam ended and the idle-timeout result renders.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(fetchExamState).toHaveBeenCalledTimes(3);
+      expect(screen.getByTestId("exam-result")).toBeInTheDocument();
+      expect(screen.getByText("12/33")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

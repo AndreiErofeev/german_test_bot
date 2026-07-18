@@ -134,4 +134,16 @@ describe("ExamReview", () => {
     await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
     expect(screen.getByText("Back to dashboard")).toBeInTheDocument();
   });
+
+  it("shows the error notice instead of crashing when items comes back empty", async () => {
+    // GET /exam/review can legitimately return no items (e.g. a newer
+    // perfect-score exam finished via the bot in the meantime) - `items[0]`
+    // must not be dereferenced without a guard.
+    vi.mocked(fetchExamReview).mockResolvedValue({ items: [] });
+
+    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+
+    await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
+    expect(screen.getByText("Back to dashboard")).toBeInTheDocument();
+  });
 });
