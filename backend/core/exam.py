@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.i18n import t
-from backend.core.models import ExamSession, Question
+from backend.core.models import Attempt, ExamSession, Question
 
 EXAM_QUESTION_COUNT = 33
 EXAM_GENERAL_COUNT = 30
@@ -97,6 +97,16 @@ def is_expired(exam_session: ExamSession, now: datetime) -> bool:
     return now - exam_session.started_at >= EXAM_DURATION
 
 
+def needs_finalize(exam_session: ExamSession, now: datetime) -> bool:
+    """True when an in-progress exam must be finalized before being resumed
+    or reported: past its time limit, or (defensively) already fully
+    answered but not yet marked finished. Shared by the bot flow and the
+    Mini App API, both of which check this before resuming/reading a
+    session.
+    """
+    return is_expired(exam_session, now) or len(exam_session.answers) >= EXAM_QUESTION_COUNT
+
+
 async def get_in_progress_session(session: AsyncSession, user_id: int) -> ExamSession | None:
     """The user's in-progress exam (``finished_at IS NULL``), or None.
 
@@ -117,6 +127,54 @@ def first_unanswered_index(exam_session: ExamSession) -> int:
         if str(i) not in exam_session.answers:
             return i
     return len(exam_session.question_ids)  # fully answered but not yet finalized (race)
+
+
+@dataclass(frozen=True)
+class AnswerOutcome:
+    """Result of `record_exam_answer`: whether the answer was accepted and
+    recorded. `expected_index` is the index the caller was supposed to
+    submit (== `first_unanswered_index(exam_session)` at call time); on
+    refusal, the API surfaces it in its 409 detail so a confused client can
+    resync.
+    """
+
+    accepted: bool
+    expected_index: int
+
+
+async def record_exam_answer(
+    session: AsyncSession, exam_session: ExamSession, index: int, chosen_index: int
+) -> AnswerOutcome:
+    """Guard-and-record a single exam answer (issue #1/#12): refuses unless
+    `index` is exactly the next unanswered index and `chosen_index` is a
+    valid option (0-3), so neither a stale keyboard tap nor a forged/guessed
+    index can overwrite a stored answer, duplicate an `Attempt` row, or
+    index out of range into `question_ids`. Shared by the bot handler and
+    the Mini App API so both enforce the same rule the same way.
+
+    On acceptance, mirrors the previously-duplicated recording logic: writes
+    `exam_session.answers[str(index)]`, adds an `Attempt(mode="exam")` row,
+    and commits.
+    """
+    expected_index = first_unanswered_index(exam_session)
+    if index != expected_index or not (0 <= chosen_index <= 3):
+        return AnswerOutcome(accepted=False, expected_index=expected_index)
+
+    question = await session.get(Question, exam_session.question_ids[index])
+    answers = dict(exam_session.answers)
+    answers[str(index)] = chosen_index
+    exam_session.answers = answers  # reassign (not mutate) so SQLAlchemy sees the change
+    session.add(
+        Attempt(
+            user_id=exam_session.user_id,
+            question_id=question.id,
+            mode="exam",
+            chosen_option=chosen_index,
+            is_correct=chosen_index == question.correct_index,
+        )
+    )
+    await session.commit()
+    return AnswerOutcome(accepted=True, expected_index=expected_index)
 
 
 async def finalize_exam(

@@ -45,11 +45,13 @@ from backend.core.exam import (
     get_in_progress_session,
     get_missed_review_questions,
     is_expired,
+    needs_finalize,
+    record_exam_answer,
     render_result_card,
 )
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
-from backend.core.models import Attempt, ExamSession, Question, User
+from backend.core.models import ExamSession, Question, User
 from backend.core.randomization import generate_perm
 from backend.core.users import get_or_create_user
 
@@ -249,7 +251,7 @@ async def _resume_or_start_exam(
     """
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
+        if needs_finalize(existing, now):
             await _finalize_and_send_result(bot, chat_id, session, existing, now, user.ui_lang)
         else:
             await _send_exam_question(
@@ -282,7 +284,7 @@ async def handle_exam_command(message: Message, session: AsyncSession, bot: Bot)
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
+        if needs_finalize(existing, now):
             await _finalize_and_send_result(
                 bot, message.chat.id, session, existing, now, user.ui_lang
             )
@@ -313,14 +315,21 @@ async def handle_exam_start_confirm(
     since each edits its own message independently - `_resume_or_start_exam`
     re-checks for an in-progress session first and resumes it instead of
     drawing a second one.
+
+    Also re-checks `user.bundesland` (mirroring `handle_exam_command`): a
+    Start tap on a leftover framing message after `/delete_me` would
+    otherwise reach `draw_exam_questions` with no bundesland set.
     """
     user = await get_or_create_user(session, callback.from_user.id)
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
     if cleared:
-        now = datetime.now(tz=UTC)
-        await _resume_or_start_exam(
-            callback.message, session, sessionmaker, bot, callback.message.chat.id, user, now
-        )
+        if user.bundesland is None:
+            await callback.message.answer(t(user.ui_lang, "needs_onboarding"))
+        else:
+            now = datetime.now(tz=UTC)
+            await _resume_or_start_exam(
+                callback.message, session, sessionmaker, bot, callback.message.chat.id, user, now
+            )
     await callback.answer()
 
 
@@ -365,29 +374,23 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     # the keyboard is the test-and-set, so a duplicate delivery neither
     # records a second Attempt nor advances twice. No reveal — the message
     # just loses its buttons, never showing the correct option.
+    #
+    # record_exam_answer (core.exam) additionally refuses an index that
+    # isn't the exam's next unanswered one (issue #1/#12): a stale keyboard
+    # from an older /exam message can still clear here, but can no longer
+    # overwrite an answer, duplicate an Attempt, or fork the flow.
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
     if cleared:
-        question = await session.get(Question, exam_session.question_ids[index])
-        answers = dict(exam_session.answers)
-        answers[str(index)] = opt
-        exam_session.answers = answers  # reassign (not mutate) so SQLAlchemy sees the change
-        session.add(
-            Attempt(
-                user_id=exam_session.user_id,
-                question_id=question.id,
-                mode="exam",
-                chosen_option=opt,
-                is_correct=opt == question.correct_index,
-            )
-        )
-        await session.commit()
-
-        if len(exam_session.answers) >= EXAM_QUESTION_COUNT:
-            await _finalize_and_send_result(
-                bot, callback.message.chat.id, session, exam_session, now, ui_lang
-            )
-        else:
-            await _send_exam_question(callback.message, session, exam_session, index + 1, ui_lang)
+        outcome = await record_exam_answer(session, exam_session, index, opt)
+        if outcome.accepted:
+            if len(exam_session.answers) >= EXAM_QUESTION_COUNT:
+                await _finalize_and_send_result(
+                    bot, callback.message.chat.id, session, exam_session, now, ui_lang
+                )
+            else:
+                await _send_exam_question(
+                    callback.message, session, exam_session, index + 1, ui_lang
+                )
     await callback.answer()
 
 

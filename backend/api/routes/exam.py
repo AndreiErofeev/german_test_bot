@@ -100,9 +100,11 @@ from backend.core.exam import (
     get_in_progress_session,
     get_missed_review_questions,
     is_expired,
+    needs_finalize,
+    record_exam_answer,
 )
 from backend.core.explanations import explanation_lang, get_explanation
-from backend.core.models import Attempt, ExamSession, Question, User
+from backend.core.models import ExamSession, Question, User
 from backend.core.randomization import IDENTITY_PERM, generate_perm
 
 router = APIRouter(prefix="/api/exam")
@@ -145,7 +147,7 @@ async def start_exam(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT:
+        if needs_finalize(existing, now):
             await finalize_exam(session, existing, now)
         else:
             return await _session_envelope(session, existing, first_unanswered_index(existing))
@@ -172,7 +174,7 @@ async def get_exam_state(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if not (is_expired(existing, now) or len(existing.answers) >= EXAM_QUESTION_COUNT):
+        if not needs_finalize(existing, now):
             return await _session_envelope(session, existing, first_unanswered_index(existing))
         # Expired (or defensively, fully answered) but not yet finalized:
         # finalize here so the timeout result is reachable over REST — the
@@ -220,28 +222,12 @@ async def submit_exam_answer(
     # index (or a stale/skipping client) must neither overwrite the stored
     # answer nor record a duplicate Attempt. The detail carries the expected
     # index so a confused client can resync.
-    expected_index = first_unanswered_index(exam_session)
-    if body.index != expected_index:
+    outcome = await record_exam_answer(session, exam_session, body.index, body.chosen_index)
+    if not outcome.accepted:
         raise HTTPException(
             status_code=409,
-            detail={"message": "index mismatch", "expected_index": expected_index},
+            detail={"message": "index mismatch", "expected_index": outcome.expected_index},
         )
-
-    question = await session.get(Question, exam_session.question_ids[body.index])
-    is_correct = body.chosen_index == question.correct_index
-    answers = dict(exam_session.answers)
-    answers[str(body.index)] = body.chosen_index
-    exam_session.answers = answers  # reassign (not mutate) so SQLAlchemy sees the change
-    session.add(
-        Attempt(
-            user_id=exam_session.user_id,
-            question_id=question.id,
-            mode="exam",
-            chosen_option=body.chosen_index,
-            is_correct=is_correct,
-        )
-    )
-    await session.commit()
 
     next_index = first_unanswered_index(exam_session)
     if next_index >= EXAM_QUESTION_COUNT:
