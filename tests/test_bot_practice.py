@@ -17,7 +17,7 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
-from backend.bot.handlers.practice import format_answer_reveal, send_question
+from backend.bot.handlers.practice import format_answer_reveal, format_question_text, send_question
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
@@ -307,6 +307,41 @@ def test_format_answer_reveal_leads_with_localized_wrong_verdict():
     )
     text = format_answer_reveal(question, chosen_index=1, perm="0123", ui_lang="tr")
     assert text.startswith(t("tr", "answer_wrong"))
+
+
+def test_format_question_text_escapes_html_special_characters():
+    # The exam path (backend/bot/handlers/exam.py) sends this straight into
+    # Telegram's HTML parse mode, so stem/options must never carry raw
+    # HTML-significant characters through from content.
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Recht & Ordnung <Test>",
+        options=["A & B", "<script>", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    text = format_question_text(question, perm="0123")
+    assert "&amp;" in text
+    assert "&lt;script&gt;" in text
+    assert "Recht & Ordnung <Test>" not in text
+    assert "<script>" not in text
+
+
+def test_format_answer_reveal_escapes_html_special_characters():
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Recht & Ordnung <Test>",
+        options=["A & B", "<script>", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    text = format_answer_reveal(question, chosen_index=1, perm="0123", ui_lang="de")
+    assert "&amp;" in text
+    assert "&lt;script&gt;" in text
+    assert "Recht & Ordnung <Test>" not in text
+    assert "<script>" not in text
 
 
 async def test_correct_answer_reveal_carries_the_localized_verdict_line(
