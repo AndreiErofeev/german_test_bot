@@ -7,7 +7,7 @@ Uses a fake aiogram Bot API transport (tests/telegram_fakes.py) so
 """
 
 import pytest
-from aiogram.methods import EditMessageText, SendMessage
+from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
@@ -180,6 +180,39 @@ async def test_duplicate_bundesland_tap_sends_only_one_first_question(db_session
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1  # exactly one first question
+    await bot.session.close()
+
+
+async def test_forged_onboarding_callback_values_are_ignored(db_session, db_sessionmaker):
+    # Callback data is attacker-controlled (any Telegram client can send an
+    # arbitrary string as a button tap). An unrecognized onb:ui:/onb:tr:/
+    # onb:bl: fragment must not be written to the user row - just acked, no
+    # edit, no crash.
+    user = User(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    db_session.add(user)
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=42, message_id=10, data="onb:ui:xx")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=10, data="onb:tr:xx")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=3, chat_id=42, message_id=10, data="onb:bl:ZZ")
+    )
+
+    refreshed = await _get_user(db_session, 42)
+    assert refreshed.ui_lang == "de"
+    assert refreshed.translation_lang == "none"
+    assert refreshed.bundesland == "BY"
+
+    assert not any(isinstance(c, EditMessageText) for c in bot.session.calls)
+    assert not any(isinstance(c, SendMessage) for c in bot.session.calls)
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 3
     await bot.session.close()
 
 
