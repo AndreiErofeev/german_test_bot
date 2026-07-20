@@ -10,22 +10,33 @@ this is the minimal surface to inspect ingested content end to end.
 `?lang=` (issue #8) also adds an `explanation` key sourced from Explanation:
 `{"lang", "why", "hint"}` when a row exists for (id, lang), else `null`. Unlike
 translations, explanations exist for `de` too, so `?lang=de` returns one.
+
+Auth (issue #25): `correct_index` is part of the response body, so this route
+is gated behind `Depends(get_current_user)` like every other Mini App route
+family (`dashboard.py`, `practice.py`, `exam.py`) rather than left open or
+env-gated - #33 adds a second authed catalog-read endpoint
+(`GET /api/questions/browse`), and both catalog reads should follow one auth
+rule rather than diverging.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.api.auth import get_current_user
 from backend.core.db import get_session
 from backend.core.explanations import get_explanation
-from backend.core.models import Question, QuestionTranslation
+from backend.core.models import Question, QuestionTranslation, User
 
 router = APIRouter(prefix="/api")
 
 
 @router.get("/questions/{question_id}")
 async def get_question(
-    question_id: int, lang: str | None = None, session: AsyncSession = Depends(get_session)
+    question_id: int,
+    lang: str | None = None,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(get_current_user),
 ) -> dict:
     question = await session.get(Question, question_id)
     if question is None:
