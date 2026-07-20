@@ -52,6 +52,21 @@ def webapp_url(monkeypatch):
     get_settings.cache_clear()
 
 
+@pytest.fixture
+def no_webapp_url(monkeypatch):
+    """Force the "Mini App not deployed" case regardless of the developer's
+    local `.env`. `Settings.webapp_url` defaults to "" but is also read from
+    `.env` (`SettingsConfigDict(env_file=".env")`), so a machine that has
+    WEBAPP_URL set — as any machine doing live Mini App testing does — would
+    otherwise see the dashboard button and fail the negative assertion.
+    Setting the env var empty overrides the `.env` value.
+    """
+    monkeypatch.setenv("WEBAPP_URL", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 async def _seed_questions(db_session, scope: str, count: int, start: int = 1) -> list[Question]:
     questions = []
     for i in range(start, start + count):
@@ -816,7 +831,9 @@ async def test_answering_all_questions_finalizes_and_sends_result_card(db_sessio
     await bot.session.close()
 
 
-async def test_result_card_has_no_dashboard_button_without_webapp_url(db_session, db_sessionmaker):
+async def test_result_card_has_no_dashboard_button_without_webapp_url(
+    db_session, db_sessionmaker, no_webapp_url
+):
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
     question_ids = [q.id for q in general] + [q.id for q in state]
