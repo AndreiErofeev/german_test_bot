@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from backend.api.routes.browse import router as browse_router
 from backend.api.routes.dashboard import router as dashboard_router
 from backend.api.routes.exam import router as exam_router
 from backend.api.routes.feedback import router as feedback_router
@@ -94,6 +95,12 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Einbuergerungstest Trainer", lifespan=lifespan)
     app.include_router(health_router)
     app.include_router(webhook_router)
+    # browse_router (issue #33) must be registered before questions_router:
+    # both define paths under /api/questions, and questions_router's
+    # /questions/{question_id} has no int converter in the path pattern, so
+    # if it were tried first "/questions/browse" would match it (then 422 on
+    # int-casting "browse") instead of falling through to this route.
+    app.include_router(browse_router)
     app.include_router(questions_router)
     app.include_router(dashboard_router)
     app.include_router(practice_router)

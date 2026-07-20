@@ -324,6 +324,31 @@ body {
   font-size: 14px;
 }
 
+/* Browse mode (issue #33): prev/next + N von TOTAL position indicator */
+.browse-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.browse-screen__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.browse-screen__nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.browse-screen__position {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+}
+
 /* Marked questions list (issue #32) */
 .marked-screen__list {
   list-style: none;

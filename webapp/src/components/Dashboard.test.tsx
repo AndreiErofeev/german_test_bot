@@ -30,6 +30,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -57,6 +58,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -73,6 +75,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -90,6 +93,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -110,6 +114,7 @@ describe("Dashboard", () => {
         onOpenFeedback={onOpenFeedback}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -128,6 +133,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={onOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -137,6 +143,28 @@ describe("Dashboard", () => {
     fireEvent.click(link);
 
     expect(onOpenMarked).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the browse entry point with the pool size and calls onOpenBrowse when clicked", () => {
+    const onOpenBrowse = vi.fn();
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={onOpenBrowse}
+      />,
+    );
+
+    const link = screen.getByTestId("browse-link");
+    expect(link).toHaveTextContent("All questions (310)");
+
+    fireEvent.click(link);
+
+    expect(onOpenBrowse).toHaveBeenCalledTimes(1);
   });
 
   it("calls onOpenSettings when the settings link is clicked", () => {
@@ -149,6 +177,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={onOpenSettings}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -168,6 +197,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -184,6 +214,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -204,6 +235,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={noop}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 
@@ -220,6 +252,7 @@ describe("Dashboard", () => {
         onOpenFeedback={noop}
         onOpenSettings={onOpenSettings}
         onOpenMarked={noopOnOpenMarked}
+        onOpenBrowse={noop}
       />,
     );
 

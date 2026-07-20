@@ -1,4 +1,5 @@
 import type {
+  BrowseResponse,
   DashboardResponse,
   ExamActiveState,
   ExamAnswerResponse,
@@ -63,6 +64,11 @@ export function submitPracticeAnswer(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question_id: questionId, chosen_index: chosenIndex }),
   });
+}
+
+// GET /api/questions/browse?index=N (backend/api/routes/browse.py, issue #33).
+export function fetchBrowseQuestion(initData: string, index: number): Promise<BrowseResponse> {
+  return authedJson<BrowseResponse>(`/api/questions/browse?index=${index}`, initData);
 }
 
 // POST /api/exam/start (backend/api/routes/exam.py). Resumes an in-progress

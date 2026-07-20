@@ -80,6 +80,18 @@ export type SettingsPatch = Partial<{
   auto_unmark_correct: boolean;
 }>;
 
+// Mirrors the JSON contract documented in backend/api/routes/browse.py
+// (issue #33). `chosen_index`/`correct_index` are both null for a question
+// the user has never answered - the client renders no marker (grey) in that
+// case rather than leaking the correct option early.
+export interface BrowseResponse extends QuestionPayload {
+  marked: boolean;
+  index: number;
+  total: number;
+  chosen_index: number | null;
+  correct_index: number | null;
+}
+
 // Mirrors the JSON contract documented in backend/api/routes/marks.py
 // (issue #32).
 export interface MarkedQuestion {
