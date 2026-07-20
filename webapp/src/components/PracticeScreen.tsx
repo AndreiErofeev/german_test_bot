@@ -81,6 +81,10 @@ export function PracticeScreen({
           explanation: response.explanation,
           showExplanation: false,
         });
+        // Server-authoritative: apply_auto_mark may have just changed the
+        // mark state (issue #32 review fix) - reflect that here instead of
+        // leaving `marked` stale until the next GET /practice/next.
+        setMarked(response.marked);
       })
       .catch(() => setState({ status: "error" }))
       .finally(() => setSubmitting(false));

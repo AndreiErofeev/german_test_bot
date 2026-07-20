@@ -60,6 +60,7 @@ describe("PracticeScreen", () => {
       is_correct: false,
       correct_index: 0,
       explanation: { why: "Because reasons.", hint: "Remember it." },
+      marked: false,
     };
     vi.mocked(submitPracticeAnswer).mockResolvedValue(answerResponse);
 
@@ -88,6 +89,7 @@ describe("PracticeScreen", () => {
       is_correct: true,
       correct_index: 2,
       explanation: null,
+      marked: false,
     });
 
     render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
@@ -149,6 +151,7 @@ describe("PracticeScreen", () => {
       is_correct: true,
       correct_index: 2,
       explanation: null,
+      marked: true,
     });
 
     render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
@@ -159,6 +162,40 @@ describe("PracticeScreen", () => {
 
     vi.mocked(fetchPracticeNext).mockResolvedValueOnce({ ...question, marked: false });
     fireEvent.click(screen.getByText("Next"));
+
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+  });
+
+  it("reflects the answer response's marked=true after answering wrong (auto_mark_wrong)", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: false });
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: false,
+      correct_index: 0,
+      explanation: null,
+      marked: true,
+    });
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+
+    fireEvent.click(screen.getByText("Charta")); // catalog index 1, wrong
+
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
+  });
+
+  it("reflects the answer response's marked=false after answering correctly (auto_unmark_correct)", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: true });
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+      marked: false,
+    });
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
+
+    fireEvent.click(screen.getByText("Satzung")); // catalog index 2, correct
 
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
   });

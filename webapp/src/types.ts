@@ -102,6 +102,7 @@ export interface PracticeAnswerResponse {
   is_correct: boolean;
   correct_index: number;
   explanation: ExplanationPayload | null;
+  marked: boolean; // issue #32 review fix: post-auto-mark state, single source of truth for the mark toggle
 }
 
 export interface ExamActiveState {

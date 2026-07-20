@@ -139,3 +139,22 @@ copy i18n'd in de/en/ru/tr.
   time-of-day-dependent flake in `test_bot_scheduler.py` deselected), vitest
   (93 passed), Playwright e2e (2 passed), ruff, and `tsc && vite build` are
   all green; see the implementation report for full output.
+- 2026-07-21 — review fix: `PracticeScreen.tsx`'s mark toggle went stale
+  after every answer, because `apply_auto_mark` runs server-side in
+  `submit_practice_answer` but the client's `marked` state was only ever
+  set from `GET /api/practice/next`, never from the answer response. Since
+  both auto-toggles default on, this was the common path (wrong answer:
+  button kept reading "Mark" until a redundant click; correct answer:
+  mirror-image). Fix: `POST /api/practice/answer` now reads back and
+  returns the post-`apply_auto_mark` `marked` value (one extra `is_marked`
+  select, no change to auto-mark semantics), threaded through
+  `webapp/src/types.ts`'s `PracticeAnswerResponse` and consumed in
+  `handleSelect` via `setMarked(response.marked)` — single source of truth,
+  same principle as the rest of the mark state. Added pytest coverage
+  (`tests/test_practice_api.py`: response-body `marked` assertions in the
+  existing auto-mark-wrong-on and auto-unmark-correct-on tests, TDD'd
+  failing-first) and two new vitest cases in `PracticeScreen.test.tsx`
+  covering the wrong-then-marked and correct-then-unmarked directions.
+  `backend/core/srs.py`/`tests/test_srs.py` untouched. Targeted suites
+  green (25 pytest in `test_practice_api.py`, 95 vitest, `tsc && vite
+  build` clean, ruff clean).

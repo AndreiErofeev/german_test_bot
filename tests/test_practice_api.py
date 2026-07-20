@@ -491,6 +491,8 @@ async def test_practice_answer_marks_wrong_answer_when_auto_mark_wrong_is_on(
     )
 
     assert response.status_code == 200
+    body = response.json()
+    assert body["marked"] is True
     marks = await _marks_for(db_session, user.id)
     assert len(marks) == 1
     assert marks[0].question_id == question.id
@@ -531,6 +533,8 @@ async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_i
     )
 
     assert response.status_code == 200
+    body = response.json()
+    assert body["marked"] is False
     assert await _marks_for(db_session, user.id) == []
 
 
