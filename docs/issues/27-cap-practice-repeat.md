@@ -2,7 +2,7 @@
 id: 27
 title: "Cap immediate practice repetition of a just-failed question"
 github: not filed yet
-status: not started
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-27-cap-practice-repeat
@@ -71,19 +71,40 @@ not replace it — #27 fixes the scheduling pathology, #32 fixes the opacity.
 - Anything user-facing about marking or queue visibility — that is #32.
 
 ## Acceptance criteria
-- [ ] A wrongly-answered question is not re-served as the very next question
+- [x] A wrongly-answered question is not re-served as the very next question
       (or within a small N-question window) when at least one other
       due/unseen question exists — unit test in
       `tests/test_practice_selection.py` reproducing the observed 5x-in-8
       pattern, proven to fail pre-fix
-- [ ] Single-remaining-question edge case (only the just-failed question is
+- [x] Single-remaining-question edge case (only the just-failed question is
       due, nothing else in the pool) still serves it rather than erroring or
       looping — test covers this
-- [ ] Existing SM-2 date-math tests (`tests/test_srs.py`) stay green; correct-
+- [x] Existing SM-2 date-math tests (`tests/test_srs.py`) stay green; correct-
       answer scheduling is unchanged
-- [ ] Full `pytest` suite green, `ruff` clean
+- [x] Full `pytest` suite green, `ruff` clean
 
 ## Status log
 
 - 2026-07-19 — ticket created from UX research finding U2 / rec. 6
 - 2026-07-20 — noted complementary relationship to #32 (manual marking) from the "Leben in DE" comparison; #27 lands first
+- 2026-07-20 — implemented, chose the "exclude last-served id" mechanism (option 1)
+  over the "small due_at offset" mechanism (option 2): option 2 was ruled out
+  because `tests/test_srs.py::test_record_review_wrong_floors_ease_and_is_due_immediately`
+  asserts `state.due_at == now` exactly on a wrong answer, and that test must
+  stay green and unmodified per the ticket. Implementation in
+  `backend/core/practice_selection.py::pick_next_question`: track the most
+  recently served practice question via the last `Attempt` row
+  (`mode="practice"`, ordered by `id desc`), exclude its id from the due-bucket
+  query, and only fall back to re-including it when *both* the due bucket and
+  the unseen bucket are empty (the single-question-pool edge case). Repro test
+  `test_wrong_answer_is_not_reserved_back_to_back_across_a_session` proven red
+  pre-fix (6/8 picks were the wrong question, 4 back-to-back pairs); green
+  post-fix (alternates, 0 back-to-back pairs). Edge case covered by
+  `test_serves_the_only_question_when_the_entire_pool_is_just_failed`. One
+  pre-existing test (`test_interleave_serves_both_unseen_and_due_over_a_run_of_picks`)
+  needed its fixture updated to attribute its synthetic "advance the counter"
+  Attempt to whichever question was actually picked (previously hardcoded to
+  the due question), matching the test's own stated intent ("like real
+  attempts do") now that "last served" is a real signal the code reads.
+  Full `pytest` (471 passed) and `ruff check .` (clean) after the change;
+  `tests/test_srs.py` untouched.

@@ -176,11 +176,13 @@ async def test_interleave_serves_both_unseen_and_due_over_a_run_of_picks(db_sess
     ]
 
     picked_ids = []
+    last_picked = None
     for n in range(2 * NEW_QUESTION_EVERY):
         if n > 0:  # advance the interleave counter between picks, like real attempts do
-            await _make_practice_attempts(db_session, user, due_question, 1)
+            await _make_practice_attempts(db_session, user, last_picked, 1)
         picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
         picked_ids.append(picked.id if picked else None)
+        last_picked = picked
 
     unseen_ids = {q.id for q in unseen_questions}
     assert due_question.id in picked_ids, "due review must be served at least once"
@@ -245,3 +247,74 @@ async def test_returns_none_when_pool_is_empty(db_session):
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked is None
+
+
+# --- immediate-repeat cap (issue #27) --------------------------------------------
+
+
+async def test_wrong_answer_is_not_reserved_back_to_back_across_a_session(db_session):
+    # UX finding U2 / issue #27 repro: a wrongly-answered question is the
+    # only due item, so it wins every non-unseen turn and gets re-served
+    # back-to-back for several picks in a row - observed 5x within one
+    # 8-question session in the click-through. Simulate 8 pick-then-answer
+    # turns (matching how the bot/API actually drive this: record an Attempt
+    # and call record_review right after each pick, before the next pick).
+    # The repeatedly-wrong question must never be served twice in a row
+    # while the pool still has other (unseen) questions to offer instead.
+    user = await _make_user(db_session)
+    wrong_q = await _make_question(db_session, catalog_number=1)
+    await record_review(db_session, user.id, wrong_q.id, is_correct=False, now=NOW)
+    await db_session.commit()
+    for n in range(2, 9):
+        await _make_question(db_session, catalog_number=n)
+
+    picked_ids = []
+    for _ in range(8):
+        picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+        assert picked is not None
+        picked_ids.append(picked.id)
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=picked.id,
+                mode="practice",
+                chosen_option=0,
+                is_correct=picked.id != wrong_q.id,
+            )
+        )
+        await record_review(
+            db_session, user.id, picked.id, is_correct=picked.id != wrong_q.id, now=NOW
+        )
+        await db_session.commit()
+
+    consecutive_repeats = sum(
+        1 for a, b in zip(picked_ids, picked_ids[1:]) if a == b == wrong_q.id
+    )
+    assert consecutive_repeats == 0, (
+        f"wrong_q was re-served back-to-back in this pick sequence: {picked_ids}"
+    )
+
+
+async def test_serves_the_only_question_when_the_entire_pool_is_just_failed(db_session):
+    # Edge case the guard above must not break: if the ENTIRE pool is a
+    # single just-failed question (no unseen, no other due candidate),
+    # excluding the last-served question must not starve the user - it has
+    # to fall back to serving it anyway rather than returning None/looping.
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await record_review(db_session, user.id, question.id, is_correct=False, now=NOW)
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=1,
+            is_correct=False,
+        )
+    )
+    await db_session.commit()
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked is not None
+    assert picked.id == question.id
