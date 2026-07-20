@@ -35,11 +35,15 @@ Response JSON:
                                # it's several entries, so a dedicated
                                # boolean (from the same query as streak_days)
                                # stays a single direct signal either way.
-  "bundesland": null           # the authed user's Bundesland, str | null
+  "bundesland": null,          # the authed user's Bundesland, str | null
                                # (issue #20, UX review F7) - the Mini App
                                # nudges to Settings when this is null. Read
                                # straight off the already-loaded `User` row,
                                # not build_dashboard - no extra query needed.
+  "marked_count": 5            # issue #32: size of the user's manual mark
+                               # set (backend.core.models.QuestionMark) -
+                               # the Mini App's "Marked questions" entry
+                               # point count.
 }
 ```
 """
@@ -47,13 +51,14 @@ Response JSON:
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
 from backend.core.config import get_settings
 from backend.core.dashboard import build_dashboard
 from backend.core.db import get_session
-from backend.core.models import User
+from backend.core.models import QuestionMark, User
 
 router = APIRouter(prefix="/api")
 
@@ -65,6 +70,9 @@ async def get_dashboard(
 ) -> dict:
     dashboard = await build_dashboard(session, user)
     settings = get_settings()
+    marked_count = await session.scalar(
+        select(func.count()).select_from(QuestionMark).where(QuestionMark.user_id == user.id)
+    )
     return {
         "ui_lang": user.ui_lang,
         "readiness": dashboard.readiness,
@@ -91,4 +99,5 @@ async def get_dashboard(
         "ads_enabled": settings.ads_enabled,
         "has_attempts": dashboard.has_attempts,
         "bundesland": user.bundesland,
+        "marked_count": marked_count or 0,
     }

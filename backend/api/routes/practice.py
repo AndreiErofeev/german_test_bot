@@ -20,6 +20,7 @@ Response JSON (`GET /api/practice/next`):
                                                     # not the display position
   "translation": {"text": "...", "options": [{"index": 2, "text": "..."}, ...]} | null,
   "image_url": "/images/general_021.png" | null,
+  "marked": false,   # issue #32: whether the authed user has bookmarked this question
   "no_more": false
 }
 ```
@@ -50,6 +51,7 @@ from backend.api.auth import get_current_user
 from backend.bot.handlers.practice import translations_enabled
 from backend.core.db import get_session
 from backend.core.explanations import explanation_lang, get_explanation
+from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.randomization import generate_perm
@@ -102,7 +104,8 @@ async def get_next_question(
             )
         )
     perm = generate_perm(question.options)
-    return {**question_payload(question, translation, perm), "no_more": False}
+    marked = await is_marked(session, user.id, question.id)
+    return {**question_payload(question, translation, perm), "marked": marked, "no_more": False}
 
 
 class PracticeAnswerRequest(BaseModel):
@@ -131,6 +134,7 @@ async def submit_practice_answer(
         )
     )
     await record_review(session, user.id, question.id, is_correct)
+    await apply_auto_mark(session, user, question.id, is_correct)
     await session.commit()
 
     explanation = await get_explanation(session, question.id, explanation_lang(user))

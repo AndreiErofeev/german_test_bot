@@ -3,6 +3,7 @@ import { fetchDashboard } from "./api";
 import { Dashboard } from "./components/Dashboard";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
+import { MarkedScreen } from "./components/MarkedScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -16,10 +17,10 @@ type LoadState =
   | { status: "error" };
 
 // No router library (issue #11 resolution): a single view switch. Leaving
-// practice/exam/feedback/settings always returns to "dashboard" and
-// refetches it, so it reflects attempts (or feedback, or settings) just
-// recorded by the flow the user was in.
-type View = "dashboard" | "practice" | "exam" | "feedback" | "settings";
+// practice/exam/feedback/settings/marked always returns to "dashboard" and
+// refetches it, so it reflects attempts (or feedback, settings, or mark
+// changes) just recorded by the flow the user was in.
+type View = "dashboard" | "practice" | "exam" | "feedback" | "settings" | "marked";
 
 export default function App() {
   const initData = getInitData();
@@ -69,6 +70,12 @@ export default function App() {
     );
   }
 
+  if (view === "marked" && state.status === "ready") {
+    return (
+      <MarkedScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
+    );
+  }
+
   if (view === "settings" && state.status === "ready") {
     return (
       <SettingsScreen
@@ -110,6 +117,7 @@ export default function App() {
       onStartExam={() => setView("exam")}
       onOpenFeedback={() => setView("feedback")}
       onOpenSettings={() => setView("settings")}
+      onOpenMarked={() => setView("marked")}
     />
   );
 }

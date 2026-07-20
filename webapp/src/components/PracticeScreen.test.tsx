@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchPracticeNext, submitPracticeAnswer } from "../api";
+import { fetchPracticeNext, markQuestion, submitPracticeAnswer, unmarkQuestion } from "../api";
 import type { PracticeAnswerResponse, PracticeNextResponse } from "../types";
 import { PracticeScreen } from "./PracticeScreen";
 
@@ -20,11 +20,14 @@ const question: PracticeNextResponse = {
   ],
   translation: null,
   image_url: null,
+  marked: false,
 };
 
 beforeEach(() => {
   vi.mocked(fetchPracticeNext).mockReset();
   vi.mocked(submitPracticeAnswer).mockReset();
+  vi.mocked(markQuestion).mockReset();
+  vi.mocked(unmarkQuestion).mockReset();
 });
 
 describe("PracticeScreen", () => {
@@ -97,5 +100,66 @@ describe("PracticeScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
     expect(fetchPracticeNext).toHaveBeenCalledTimes(2);
+  });
+
+  // --- manual mark/unmark (issue #32) ------------------------------------------
+
+  it("shows Mark for an unmarked question and marks it on click", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: false });
+    vi.mocked(markQuestion).mockResolvedValue({ marked: true });
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+
+    fireEvent.click(screen.getByTestId("mark-toggle"));
+
+    expect(markQuestion).toHaveBeenCalledWith("init-data", 42);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
+  });
+
+  it("shows Unmark for a marked question and unmarks it on click", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: true });
+    vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
+
+    fireEvent.click(screen.getByTestId("mark-toggle"));
+
+    expect(unmarkQuestion).toHaveBeenCalledWith("init-data", 42);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+  });
+
+  it("leaves the mark state unchanged when the mark request fails", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: false });
+    vi.mocked(markQuestion).mockRejectedValue(new Error("network error"));
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+
+    fireEvent.click(screen.getByTestId("mark-toggle"));
+
+    await waitFor(() => expect(markQuestion).toHaveBeenCalled());
+    expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark");
+  });
+
+  it("resets the mark toggle to the new question's state after Next", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce({ ...question, marked: true });
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+    });
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
+
+    fireEvent.click(screen.getByText("Satzung"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce({ ...question, marked: false });
+    fireEvent.click(screen.getByText("Next"));
+
+    await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
   });
 });

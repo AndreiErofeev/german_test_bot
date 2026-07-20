@@ -30,6 +30,7 @@ from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
+from backend.core.marks import apply_auto_mark
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.randomization import IDENTITY_PERM, generate_perm, is_placeholder_options, permute
@@ -237,6 +238,7 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
             )
         )
         await record_review(session, user.id, question.id, is_correct)
+        await apply_auto_mark(session, user, question.id, is_correct)
         await session.commit()
     await callback.answer()
 

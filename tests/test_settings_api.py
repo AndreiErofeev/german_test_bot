@@ -77,6 +77,8 @@ async def test_get_settings_returns_defaults_for_new_user(
         "bundesland": None,
         "reminder_time": None,
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
+        "auto_mark_wrong": True,
+        "auto_unmark_correct": True,
     }
 
 
@@ -355,3 +357,59 @@ async def test_patch_reminder_time_roundtrips_with_reminder_eligibility(
 
     due_after_off = await due_for_reminder(db_session, now_berlin)
     assert user.id not in {u.id for u in due_after_off}
+
+
+# --- auto-mark settings (issue #32) --------------------------------------------
+
+
+async def test_patch_settings_round_trips_auto_mark_booleans(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    init_data = build_init_data(user_id=1313)
+    headers = {"Authorization": f"tma {init_data}"}
+
+    response = await client.patch(
+        "/api/me/settings",
+        json={"auto_mark_wrong": False, "auto_unmark_correct": False},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["auto_mark_wrong"] is False
+    assert body["auto_unmark_correct"] is False
+
+    get_response = await client.get("/api/me/settings", headers=headers)
+    assert get_response.json()["auto_mark_wrong"] is False
+    assert get_response.json()["auto_unmark_correct"] is False
+
+
+async def test_patch_settings_rejects_non_boolean_auto_mark_wrong(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    init_data = build_init_data(user_id=1314)
+
+    response = await client.patch(
+        "/api/me/settings",
+        json={"auto_mark_wrong": "not-a-bool"},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 422
+
+
+async def test_patch_settings_rejects_non_boolean_auto_unmark_correct(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    init_data = build_init_data(user_id=1315)
+
+    response = await client.patch(
+        "/api/me/settings",
+        json={"auto_unmark_correct": "not-a-bool"},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 422

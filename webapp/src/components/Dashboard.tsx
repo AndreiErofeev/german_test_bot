@@ -12,12 +12,14 @@ export function Dashboard({
   onStartExam,
   onOpenFeedback,
   onOpenSettings,
+  onOpenMarked,
 }: {
   data: DashboardResponse;
   onStartPractice: () => void;
   onStartExam: () => void;
   onOpenFeedback: () => void;
   onOpenSettings: () => void;
+  onOpenMarked: () => void;
 }) {
   const strings = stringsFor(data.ui_lang);
 
@@ -45,6 +47,9 @@ export function Dashboard({
       <MasteryBars mastery={data.mastery} strings={strings} />
       <WeakestQuestions questions={data.weakest_questions} strings={strings} />
       <AdBanner adsEnabled={data.ads_enabled} />
+      <button className="btn btn--text" onClick={onOpenMarked} data-testid="marked-link">
+        {strings.markedLinkLabel} ({data.marked_count})
+      </button>
       <button className="btn btn--text" onClick={onOpenSettings} data-testid="settings-link">
         {strings.settingsLinkLabel}
       </button>

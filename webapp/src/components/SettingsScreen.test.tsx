@@ -16,6 +16,8 @@ const baseSettings: SettingsResponse = {
   bundesland: "BW",
   reminder_time: null,
   reminder_hour_choices: [7, 8, 12, 18, 20, 21],
+  auto_mark_wrong: true,
+  auto_unmark_correct: true,
 };
 
 const noop = () => {};
@@ -47,6 +49,8 @@ describe("SettingsScreen", () => {
     expect(screen.getByLabelText("Show translation on questions")).toBeChecked();
     expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
     expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("off");
+    expect(screen.getByLabelText("Automatically mark wrong answers")).toBeChecked();
+    expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked();
   });
 
   it("shows an error notice when the initial fetch fails", async () => {
@@ -192,6 +196,56 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(onUiLangChange).toHaveBeenCalledWith("de"));
     // the screen itself re-renders in the new language immediately
     expect(await screen.findByText("Einstellungen")).toBeInTheDocument();
+  });
+
+  it("PATCHes auto_mark_wrong when its checkbox is toggled off", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, auto_mark_wrong: false });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Automatically mark wrong answers")).toBeChecked(),
+    );
+
+    fireEvent.click(screen.getByLabelText("Automatically mark wrong answers"));
+
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { auto_mark_wrong: false });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Automatically mark wrong answers")).not.toBeChecked(),
+    );
+  });
+
+  it("PATCHes auto_unmark_correct when its checkbox is toggled off", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, auto_unmark_correct: false });
+
+    render(
+      <SettingsScreen
+        initData="init-data"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked(),
+    );
+
+    fireEvent.click(screen.getByLabelText("Automatically unmark once answered right"));
+
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { auto_unmark_correct: false });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Automatically unmark once answered right")).not.toBeChecked(),
+    );
   });
 
   it("calls onOpenFeedback when the feedback link is clicked", async () => {

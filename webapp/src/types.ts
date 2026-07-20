@@ -25,6 +25,7 @@ export interface DashboardResponse {
   ads_enabled: boolean;
   has_attempts: boolean; // cold-start signal (issue #20): false -> empty state instead of the readiness hero
   bundesland: string | null; // null -> settings nudge (issue #20)
+  marked_count: number; // issue #32: size of the user's manual mark set
 }
 
 // Mirrors the JSON contract documented in backend/api/routes/practice.py /
@@ -50,7 +51,11 @@ export interface QuestionPayload {
   image_url: string | null;
 }
 
-export type PracticeNextResponse = { no_more: true } | ({ no_more: false } & QuestionPayload);
+// `marked` (issue #32) rides alongside QuestionPayload rather than on it -
+// QuestionPayload is also used by the exam routes, which never mark.
+export type PracticeNextResponse =
+  | { no_more: true }
+  | ({ no_more: false; marked: boolean } & QuestionPayload);
 
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
@@ -61,6 +66,8 @@ export interface SettingsResponse {
   bundesland: string | null;
   reminder_time: string | null; // "HH:MM" or null (opted out)
   reminder_hour_choices: number[];
+  auto_mark_wrong: boolean; // issue #32, default true
+  auto_unmark_correct: boolean; // issue #32, default true
 }
 
 export type SettingsPatch = Partial<{
@@ -69,7 +76,22 @@ export type SettingsPatch = Partial<{
   show_translations: boolean;
   bundesland: string;
   reminder_time: string | null;
+  auto_mark_wrong: boolean;
+  auto_unmark_correct: boolean;
 }>;
+
+// Mirrors the JSON contract documented in backend/api/routes/marks.py
+// (issue #32).
+export interface MarkedQuestion {
+  question_id: number;
+  catalog_number: number;
+  scope: string;
+  text_de: string;
+}
+
+export interface MarksResponse {
+  marks: MarkedQuestion[];
+}
 
 export interface ExplanationPayload {
   why: string;
