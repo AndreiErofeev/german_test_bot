@@ -29,6 +29,27 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 17–20, 22 | UX run: command menu + /help, exam framing/exit, localization polish, retention surfacing, exam review mode | **merged to main** (2026-07-12 UX run, from `docs/2026-07-12-ux-review.md`) |
 | 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
+| 25–33 | Pre-deploy queue — see the ordered list below | **not started** (tickets in `docs/issues/`) |
+
+### Pre-deploy queue (ordered, 2026-07-20)
+
+Order set after the "Leben in DE" competitor pass
+(`docs/2026-07-19-competitor-and-ux-research.md` §1). Tickets #31/#32/#33 are new
+from that pass and take priority over the earlier UX-cluster items, because they
+sit in the first ten minutes of a new user's session — the question view — where
+the market leader is currently better than us.
+
+| Order | # | Why here |
+|---|---|---|
+| 1 | **25** — gate unauthenticated `GET /api/questions/{id}` | Security, cheap, and #33 adds a second catalog-read surface — settle the auth rule once, first |
+| 2 | **31** — inline per-option translation | Highest impact-to-effort in the backlog; frontend-only; supersedes U15 in #30 |
+| 3 | **27** — cap immediate practice repeat | Fixes the scheduling pathology before #32 exposes the queue to the user |
+| 4 | **32** — manual marking + auto-mark settings | Gives the user a lever on the review set; complements (does not replace) #27 |
+| 5 | **33** — browse mode | Largest of the three; blocked by #25 and #32 |
+| 6 | **26** — exam-result entry point (U1) | Highest UX-per-effort of the original UX stream; frontend-only |
+| 7 | **28** — fix the Mastery widget (U3) | #33 makes an honest coverage count available first |
+| 8 | **29** — humanize Readiness floor (U11) | |
+| 9 | **30** — polish cluster (U4–U14) | Last: broadest, least individually blocking |
 
 Migration chain is linear `0001..0010`. `main` carries all of 1/3/4/4b/5–13/15–20/22. Everything through issue 9 (`d7c9e64`) is on origin; **both 2026-07-12 runs (~48 commits: issues 15/10/11/12/13/16, the UX run 17–20/22, and fixes) plus the 2026-07-18 hardening run (9 commits) are local — not yet pushed** (push is the owner's call).
 
