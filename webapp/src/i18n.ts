@@ -44,7 +44,6 @@ export interface Strings {
   stopButton: string;
   nextButton: string;
   whyButton: string;
-  translationToggleLabel: string;
   // Practice screen
   practiceDoneTitle: string;
   practiceDoneBody: string;
@@ -117,7 +116,6 @@ export const STRINGS: Record<Lang, Strings> = {
     stopButton: "Stopp",
     nextButton: "Weiter",
     whyButton: "Warum?",
-    translationToggleLabel: "Übersetzung anzeigen",
     practiceDoneTitle: "Geschafft!",
     practiceDoneBody:
       "Du hast alle fälligen Fragen für jetzt geübt. Schau später wieder vorbei.",
@@ -182,7 +180,6 @@ export const STRINGS: Record<Lang, Strings> = {
     stopButton: "Stop",
     nextButton: "Next",
     whyButton: "Why?",
-    translationToggleLabel: "Show translation",
     practiceDoneTitle: "All done!",
     practiceDoneBody: "You've practiced all the questions due for now. Check back later.",
     examFramingTitle: "Exam simulation",
@@ -247,7 +244,6 @@ export const STRINGS: Record<Lang, Strings> = {
     stopButton: "Стоп",
     nextButton: "Дальше",
     whyButton: "Почему?",
-    translationToggleLabel: "Показать перевод",
     practiceDoneTitle: "Готово!",
     practiceDoneBody: "Вы разобрали все вопросы, доступные на данный момент. Загляните позже.",
     examFramingTitle: "Пробный экзамен",
@@ -311,7 +307,6 @@ export const STRINGS: Record<Lang, Strings> = {
     stopButton: "Dur",
     nextButton: "Devam",
     whyButton: "Neden?",
-    translationToggleLabel: "Çeviriyi göster",
     practiceDoneTitle: "Tamamlandı!",
     practiceDoneBody: "Şu an için sırası gelen tüm soruları çalıştın. Daha sonra tekrar bak.",
     examFramingTitle: "Deneme sınavı",

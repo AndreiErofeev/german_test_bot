@@ -271,7 +271,7 @@ export function ExamScreen({
         timeLeft={formatCountdown(timeLeftMs)}
         strings={strings}
       />
-      <QuestionCard question={data.question} strings={strings} />
+      <QuestionCard question={data.question} />
       <OptionList options={data.question.options} disabled={submitting} onSelect={handleSelect} />
     </div>
   );

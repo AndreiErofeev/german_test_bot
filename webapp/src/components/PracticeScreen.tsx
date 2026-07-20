@@ -113,9 +113,10 @@ export function PracticeScreen({
       <button className="btn btn--text" onClick={onExit}>
         {strings.stopButton}
       </button>
-      <QuestionCard question={question} strings={strings} />
+      <QuestionCard question={question} />
       <OptionList
         options={question.options}
+        translations={question.translation?.options}
         disabled={submitting || state.status === "revealed"}
         onSelect={(index) => handleSelect(question, index)}
         reveal={reveal}
