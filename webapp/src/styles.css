@@ -299,6 +299,12 @@ body {
   flex-direction: column;
 }
 
+.practice-screen__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .practice-screen__actions {
   display: flex;
   flex-direction: column;
@@ -315,6 +321,30 @@ body {
   background: var(--tg-theme-secondary-bg-color);
   border-radius: 10px;
   padding: 12px;
+  font-size: 14px;
+}
+
+/* Marked questions list (issue #32) */
+.marked-screen__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.marked-screen__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: 10px;
+}
+
+.marked-screen__text {
   font-size: 14px;
 }
 

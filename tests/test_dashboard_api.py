@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from backend.core.config import get_settings
 from backend.core.db import get_session
-from backend.core.models import Attempt, Question, User
+from backend.core.models import Attempt, Question, QuestionMark, User
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
 
@@ -88,6 +88,7 @@ async def test_dashboard_returns_contract_for_authed_user(
         "ads_enabled": False,
         "has_attempts": False,
         "bundesland": None,
+        "marked_count": 0,
     }
     assert 0.0 <= body["readiness"] <= 1.0
 
@@ -175,6 +176,57 @@ async def test_dashboard_has_attempts_true_and_bundesland_set(
     body = response.json()
     assert body["has_attempts"] is True
     assert body["bundesland"] == "BY"
+
+
+async def test_dashboard_marked_count_reflects_the_users_marks(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+
+    q1 = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Frage 1?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    q2 = Question(
+        catalog_number=2,
+        scope="general",
+        text_de="Frage 2?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    db_session.add_all([q1, q2])
+    await db_session.commit()
+    await db_session.refresh(q1)
+    await db_session.refresh(q2)
+
+    user = User(tg_user_id=555666777)
+    other_user = User(tg_user_id=555666778)
+    db_session.add_all([user, other_user])
+    await db_session.commit()
+    await db_session.refresh(user)
+    await db_session.refresh(other_user)
+
+    db_session.add_all(
+        [
+            QuestionMark(user_id=user.id, question_id=q1.id),
+            QuestionMark(user_id=user.id, question_id=q2.id),
+            QuestionMark(user_id=other_user.id, question_id=q1.id),
+        ]
+    )
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=555666777)
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["marked_count"] == 2
 
 
 async def test_dashboard_lists_weakest_questions_with_truncated_text(

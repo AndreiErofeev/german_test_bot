@@ -86,6 +86,14 @@ export interface Strings {
   settingsSavingLabel: string;
   settingsSavedLabel: string;
   settingsSaveErrorLabel: string;
+  // Manual marking (issue #32)
+  markButton: string;
+  unmarkButton: string;
+  markedLinkLabel: string;
+  markedTitle: string;
+  markedEmpty: string;
+  settingsAutoMarkWrongLabel: string;
+  settingsAutoUnmarkCorrectLabel: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -155,6 +163,13 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Speichert…",
     settingsSavedLabel: "Gespeichert",
     settingsSaveErrorLabel: "Konnte nicht gespeichert werden. Versuche es erneut.",
+    markButton: "Markieren",
+    unmarkButton: "Entmarkieren",
+    markedLinkLabel: "Markierte Fragen",
+    markedTitle: "Markierte Fragen",
+    markedEmpty: "Noch keine markierten Fragen.",
+    settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
+    settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
   },
   en: {
     readinessLabel: "Readiness",
@@ -218,6 +233,13 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Saving…",
     settingsSavedLabel: "Saved",
     settingsSaveErrorLabel: "Couldn't save. Please try again.",
+    markButton: "Mark",
+    unmarkButton: "Unmark",
+    markedLinkLabel: "Marked questions",
+    markedTitle: "Marked questions",
+    markedEmpty: "No marked questions yet.",
+    settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
+    settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -282,6 +304,13 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Сохранение…",
     settingsSavedLabel: "Сохранено",
     settingsSaveErrorLabel: "Не удалось сохранить. Попробуйте ещё раз.",
+    markButton: "Отметить",
+    unmarkButton: "Снять отметку",
+    markedLinkLabel: "Отмеченные вопросы",
+    markedTitle: "Отмеченные вопросы",
+    markedEmpty: "Пока нет отмеченных вопросов.",
+    settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
+    settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -345,6 +374,13 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Kaydediliyor…",
     settingsSavedLabel: "Kaydedildi",
     settingsSaveErrorLabel: "Kaydedilemedi. Lütfen tekrar deneyin.",
+    markButton: "İşaretle",
+    unmarkButton: "İşareti kaldır",
+    markedLinkLabel: "İşaretli sorular",
+    markedTitle: "İşaretli sorular",
+    markedEmpty: "Henüz işaretli soru yok.",
+    settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
+    settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
   },
 };
 

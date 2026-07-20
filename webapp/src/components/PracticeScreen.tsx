@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchPracticeNext, submitPracticeAnswer } from "../api";
+import { fetchPracticeNext, markQuestion, submitPracticeAnswer, unmarkQuestion } from "../api";
 import { stringsFor } from "../i18n";
 import type { ExplanationPayload, QuestionPayload } from "../types";
 import { AdBanner } from "./AdBanner";
@@ -38,12 +38,21 @@ export function PracticeScreen({
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<PracticeState>({ status: "loading" });
   const [submitting, setSubmitting] = useState(false);
+  // Mark state (issue #32) travels alongside `state` rather than inside it -
+  // it's a property of the currently-shown question, not of the
+  // loading/question/revealed/done/error phase.
+  const [marked, setMarked] = useState(false);
 
   const loadNext = useCallback(() => {
     setState({ status: "loading" });
     fetchPracticeNext(initData)
       .then((response) => {
-        setState(response.no_more ? { status: "done" } : { status: "question", question: response });
+        if (response.no_more) {
+          setState({ status: "done" });
+          return;
+        }
+        setState({ status: "question", question: response });
+        setMarked(response.marked);
       })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
@@ -51,6 +60,14 @@ export function PracticeScreen({
   useEffect(() => {
     loadNext();
   }, [loadNext]);
+
+  // Optimistic-free, same as SettingsScreen: `marked` only flips once the
+  // server confirms the write, and stays as-is on failure.
+  function handleToggleMark(questionId: number) {
+    const wasMarked = marked;
+    const request = wasMarked ? unmarkQuestion(initData, questionId) : markQuestion(initData, questionId);
+    request.then(() => setMarked(!wasMarked)).catch(() => {});
+  }
 
   function handleSelect(question: QuestionPayload, chosenIndex: number) {
     setSubmitting(true);
@@ -64,6 +81,10 @@ export function PracticeScreen({
           explanation: response.explanation,
           showExplanation: false,
         });
+        // Server-authoritative: apply_auto_mark may have just changed the
+        // mark state (issue #32 review fix) - reflect that here instead of
+        // leaving `marked` stale until the next GET /practice/next.
+        setMarked(response.marked);
       })
       .catch(() => setState({ status: "error" }))
       .finally(() => setSubmitting(false));
@@ -110,9 +131,18 @@ export function PracticeScreen({
 
   return (
     <div className="practice-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.stopButton}
-      </button>
+      <div className="practice-screen__header">
+        <button className="btn btn--text" onClick={onExit}>
+          {strings.stopButton}
+        </button>
+        <button
+          className="btn btn--text"
+          onClick={() => handleToggleMark(question.question_id)}
+          data-testid="mark-toggle"
+        >
+          {marked ? strings.unmarkButton : strings.markButton}
+        </button>
+      </div>
       <QuestionCard question={question} />
       <OptionList
         options={question.options}

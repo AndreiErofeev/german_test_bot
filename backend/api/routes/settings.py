@@ -14,7 +14,9 @@ Response JSON (GET, and PATCH's updated echo):
   "show_translations": true,
   "bundesland": "BW" | ... | null,
   "reminder_time": "07:00" | null,           # HH:MM, Europe/Berlin wall-clock
-  "reminder_hour_choices": [7, 8, 12, 18, 20, 21]
+  "reminder_hour_choices": [7, 8, 12, 18, 20, 21],
+  "auto_mark_wrong": true,                    # issue #32, default on
+  "auto_unmark_correct": true                 # issue #32, default on
 }
 ```
 `reminder_hour_choices` mirrors `backend.core.reminders.REMINDER_HOUR_CHOICES`
@@ -23,13 +25,14 @@ duplicating the preset list. All fields are `null`/default until the
 matching onboarding step (issue #5) has run.
 
 Request JSON (PATCH): any subset of `ui_lang`, `translation_lang`,
-`show_translations`, `bundesland`, `reminder_time`; omitted fields are left
-unchanged. Whitelist-validated server-side (422 on an unrecognized
-language/Bundesland code, a non-bool `show_translations`, or a
-`reminder_time` that isn't one of the preset hours or `null` to opt out).
-`ui_lang`/`translation_lang`/`bundesland` cannot be cleared back to `null`
-via this endpoint (only onboarding leaves them unset) - an explicit `null`
-for those three is rejected the same as an unrecognized value.
+`show_translations`, `bundesland`, `reminder_time`, `auto_mark_wrong`,
+`auto_unmark_correct`; omitted fields are left unchanged.
+Whitelist-validated server-side (422 on an unrecognized language/Bundesland
+code, a non-bool `show_translations`/`auto_mark_wrong`/`auto_unmark_correct`,
+or a `reminder_time` that isn't one of the preset hours or `null` to opt
+out). `ui_lang`/`translation_lang`/`bundesland` cannot be cleared back to
+`null` via this endpoint (only onboarding leaves them unset) - an explicit
+`null` for those three is rejected the same as an unrecognized value.
 """
 
 from __future__ import annotations
@@ -61,6 +64,8 @@ def _settings_payload(user: User) -> dict:
         "bundesland": user.bundesland,
         "reminder_time": user.reminder_time.strftime("%H:%M") if user.reminder_time else None,
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
+        "auto_mark_wrong": user.auto_mark_wrong,
+        "auto_unmark_correct": user.auto_unmark_correct,
     }
 
 
@@ -75,6 +80,8 @@ class SettingsPatchRequest(BaseModel):
     show_translations: bool | None = None
     bundesland: str | None = None
     reminder_time: str | None = None
+    auto_mark_wrong: bool | None = None
+    auto_unmark_correct: bool | None = None
 
 
 def _parse_reminder_time(value: str | None) -> time | None:
@@ -110,6 +117,10 @@ async def patch_settings_endpoint(
         raise HTTPException(status_code=422, detail="invalid bundesland")
     if "show_translations" in updates and not isinstance(updates["show_translations"], bool):
         raise HTTPException(status_code=422, detail="invalid show_translations")
+    if "auto_mark_wrong" in updates and not isinstance(updates["auto_mark_wrong"], bool):
+        raise HTTPException(status_code=422, detail="invalid auto_mark_wrong")
+    if "auto_unmark_correct" in updates and not isinstance(updates["auto_unmark_correct"], bool):
+        raise HTTPException(status_code=422, detail="invalid auto_unmark_correct")
     reminder_time = None
     if "reminder_time" in updates:
         reminder_time = _parse_reminder_time(updates["reminder_time"])
@@ -122,6 +133,10 @@ async def patch_settings_endpoint(
         user.show_translations = updates["show_translations"]
     if "bundesland" in updates:
         user.bundesland = updates["bundesland"]
+    if "auto_mark_wrong" in updates:
+        user.auto_mark_wrong = updates["auto_mark_wrong"]
+    if "auto_unmark_correct" in updates:
+        user.auto_unmark_correct = updates["auto_unmark_correct"]
     if "reminder_time" in updates:
         # commits on its own (backend.core.reminders, issue #13's helper,
         # reused rather than duplicating the `user.reminder_time = ...`

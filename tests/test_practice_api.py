@@ -12,7 +12,15 @@ from sqlalchemy import select
 from backend.core.config import get_settings
 from backend.core.db import get_session
 from backend.core.explanations import REAL_EXPLANATION_LANGS  # noqa: F401  (documents lang set)
-from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, SrsState, User
+from backend.core.models import (
+    Attempt,
+    Explanation,
+    Question,
+    QuestionMark,
+    QuestionTranslation,
+    SrsState,
+    User,
+)
 from backend.core.practice_selection import pick_next_question
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
@@ -223,6 +231,34 @@ async def test_practice_next_excludes_translation_when_toggled_off(
     assert response.json()["translation"] is None
 
 
+async def test_practice_next_marked_is_false_for_an_unmarked_question(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["marked"] is False
+
+
+async def test_practice_next_marked_is_true_for_a_marked_question(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["marked"] is True
+
+
 async def test_practice_next_returns_no_more_when_pool_exhausted(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
@@ -427,3 +463,98 @@ async def test_practice_answer_srs_state_is_read_by_bots_pick_next_question(
     next_question = await pick_next_question(db_session, user.id, user.bundesland)
     assert next_question is not None
     assert next_question.id == question.id
+
+
+# --- auto-mark / auto-unmark (issue #32) ----------------------------------------
+
+
+async def _marks_for(db_session, user_id: int) -> list[QuestionMark]:
+    return (
+        (await db_session.execute(select(QuestionMark).where(QuestionMark.user_id == user_id)))
+        .scalars()
+        .all()
+    )
+
+
+async def test_practice_answer_marks_wrong_answer_when_auto_mark_wrong_is_on(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_mark_wrong=True)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 1},  # wrong
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["marked"] is True
+    marks = await _marks_for(db_session, user.id)
+    assert len(marks) == 1
+    assert marks[0].question_id == question.id
+
+
+async def test_practice_answer_does_not_mark_wrong_answer_when_auto_mark_wrong_is_off(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_mark_wrong=False)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 1},  # wrong
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    assert await _marks_for(db_session, user.id) == []
+
+
+async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_is_on(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=True)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},  # correct
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["marked"] is False
+    assert await _marks_for(db_session, user.id) == []
+
+
+async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_correct_is_off(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=False)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},  # correct
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    marks = await _marks_for(db_session, user.id)
+    assert len(marks) == 1
+    assert marks[0].question_id == question.id

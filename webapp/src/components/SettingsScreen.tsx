@@ -151,6 +151,24 @@ export function SettingsScreen({
         />
       </label>
 
+      <label className="settings-screen__field settings-screen__field--checkbox">
+        <span>{strings.settingsAutoMarkWrongLabel}</span>
+        <input
+          type="checkbox"
+          checked={data.auto_mark_wrong}
+          onChange={(event) => save({ auto_mark_wrong: event.target.checked })}
+        />
+      </label>
+
+      <label className="settings-screen__field settings-screen__field--checkbox">
+        <span>{strings.settingsAutoUnmarkCorrectLabel}</span>
+        <input
+          type="checkbox"
+          checked={data.auto_unmark_correct}
+          onChange={(event) => save({ auto_unmark_correct: event.target.checked })}
+        />
+      </label>
+
       <label className="settings-screen__field">
         <span>{strings.settingsBundeslandLabel}</span>
         <select

@@ -9,6 +9,7 @@ from backend.api.routes.dashboard import router as dashboard_router
 from backend.api.routes.exam import router as exam_router
 from backend.api.routes.feedback import router as feedback_router
 from backend.api.routes.health import router as health_router
+from backend.api.routes.marks import router as marks_router
 from backend.api.routes.practice import router as practice_router
 from backend.api.routes.questions import router as questions_router
 from backend.api.routes.settings import router as settings_router
@@ -96,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(questions_router)
     app.include_router(dashboard_router)
     app.include_router(practice_router)
+    app.include_router(marks_router)
     app.include_router(exam_router)
     app.include_router(feedback_router)
     app.include_router(settings_router)

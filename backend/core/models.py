@@ -5,6 +5,8 @@
 ``SrsState`` (issue #7) adds SM-2-lite spaced-repetition state per
 (user, question); see backend.core.srs for the transition math. ``ExamSession``
 (issue #9) holds the timed mock-exam state; see backend.core.exam.
+``QuestionMark`` (issue #32) adds a parallel, user-owned bookmark per
+(user, question); see backend.core.marks - never read by SRS selection.
 """
 
 from __future__ import annotations
@@ -96,6 +98,17 @@ class User(Base):
     # Per-user toggle for the practice question's translation blockquote
     # (issue #6); defaults on, independent of `translation_lang`.
     show_translations: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+
+    # Auto-mark behaviour (issue #32) for the user-owned QuestionMark set:
+    # both default on (owner decision - matches the incumbent's own
+    # first-run recommendation and makes the marked list self-populate so
+    # it's discoverable). Applied by backend.core.marks.apply_auto_mark.
+    auto_mark_wrong: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+    auto_unmark_correct: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
 
@@ -224,6 +237,34 @@ class SrsState(Base):
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     last_reviewed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+
+class QuestionMark(Base):
+    """A user's manual bookmark on one question (issue #32).
+
+    Parallel to, and entirely independent of, ``SrsState``: a mark is a
+    user-owned, user-controlled set, never read by
+    ``backend.core.practice_selection.pick_next_question`` or written by
+    ``backend.core.srs.record_review``. Auto-mark/auto-unmark on a practice
+    answer (``backend.core.marks.apply_auto_mark``) is a separate concern
+    that happens to also touch this table.
+    """
+
+    __tablename__ = "question_marks"
+    __table_args__ = (
+        UniqueConstraint("user_id", "question_id", name="uq_question_marks_user_question"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
 

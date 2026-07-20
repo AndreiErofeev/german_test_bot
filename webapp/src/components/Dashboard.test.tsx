@@ -4,6 +4,7 @@ import type { DashboardResponse } from "../types";
 import { Dashboard } from "./Dashboard";
 
 const noop = () => {};
+const noopOnOpenMarked = () => {};
 
 const baseData: DashboardResponse = {
   ui_lang: "en",
@@ -16,6 +17,7 @@ const baseData: DashboardResponse = {
   ads_enabled: false,
   has_attempts: true,
   bundesland: "BY",
+  marked_count: 5,
 };
 
 describe("Dashboard", () => {
@@ -27,6 +29,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -53,6 +56,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -68,6 +72,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -84,6 +89,7 @@ describe("Dashboard", () => {
         onStartExam={onStartExam}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -103,12 +109,34 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={onOpenFeedback}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
     fireEvent.click(screen.getByTestId("feedback-link"));
 
     expect(onOpenFeedback).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the marked questions entry point with its count and calls onOpenMarked when clicked", () => {
+    const onOpenMarked = vi.fn();
+    render(
+      <Dashboard
+        data={baseData}
+        onStartPractice={noop}
+        onStartExam={noop}
+        onOpenFeedback={noop}
+        onOpenSettings={noop}
+        onOpenMarked={onOpenMarked}
+      />,
+    );
+
+    const link = screen.getByTestId("marked-link");
+    expect(link).toHaveTextContent("Marked questions (5)");
+
+    fireEvent.click(link);
+
+    expect(onOpenMarked).toHaveBeenCalledTimes(1);
   });
 
   it("calls onOpenSettings when the settings link is clicked", () => {
@@ -120,6 +148,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={onOpenSettings}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -138,6 +167,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -153,6 +183,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -172,6 +203,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={noop}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 
@@ -187,6 +219,7 @@ describe("Dashboard", () => {
         onStartExam={noop}
         onOpenFeedback={noop}
         onOpenSettings={onOpenSettings}
+        onOpenMarked={noopOnOpenMarked}
       />,
     );
 

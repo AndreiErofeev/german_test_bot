@@ -21,7 +21,14 @@ from backend.bot.handlers.practice import format_answer_reveal, format_question_
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
-from backend.core.models import Attempt, Explanation, Question, QuestionTranslation, User
+from backend.core.models import (
+    Attempt,
+    Explanation,
+    Question,
+    QuestionMark,
+    QuestionTranslation,
+    User,
+)
 from backend.core.reminders import REMINDER_HOUR_CHOICES
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
@@ -277,6 +284,96 @@ async def test_practice_chrome_buttons_follow_the_users_ui_language(db_session, 
 
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
     assert edits[0].reply_markup.inline_keyboard[0][1].text == t("ru", "next")
+    await bot.session.close()
+
+
+# --- auto-mark / auto-unmark (issue #32) --------------------------------------
+
+
+async def _marks_for(db_session, user_id: int) -> list[QuestionMark]:
+    result = await db_session.execute(select(QuestionMark).where(QuestionMark.user_id == user_id))
+    return result.scalars().all()
+
+
+async def test_bot_wrong_answer_marks_when_auto_mark_wrong_is_on(db_session, db_sessionmaker):
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, auto_mark_wrong=True)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
+        ),
+    )
+
+    marks = await _marks_for(db_session, user.id)
+    assert len(marks) == 1
+    assert marks[0].question_id == question.id
+    await bot.session.close()
+
+
+async def test_bot_wrong_answer_does_not_mark_when_auto_mark_wrong_is_off(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, auto_mark_wrong=False)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:1:0123", text="..."
+        ),
+    )
+
+    assert await _marks_for(db_session, user.id) == []
+    await bot.session.close()
+
+
+async def test_bot_correct_answer_unmarks_when_auto_unmark_correct_is_on(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, auto_unmark_correct=True)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+
+    assert await _marks_for(db_session, user.id) == []
+    await bot.session.close()
+
+
+async def test_bot_correct_answer_does_not_unmark_when_auto_unmark_correct_is_off(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, auto_unmark_correct=False)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+
+    marks = await _marks_for(db_session, user.id)
+    assert len(marks) == 1
+    assert marks[0].question_id == question.id
     await bot.session.close()
 
 

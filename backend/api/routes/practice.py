@@ -20,6 +20,7 @@ Response JSON (`GET /api/practice/next`):
                                                     # not the display position
   "translation": {"text": "...", "options": [{"index": 2, "text": "..."}, ...]} | null,
   "image_url": "/images/general_021.png" | null,
+  "marked": false,   # issue #32: whether the authed user has bookmarked this question
   "no_more": false
 }
 ```
@@ -31,7 +32,9 @@ unseen/due question left: `{"no_more": true}` (not a 404).
 Request/response JSON (`POST /api/practice/answer`):
 ```
 {"question_id": 42, "chosen_index": 2}                          # request
-{"is_correct": false, "correct_index": 0, "explanation": {"why": "...", "hint": "..."} | null}
+{"is_correct": false, "correct_index": 0, "explanation": {"why": "...", "hint": "..."} | null,
+ "marked": true}   # issue #32 review fix: post-auto-mark state, so the client never has to
+                    # re-derive it - see PracticeScreen.tsx's handleSelect
 ```
 `chosen_index` is a catalog index (0-3; 422 outside that range). Unlike the
 bot's edit-in-place idempotency, there's no dedup here — a duplicate submit
@@ -50,6 +53,7 @@ from backend.api.auth import get_current_user
 from backend.bot.handlers.practice import translations_enabled
 from backend.core.db import get_session
 from backend.core.explanations import explanation_lang, get_explanation
+from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
 from backend.core.randomization import generate_perm
@@ -102,7 +106,8 @@ async def get_next_question(
             )
         )
     perm = generate_perm(question.options)
-    return {**question_payload(question, translation, perm), "no_more": False}
+    marked = await is_marked(session, user.id, question.id)
+    return {**question_payload(question, translation, perm), "marked": marked, "no_more": False}
 
 
 class PracticeAnswerRequest(BaseModel):
@@ -131,6 +136,11 @@ async def submit_practice_answer(
         )
     )
     await record_review(session, user.id, question.id, is_correct)
+    await apply_auto_mark(session, user, question.id, is_correct)
+    # Post-auto-mark state, read back so the client has a single source of
+    # truth for the mark toggle instead of re-deriving it from is_correct +
+    # the user's toggles (review fix for issue #32's PracticeScreen bug).
+    marked = await is_marked(session, user.id, question.id)
     await session.commit()
 
     explanation = await get_explanation(session, question.id, explanation_lang(user))
@@ -140,4 +150,5 @@ async def submit_practice_answer(
         "explanation": (
             {"why": explanation.why, "hint": explanation.hint} if explanation is not None else None
         ),
+        "marked": marked,
     }
