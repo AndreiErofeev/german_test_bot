@@ -65,16 +65,16 @@ an arbitrary question id.**
 - Changing the response shape of any other endpoint.
 
 ## Acceptance criteria
-- [ ] An unauthenticated request to `GET /api/questions/{id}` in a prod-like
+- [x] An unauthenticated request to `GET /api/questions/{id}` in a prod-like
       configuration can no longer retrieve `correct_index` (or the endpoint no
       longer exists) — regression test added that is proven to fail against
       pre-fix code
-- [ ] If the endpoint is kept (options a/b), the debug/inspection use case
+- [x] If the endpoint is kept (options a/b), the debug/inspection use case
       still works for an authed or dev-mode caller; `tests/test_questions_api.py`
       updated to match the chosen gate (auth header or dev-only setup) rather
       than deleted wholesale
-- [ ] Full `pytest` suite green, `ruff` clean
-- [ ] Status log records which of (a)/(b)/(c) was chosen and why
+- [x] Full `pytest` suite green, `ruff` clean
+- [x] Status log records which of (a)/(b)/(c) was chosen and why
 
 ## Status log
 
@@ -92,3 +92,4 @@ an arbitrary question id.**
   `pytest` suite green (one pre-existing, unrelated failure in
   `tests/test_exam.py` present identically on main before this change) and
   `ruff check` / `ruff format --check` clean on the touched files.
+- 2026-07-20 — review (sonnet) Important finding fixed by controller: `test_get_question_requires_auth` now takes the `fake_bot_token` fixture, matching every sibling `*_requires_auth` test. Without it `_validated_init_data` raises 503 (no bot token) before the 401 header check, so the test only asserted 401 on a machine whose `.env` carried a real-shaped token; proven pre-fix failure with `BOT_TOKEN=""`, passes after.

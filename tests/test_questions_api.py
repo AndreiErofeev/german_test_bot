@@ -78,9 +78,15 @@ async def _seed_explanation(db_session, question: Question, **overrides) -> Expl
     return explanation
 
 
-async def test_get_question_requires_auth(app, client, db_session, db_sessionmaker):
+async def test_get_question_requires_auth(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
     # Issue #25: an unauthenticated caller must not be able to read
     # correct_index (or anything else) for an arbitrary question id.
+    # `fake_bot_token` is required, not incidental: `_validated_init_data`
+    # raises 503 when no bot token is configured *before* it checks the
+    # Authorization header, so without it this test would assert 401 only on
+    # a machine whose .env happens to carry a real-shaped token.
     question = await _seed_one(db_session)
 
     async def _override():
