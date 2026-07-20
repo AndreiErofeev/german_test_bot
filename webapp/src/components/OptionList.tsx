@@ -5,17 +5,27 @@ import type { QuestionOption } from "../types";
 // never reorder client-side. Shared by PracticeScreen (which passes `reveal`
 // after answering) and ExamScreen (which never reveals - `reveal` stays
 // null/undefined and exam just advances to the next question).
+//
+// `translations` (issue #31), when supplied, renders as a second, secondary
+// line under each option's German text - the incumbent's inline treatment,
+// replacing the old collapsible translated-options list. Paired to `options`
+// by `.index` (a lookup, not array position): the two arrays are built from
+// the same permutation server-side today, but the button-to-translation
+// pairing is asserted here rather than assumed from array order.
 export function OptionList({
   options,
+  translations,
   disabled,
   onSelect,
   reveal,
 }: {
   options: QuestionOption[];
+  translations?: QuestionOption[] | null;
   disabled: boolean;
   onSelect: (index: number) => void;
   reveal?: { correctIndex: number; chosenIndex: number | null } | null;
 }) {
+  const translationByIndex = new Map(translations?.map((t) => [t.index, t.text]));
   return (
     <div className="option-list" role="group">
       {options.map((option) => {
@@ -30,6 +40,7 @@ export function OptionList({
             markerClass = "option-button--incorrect";
           }
         }
+        const translationText = translationByIndex.get(option.index);
         return (
           <button
             key={option.index}
@@ -38,7 +49,10 @@ export function OptionList({
             disabled={disabled}
             onClick={() => onSelect(option.index)}
           >
-            <span className="option-button__text">{option.text}</span>
+            <span className="option-button__content">
+              <span className="option-button__text">{option.text}</span>
+              {translationText && <span className="option-button__translation">{translationText}</span>}
+            </span>
             {marker && <span className="option-button__marker">{marker}</span>}
           </button>
         );

@@ -2,7 +2,7 @@
 id: 31
 title: "Render translations inline under each option instead of behind an expander"
 github: not filed yet
-status: not started
+status: done
 agent_model: sonnet
 blocked_by: []
 branch: issue-31-inline-per-option-translation
@@ -74,24 +74,39 @@ the fold on the longest question in the catalog.
 - The `show_translations` setting itself, and the translation-language picker.
 
 ## Acceptance criteria
-- [ ] In practice with translations enabled, each German option button shows its
+- [x] In practice with translations enabled, each German option button shows its
       translation directly beneath it, with no expander to open
-- [ ] The translated stem renders inline beneath the German stem; the
+- [x] The translated stem renders inline beneath the German stem; the
       `<details>` expander and `translationToggleLabel` are gone from
       `QuestionCard.tsx` and `i18n.ts` (all four languages + the `Strings` type)
-- [ ] Option/translation pairing is asserted, not assumed: a vitest case with a
+- [x] Option/translation pairing is asserted, not assumed: a vitest case with a
       non-identity permutation proves button *i* shows the translation of the
       German text on button *i*
-- [ ] `OptionList` still renders correctly with no translation supplied (exam
+- [x] `OptionList` still renders correctly with no translation supplied (exam
       path, and practice with `show_translations` off) — test covers both
-- [ ] U15's numbering workaround is NOT implemented (superseded), and the U15
+- [x] U15's numbering workaround is NOT implemented (superseded), and the U15
       sub-item is removed from `docs/issues/30-ux-polish-cluster.md` including
       its acceptance-criteria line
-- [ ] Layout verified at the 400×850 phone viewport on the longest catalog
+- [x] Layout verified at the 400×850 phone viewport on the longest catalog
       question with translation on
-- [ ] Full vitest suite green, `tsc && vite build` clean, Playwright e2e still
+- [x] Full vitest suite green, `tsc && vite build` clean, Playwright e2e still
       passes
 
 ## Status log
 
 - 2026-07-20 — ticket created from the "Leben in DE" learning-flow comparison; supersedes U15 (was in #30)
+- 2026-07-20 — implemented: `OptionList` now takes an optional `translations`
+  prop and pairs each option to its translation by `.index` via a `Map`
+  lookup (not array position); `QuestionCard` renders the translated stem
+  inline (no `<details>`/`<summary>`/`<ol>`); `translationToggleLabel` removed
+  from `Strings` and all four `i18n.ts` languages. Vitest's new pairing test
+  uses a non-identity permutation between `options` and `translations` array
+  order (shuffled display order vs. catalog-order translations) — confirmed
+  it fails against a naive same-array-position zip before switching to the
+  index-based `Map` lookup. Full vitest suite (80 tests), `tsc && vite build`,
+  and Playwright e2e both green. 400×850 viewport checked via a throwaway
+  Playwright script against the longest catalog question (general #268, 138
+  DE chars in the stem, up to 114 chars per option) with translation on: all
+  4 option buttons render fully within the viewport (last button bottom
+  661px < 850px), no expander, nothing below the fold. U15 removal from #30
+  was already done on main prior to this ticket — verified, not redone.

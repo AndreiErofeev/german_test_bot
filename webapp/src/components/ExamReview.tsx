@@ -83,7 +83,7 @@ export function ExamReview({
       <p className="exam-review__progress">
         {index + 1}/{items.length}
       </p>
-      <QuestionCard question={item.question} strings={strings} />
+      <QuestionCard question={item.question} />
       <OptionList
         options={item.question.options}
         disabled={true}

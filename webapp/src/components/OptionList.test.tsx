@@ -71,4 +71,58 @@ describe("OptionList", () => {
     expect(optionA).toHaveTextContent("✅");
     expect(optionA).not.toHaveTextContent("❌");
   });
+
+  // issue #31: translations render inline, one per option button. The pairing
+  // must be by catalog `.index`, not by array position - `translations` here
+  // is deliberately given in catalog order (0,1,2,3) while `shuffledOptions`
+  // is in a different, non-identity display order (perm "2031": 2,0,3,1). A
+  // naive same-position zip of the two arrays would pair button 0
+  // (shuffledOptions[0], index 2, "Option C") with translations[0] (index 0,
+  // "Translation A") - wrong. Correct index-based pairing must show
+  // "Translation C" on that same button instead.
+  const translationsInCatalogOrder: QuestionOption[] = [
+    { index: 0, text: "Translation A" },
+    { index: 1, text: "Translation B" },
+    { index: 2, text: "Translation C" },
+    { index: 3, text: "Translation D" },
+  ];
+
+  it("pairs each option with its translation by catalog index, not array position", () => {
+    render(
+      <OptionList
+        options={shuffledOptions}
+        translations={translationsInCatalogOrder}
+        disabled={false}
+        onSelect={() => {}}
+      />,
+    );
+
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[0]).toHaveTextContent("Option C");
+    expect(buttons[0]).toHaveTextContent("Translation C");
+    expect(buttons[1]).toHaveTextContent("Option A");
+    expect(buttons[1]).toHaveTextContent("Translation A");
+    expect(buttons[2]).toHaveTextContent("Option D");
+    expect(buttons[2]).toHaveTextContent("Translation D");
+    expect(buttons[3]).toHaveTextContent("Option B");
+    expect(buttons[3]).toHaveTextContent("Translation B");
+  });
+
+  it("renders with no translation line when translations is omitted (exam usage)", () => {
+    render(<OptionList options={shuffledOptions} disabled={false} onSelect={() => {}} />);
+
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.querySelector(".option-button__translation")).not.toBeInTheDocument();
+    }
+  });
+
+  it("renders with no translation line when translations is explicitly null (show_translations off)", () => {
+    render(
+      <OptionList options={shuffledOptions} translations={null} disabled={false} onSelect={() => {}} />,
+    );
+
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.querySelector(".option-button__translation")).not.toBeInTheDocument();
+    }
+  });
 });
