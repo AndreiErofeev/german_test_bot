@@ -2,7 +2,7 @@
 id: 33
 title: "Browse mode: walk the full catalog with position and persistent answer state"
 github: not filed yet
-status: not started
+status: done
 agent_model: sonnet
 blocked_by: [25, 32]
 branch: issue-33-browse-all-questions-mode
@@ -103,27 +103,57 @@ shape). New copy i18n'd in de/en/ru/tr.
   call; this ticket only makes the honest count available.
 
 ## Acceptance criteria
-- [ ] `GET /api/questions/browse?index=N` returns the Nth question of the user's
+- [x] `GET /api/questions/browse?index=N` returns the Nth question of the user's
       pool (general by catalog_number, then Bundesland by catalog_number) plus
       the pool total; order is deterministic across calls — pytest asserts the
       exact ordering and that two identical calls agree
-- [ ] The endpoint is authed and pool-scoped: a user with Bundesland BY never
+- [x] The endpoint is authed and pool-scoped: a user with Bundesland BY never
       sees a BE-scoped question, and total is 310 for an onboarded user — tests
       cover both, plus the no-Bundesland defensive case (300)
-- [ ] Out-of-range and non-integer `index` return 404/422 rather than clamping
+- [x] Out-of-range and non-integer `index` return 404/422 rather than clamping
       or 500ing
-- [ ] A previously-answered question restores the user's chosen option and the
+- [x] A previously-answered question restores the user's chosen option and the
       correct option on revisit; an unanswered one renders with no marker —
       vitest coverage for all three states (wrong / correct / untouched)
-- [ ] Prev/next moves one position and the `N von TOTAL` indicator matches the
+- [x] Prev/next moves one position and the `N von TOTAL` indicator matches the
       served question; first/last positions have no broken prev/next
-- [ ] Answering while browsing writes the same `Attempt` + SRS rows as practice
+- [x] Answering while browsing writes the same `Attempt` + SRS rows as practice
       (or the raised-and-agreed alternative is recorded in the Status log)
-- [ ] `pick_next_question` and the practice stream are unchanged;
+- [x] `pick_next_question` and the practice stream are unchanged;
       `tests/test_practice_selection.py` passes unmodified
-- [ ] Full `pytest` + vitest suites green, ruff clean, `tsc && vite build`
+- [x] Full `pytest` + vitest suites green, ruff clean, `tsc && vite build`
       clean, Playwright e2e still passes
 
 ## Status log
 
 - 2026-07-20 — ticket created from the "Leben in DE" learning-flow comparison; new finding, not in the §2 UX table
+- 2026-07-21 — Implemented on branch `issue-33-browse-all-questions-mode`, built on
+  #25 (auth) and #32 (marks) both merged to main. Owner decision from this
+  ticket's "Answering while browsing" section was accepted as written, not
+  re-opened: answering a browsed question reuses `POST /api/practice/answer`
+  unchanged (no parallel write path) - `backend/api/routes/browse.py` only
+  reads (`GET /api/questions/browse?index=N`); the accepted consequence
+  (reading straight through 310 questions seeds SRS state for the whole
+  catalog in one sitting) stands as specified. New modules:
+  `backend/core/browse.py` (pool + deterministic ordering, mirrors
+  `pick_next_question`'s pool rule but orders instead of SRS-selects; never
+  `func.random()`) and `backend/api/routes/browse.py` (the route, reusing
+  `question_payload` from `practice.py`). `browse_router` is registered in
+  `backend/api/main.py` *before* `questions_router`, since Starlette would
+  otherwise route `/api/questions/browse` into `/api/questions/{question_id}`
+  first (that path has no `:int` converter, so "browse" fails FastAPI's
+  int-parsing and 422s instead of falling through). Restoring prior answer
+  state reads the user's last `Attempt` on the question **regardless of
+  mode** (not filtered to `mode="practice"`) - the ticket says "last Attempt
+  for that question", and Attempt is one shared table across
+  practice/exam/browse; noted as a judgment call in the implementer's report.
+  Frontend: `webapp/src/components/BrowseScreen.tsx` (prev/next, `N von
+  TOTAL`, mark toggle reusing #32's mark endpoints), wired into `App.tsx` as
+  a new `"browse"` view with a `Dashboard` entry point (`Alle Fragen
+  (pool_size)`, `data-testid="browse-link"`). Copy added in i18n.ts for all
+  four languages (de/en/ru/tr). Full suite green: 537 pytest (21 new in
+  `tests/test_browse_api.py`, 9 in `tests/test_browse.py`), 109 vitest (13
+  new in `BrowseScreen.test.tsx`), ruff clean, `tsc && vite build` clean, both
+  Playwright e2e specs still pass unmodified. `tests/test_practice_selection.py`
+  passes unmodified; `backend/core/practice_selection.py` untouched (verified
+  via `git diff main`).

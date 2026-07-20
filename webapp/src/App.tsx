@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchDashboard } from "./api";
+import { BrowseScreen } from "./components/BrowseScreen";
 import { Dashboard } from "./components/Dashboard";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
@@ -17,10 +18,10 @@ type LoadState =
   | { status: "error" };
 
 // No router library (issue #11 resolution): a single view switch. Leaving
-// practice/exam/feedback/settings/marked always returns to "dashboard" and
-// refetches it, so it reflects attempts (or feedback, settings, or mark
-// changes) just recorded by the flow the user was in.
-type View = "dashboard" | "practice" | "exam" | "feedback" | "settings" | "marked";
+// practice/exam/feedback/settings/marked/browse always returns to
+// "dashboard" and refetches it, so it reflects attempts (or feedback,
+// settings, or mark changes) just recorded by the flow the user was in.
+type View = "dashboard" | "practice" | "exam" | "feedback" | "settings" | "marked" | "browse";
 
 export default function App() {
   const initData = getInitData();
@@ -76,6 +77,12 @@ export default function App() {
     );
   }
 
+  if (view === "browse" && state.status === "ready") {
+    return (
+      <BrowseScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
+    );
+  }
+
   if (view === "settings" && state.status === "ready") {
     return (
       <SettingsScreen
@@ -118,6 +125,7 @@ export default function App() {
       onOpenFeedback={() => setView("feedback")}
       onOpenSettings={() => setView("settings")}
       onOpenMarked={() => setView("marked")}
+      onOpenBrowse={() => setView("browse")}
     />
   );
 }

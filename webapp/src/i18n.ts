@@ -94,6 +94,11 @@ export interface Strings {
   markedEmpty: string;
   settingsAutoMarkWrongLabel: string;
   settingsAutoUnmarkCorrectLabel: string;
+  // Browse mode (issue #33): "N <browsePositionLabel> TOTAL", e.g. "55 von 310".
+  browseButton: string;
+  browsePrevButton: string;
+  browseNextButton: string;
+  browsePositionLabel: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -170,6 +175,10 @@ export const STRINGS: Record<Lang, Strings> = {
     markedEmpty: "Noch keine markierten Fragen.",
     settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
     settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
+    browseButton: "Alle Fragen",
+    browsePrevButton: "Zurück",
+    browseNextButton: "Weiter",
+    browsePositionLabel: "von",
   },
   en: {
     readinessLabel: "Readiness",
@@ -240,6 +249,10 @@ export const STRINGS: Record<Lang, Strings> = {
     markedEmpty: "No marked questions yet.",
     settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
     settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
+    browseButton: "All questions",
+    browsePrevButton: "Previous",
+    browseNextButton: "Next",
+    browsePositionLabel: "of",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -311,6 +324,10 @@ export const STRINGS: Record<Lang, Strings> = {
     markedEmpty: "Пока нет отмеченных вопросов.",
     settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
     settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
+    browseButton: "Все вопросы",
+    browsePrevButton: "Назад",
+    browseNextButton: "Далее",
+    browsePositionLabel: "из",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -381,6 +398,10 @@ export const STRINGS: Record<Lang, Strings> = {
     markedEmpty: "Henüz işaretli soru yok.",
     settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
     settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
+    browseButton: "Tüm sorular",
+    browsePrevButton: "Önceki",
+    browseNextButton: "Sonraki",
+    browsePositionLabel: "/",
   },
 };
 

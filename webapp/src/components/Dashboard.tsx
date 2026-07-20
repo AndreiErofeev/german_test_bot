@@ -13,6 +13,7 @@ export function Dashboard({
   onOpenFeedback,
   onOpenSettings,
   onOpenMarked,
+  onOpenBrowse,
 }: {
   data: DashboardResponse;
   onStartPractice: () => void;
@@ -20,6 +21,7 @@ export function Dashboard({
   onOpenFeedback: () => void;
   onOpenSettings: () => void;
   onOpenMarked: () => void;
+  onOpenBrowse: () => void;
 }) {
   const strings = stringsFor(data.ui_lang);
 
@@ -33,6 +35,9 @@ export function Dashboard({
           {strings.examButton}
         </button>
       </div>
+      <button className="btn" onClick={onOpenBrowse} data-testid="browse-link">
+        {strings.browseButton} ({data.pool_size})
+      </button>
       {data.bundesland === null && (
         <button
           className="btn btn--text"
