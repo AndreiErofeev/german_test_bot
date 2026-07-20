@@ -51,18 +51,39 @@ async def pick_next_question(
     )
     unseen = (await session.execute(unseen_stmt)).scalar_one_or_none()
 
-    due_stmt = (
-        select(Question)
-        .join(SrsState, SrsState.question_id == Question.id)
-        .where(
-            SrsState.user_id == user_id,
-            Question.scope.in_(scopes),
-            SrsState.due_at <= now,
-        )
-        .order_by(SrsState.due_at.asc())
+    # issue #27: a just-answered question shouldn't win the due bucket again
+    # on the very next pick (a wrong answer resets its due_at to "now", so it
+    # would otherwise dominate every non-unseen turn). Exclude the most
+    # recently served practice question from the candidate set, unless doing
+    # so would leave nothing else in the whole pool to serve.
+    last_served_id = await session.scalar(
+        select(Attempt.question_id)
+        .where(Attempt.user_id == user_id, Attempt.mode == "practice")
+        .order_by(Attempt.id.desc())
         .limit(1)
     )
-    due = (await session.execute(due_stmt)).scalar_one_or_none()
+
+    def due_stmt(exclude_last_served: bool):
+        stmt = (
+            select(Question)
+            .join(SrsState, SrsState.question_id == Question.id)
+            .where(
+                SrsState.user_id == user_id,
+                Question.scope.in_(scopes),
+                SrsState.due_at <= now,
+            )
+        )
+        if exclude_last_served and last_served_id is not None:
+            stmt = stmt.where(Question.id != last_served_id)
+        return stmt.order_by(SrsState.due_at.asc()).limit(1)
+
+    due = (await session.execute(due_stmt(exclude_last_served=True))).scalar_one_or_none()
+
+    if due is None and unseen is None and last_served_id is not None:
+        # Nothing else anywhere in the pool (e.g. a single-question pool) -
+        # fall back to re-serving the just-answered question rather than
+        # starving the user.
+        due = (await session.execute(due_stmt(exclude_last_served=False))).scalar_one_or_none()
 
     if unseen is None or due is None:
         return unseen if unseen is not None else due
