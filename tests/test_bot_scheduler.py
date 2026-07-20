@@ -177,7 +177,13 @@ async def test_scheduler_loop_ticks_then_sleeps_the_interval(db_session, db_sess
     """One loop iteration: a batch runs, then the loop sleeps tick_interval.
     The injected sleep cancels the loop at the first interval-length sleep
     so the test terminates immediately."""
-    await _seed_user(db_session, 101)
+    # `run_reminder_scheduler` takes no `now` (unlike `send_due_reminders`),
+    # so this is the one test in this file that reads the real Berlin
+    # wall-clock. `due_for_reminder` selects on `reminder_time <=
+    # current_time`, so the default 08:00 seed makes the user due only when
+    # the suite happens to run after 08:00 Berlin - the test failed when run
+    # after midnight. Midnight is due at every wall-clock time.
+    await _seed_user(db_session, 101, reminder_time=time(0, 0))
     bot = make_bot()
 
     class _CancelAtTickSleep(_NoSleep):
