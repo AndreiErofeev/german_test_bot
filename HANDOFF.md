@@ -29,7 +29,8 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 17–20, 22 | UX run: command menu + /help, exam framing/exit, localization polish, retention surfacing, exam review mode | **merged to main** (2026-07-12 UX run, from `docs/2026-07-12-ux-review.md`) |
 | 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
-| 25–33 | Pre-deploy queue — see the ordered list below | **not started** (tickets in `docs/issues/`) |
+| 25, 31, 27, 32, 33 | Competitor-parity run (2026-07-21) | **merged to main + pushed** — see the run paragraph below |
+| 26, 28, 29, 30 | Remaining UX-cluster tickets | **not started** (tickets in `docs/issues/`) |
 
 ### Pre-deploy queue (ordered, 2026-07-20)
 
@@ -41,15 +42,49 @@ the market leader is currently better than us.
 
 | Order | # | Why here |
 |---|---|---|
-| 1 | **25** — gate unauthenticated `GET /api/questions/{id}` | Security, cheap, and #33 adds a second catalog-read surface — settle the auth rule once, first |
-| 2 | **31** — inline per-option translation | Highest impact-to-effort in the backlog; frontend-only; supersedes U15 in #30 |
-| 3 | **27** — cap immediate practice repeat | Fixes the scheduling pathology before #32 exposes the queue to the user |
-| 4 | **32** — manual marking + auto-mark settings | Gives the user a lever on the review set; complements (does not replace) #27 |
-| 5 | **33** — browse mode | Largest of the three; blocked by #25 and #32 |
+| 1 | **25** — gate unauthenticated `GET /api/questions/{id}` | ✅ **done** — auth-gated (option a); leak closed |
+| 2 | **31** — inline per-option translation | ✅ **done** — expander removed, translations inline; supersedes U15 in #30 |
+| 3 | **27** — cap immediate practice repeat | ✅ **done** — last-served exclusion + single-pool fallback |
+| 4 | **32** — manual marking + auto-mark settings | ✅ **done** — `question_marks` (0011), both auto-toggles default ON |
+| 5 | **33** — browse mode | ✅ **done** — `GET /api/questions/browse`, stable order, prior-answer restore |
 | 6 | **26** — exam-result entry point (U1) | Highest UX-per-effort of the original UX stream; frontend-only |
 | 7 | **28** — fix the Mastery widget (U3) | #33 makes an honest coverage count available first |
 | 8 | **29** — humanize Readiness floor (U11) | |
 | 9 | **30** — polish cluster (U4–U14) | Last: broadest, least individually blocking |
+
+### Competitor-parity run — 2026-07-21 (merged + pushed)
+
+Sequential subagent-driven run of the top five queue items (25/31/27/32/33), each
+via a fresh implementer + task reviewer (opus on the two large tasks #32/#33),
+with fix loops. **All merged to `main` and pushed to `origin/main` (`15a2296`).**
+This is the **first push to origin since `d7c9e64`** — origin now carries the full
+2026-07-12, 2026-07-18, and this run (76 commits). No `.github/workflows/` in the
+range, so the missing `workflow` scope did not block it.
+
+New migration **0011** (`question_marks` + `users.auto_mark_wrong`/
+`auto_unmark_correct`); chain linear through 0011, up/down round-trip verified on
+real Postgres. New API: `GET /api/questions/browse`, `GET/POST/DELETE /api/me/marks`.
+`GET /api/questions/{id}` is now auth-gated (was an unauthenticated `correct_index`
+leak — verified closed against the live process).
+
+Final verification on merged `main`: **pytest 537, ruff clean, vitest 109,
+`tsc && vite build` clean, Playwright e2e 2/2**, migration 0011 up/down/up on real
+PG, and a live uvicorn smoke confirming the new routes are registered + auth-gated.
+DB re-seeded after the run (460 / 1380 / 1840).
+
+Three pre-existing test-isolation bugs were found and fixed along the way (they
+failed on a clean `main` because the local `.env` now sets `WEBAPP_URL` and the
+clock rolled past midnight Berlin): `no_webapp_url` fixture in `test_exam.py`,
+`fake_bot_token` added to the #25 auth test, and a wall-clock-independent seed in
+`test_bot_scheduler.py`.
+
+Deferred **Minor** follow-ups (none push-blocking; full list in
+`.superpowers/sdd/progress.md`): #33 browse error state reuses the dashboard error
+string ("Couldn't load dashboard" on the browse screen) — user-facing, wants a new
+i18n key ×4; the `/api/questions/browse` vs `/{id}` route order in `main.py` is
+load-bearing (documented there; a `{question_id:int}` converter would make it
+order-independent); #32 `MarkedScreen` unmark swallows errors silently and
+`mark_question` select-then-insert could 500 on truly-concurrent POSTs.
 
 Migration chain is linear `0001..0010`. `main` carries all of 1/3/4/4b/5–13/15–20/22. Everything through issue 9 (`d7c9e64`) is on origin; **both 2026-07-12 runs (~48 commits: issues 15/10/11/12/13/16, the UX run 17–20/22, and fixes) plus the 2026-07-18 hardening run (9 commits) are local — not yet pushed** (push is the owner's call).
 
