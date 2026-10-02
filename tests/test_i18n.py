@@ -52,3 +52,9 @@ def test_bot_and_mini_app_use_one_wording_per_concept():
         assert bot["exam_review_button"] == f"🔍 {app['examReviewButton']}", lang
     assert "Übersicht" in _STRINGS["de"]["open_dashboard"]
     assert "Übersicht" in _webapp_strings("de")["backToDashboardButton"]
+
+
+def test_stale_question_toast_names_the_way_out():
+    """G1 review: the stale practice-question toast must tell the user what to do."""
+    for lang in UI_LANGS:
+        assert "/start" in _STRINGS[lang]["question_stale"], lang

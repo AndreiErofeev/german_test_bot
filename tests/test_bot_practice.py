@@ -1695,6 +1695,12 @@ async def test_answer_on_a_superseded_question_message_is_rejected_with_a_toast(
 
     assert (await db_session.execute(select(Attempt))).scalars().all() == []
     assert not [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    # the stale message keeps its keyboard (no edit on the toast path)
+    assert not [
+        c
+        for c in bot.session.calls
+        if isinstance(c, EditMessageReplyMarkup) and c.message_id == old
+    ]
     assert bot.session.calls[-1].text == t("en", "question_stale")
 
     await dp.feed_update(

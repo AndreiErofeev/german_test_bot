@@ -109,7 +109,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Richtig!",
         "answer_wrong": "❌ Falsch",
         "practice_orientation": "Tippe 1–4 zum Antworten · danach erklärt 💡 Warum? die Antwort",
-        "question_stale": "Diese Frage ist nicht mehr aktiv.",
+        "question_stale": "Diese Frage ist nicht mehr aktiv. Sende /start, um weiterzumachen.",
         "exam_framing_intro": (
             "📝 Prüfungssimulation\n\n"
             "• 33 Fragen\n"
@@ -195,7 +195,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Correct!",
         "answer_wrong": "❌ Wrong",
         "practice_orientation": "Tap 1–4 to answer · then 💡 Why? explains the answer",
-        "question_stale": "This question is no longer active.",
+        "question_stale": "This question is no longer active. Send /start to continue.",
         "exam_framing_intro": (
             "📝 Exam simulation\n\n"
             "• 33 questions\n"
@@ -285,7 +285,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Правильно!",
         "answer_wrong": "❌ Неправильно",
         "practice_orientation": "Нажмите 1–4, чтобы ответить · затем 💡 Почему? объяснит ответ",
-        "question_stale": "Этот вопрос уже не активен.",
+        "question_stale": "Этот вопрос уже не активен. Отправьте /start, чтобы продолжить.",
         "exam_framing_intro": (
             "📝 Пробный экзамен\n\n"
             "• 33 вопроса\n"
@@ -378,7 +378,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "answer_correct": "✅ Doğru!",
         "answer_wrong": "❌ Yanlış",
         "practice_orientation": "Cevaplamak için 1–4'e dokunun · ardından 💡 Neden? cevabı açıklar",
-        "question_stale": "Bu soru artık etkin değil.",
+        "question_stale": "Bu soru artık etkin değil. Devam etmek için /start gönderin.",
         "exam_framing_intro": (
             "📝 Deneme sınavı\n\n"
             "• 33 soru\n"
