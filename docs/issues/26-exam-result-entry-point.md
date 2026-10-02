@@ -54,18 +54,32 @@ it today) and the corresponding backend payload
 (`backend/api/routes/dashboard.py`), reusing `_result_payload`
 (`backend/api/routes/exam.py:126-136`) rather than reshaping it.
 
+### Required backend fix (found 2026-10-02)
+`ExamScreen` shows "score/total" and "pass mark/total" only when its `total`
+state is set (`ExamScreen.tsx:226-234`). Only an active-exam payload sets it
+(`:62`, `:79`, `:92`, `:161`). The new entry point opens `last_result` with no
+active payload first, so the result shows "18" instead of "18/33". The result
+payload has no question count.
+
+Fix: add `"question_count": EXAM_QUESTION_COUNT` to `_result_payload`
+(`backend/api/routes/exam.py:126-136`) and to `ExamResultPayload`
+(`webapp/src/types.ts`), and render `result.question_count`. The `total` state
+can then go. #30 U5 adds `text` to the same payload; do not reshape it twice.
+
 ### Out of scope
 - Changing exam retake semantics: starting a fresh exam from the framing
   screen must still work exactly as today, whether or not a `last_result`
   exists.
-- No backend changes are required for the framing-screen-link variant (the
-  API already returns everything needed). If the dashboard-card variant is
-  chosen instead, keep the backend addition minimal.
+- No backend changes beyond the `question_count` fix above for the
+  framing-screen-link variant. If the dashboard-card variant is chosen
+  instead, keep the backend addition minimal.
 
 ## Acceptance criteria
 - [ ] A user who leaves the exam result screen can navigate back to their most
       recent finished exam's result AND its review, without starting a new exam
 - [ ] Starting a new exam from the framing screen still works unchanged
+- [ ] A result opened from the new entry point shows "score/33" and "17/33";
+      `tests/test_exam_api.py` asserts `question_count` in the result payload
 - [ ] Any new copy added is present in de/en/ru/tr (`webapp/src/i18n.ts`)
 - [ ] vitest coverage for the new entry point (`ExamScreen.test.tsx`);
       `webapp/e2e/exam.spec.ts` updated/extended if the existing Playwright
@@ -74,3 +88,4 @@ it today) and the corresponding backend payload
 ## Status log
 
 - 2026-07-19 — ticket created from UX research finding U1 / rec. 5
+- 2026-10-02 — architecture review: the entry point needs `question_count` in the result payload; added "Required backend fix"

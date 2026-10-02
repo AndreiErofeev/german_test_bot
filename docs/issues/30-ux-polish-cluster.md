@@ -1,6 +1,6 @@
 ---
 id: 30
-title: "UX polish cluster: copy-and-consistency pass (U4/U5/U6/U7/U8/U9/U10/U12/U13/U14)"
+title: "UX polish cluster: copy-and-consistency pass (U4/U5/U6/U7/U8/U9/U10/U12/U13/U14/U16)"
 github: not filed yet
 status: not started
 agent_model: sonnet
@@ -29,6 +29,11 @@ tickets: #26, #27, #28, #29) + §3(c) rec. 9.
 `webapp/src/components/StatRow.tsx` as `{streakDays} {strings.streakUnit}`.
 Fix: singular-aware rendering (or per-language plural strings) for `n === 1`,
 in all 4 languages (also check RU/TR forms while touching this).
+
+The bot has the same bug (found 2026-10-02): `backend/core/i18n.py:66, 81,
+147, 161, 228, 244` render `{streak} Tage/days/дней` in `stats_text` and the
+reminder ("1 Tage", "1 days", "1 дней", "2 дней"). Fix both surfaces here.
+Russian needs three forms (день/дня/дней).
 
 ### U5 — weakest list shows bare IDs, not question text; mislabeled "topics"
 `webapp/src/components/ExamScreen.tsx:244` renders
@@ -131,6 +136,16 @@ translation here is a nice-to-have within this item, not required if it needs
 new backend plumbing beyond what's already there — implementer's call, note
 in Status log if deferred.
 
+### U16 — same control, different words in the bot and the Mini App
+Found 2026-10-02 (architecture review). The same user sees both surfaces (the
+bot result card links to the dashboard), but the copy differs:
+- de: "⏹ Stop" (`backend/core/i18n.py:54`) vs "Stopp" (`webapp/src/i18n.ts:129`).
+  "Stopp" is the correct German spelling.
+- de: "🔍 Fehler ansehen" (`i18n.py:122`) vs "Fehler durchsehen" (`i18n.ts:150`).
+- tr: "Hazır olma durumu" (`i18n.py:312`) vs "Hazır Olma" (`i18n.ts:333`).
+Fix: choose one wording per concept and use it on both surfaces. Copy only;
+no shared string catalogue.
+
 ### ~~U15 — German answer cards unnumbered vs. numbered translated options~~
 **Moved to #31 and superseded** (2026-07-20). U15 proposed numbering both lists
 so they could be matched by counting; the "Leben in DE" comparison showed the
@@ -147,7 +162,8 @@ inline under its own option button. #31 does that instead, which deletes the
   needed for U13's perm-stability fix.
 
 ## Acceptance criteria
-- [ ] U4: streak count renders correctly for n=1 in de/en/ru/tr; test added
+- [ ] U4: streak count renders correctly for n=1 in de/en/ru/tr on both
+      surfaces (Mini App `StatRow`, bot `stats_text` + reminder); tests added
 - [ ] U5: exam-result weakest list shows question text; heading renamed
       ("Weakest questions"/equivalent) in de/en/ru/tr; backend + frontend
       tests added
@@ -166,6 +182,7 @@ inline under its own option button. #31 does that instead, which deletes the
       fail pre-fix
 - [ ] U14: exam review shows exactly one unambiguous exit control at the end;
       translation expander added or explicitly deferred with a Status-log note
+- [ ] U16: the listed controls use the same wording in the bot and the Mini App
 - [ ] Full `pytest` + vitest suites green, ruff clean, `tsc && vite build`
       clean; Playwright e2e (`webapp/e2e/`) still passes
 
@@ -173,3 +190,4 @@ inline under its own option button. #31 does that instead, which deletes the
 
 - 2026-07-19 — ticket created from UX research findings U4-U15 (minus U1/U2/U3/U11, ticketed separately) / rec. 9
 - 2026-07-20 — U15 removed from this cluster: superseded by #31 (inline per-option translation) after the "Leben in DE" comparison
+- 2026-10-02 — architecture review: U4 extended to the bot strings; U16 added (bot/Mini App wording drift)

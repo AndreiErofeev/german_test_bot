@@ -1,12 +1,12 @@
 # Handoff
 
-State of the build as of 2026-07-18. Read `docs/2026-07-04-einbuergerungstest-trainer-design.md` for *what* is being built and `docs/issues/` for per-issue specs — this file is only the *where we are / how to continue*.
+State of the build as of 2026-10-02. Read `docs/2026-07-04-einbuergerungstest-trainer-design.md` for *what* is being built and `docs/issues/` for per-issue specs — this file is only the *where we are / how to continue*.
 
 ## How the work is run
 
 Issues are executed with the **subagent-driven-development** skill: one implementer subagent per issue, a separate reviewer subagent (never the implementer), an optional tester/live-test for user-facing issues, branch-per-issue, merge to `main` only after review (+ test) passes. Durable progress lives in `.superpowers/sdd/progress.md` (git-ignored) — trust it and `git log` over memory. Per-issue reports are in `.superpowers/sdd/reports/`.
 
-Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `status:` frontmatter field plus a Status log.
+Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `status:` frontmatter field plus a Status log. Done tickets are deleted (2026-10-02); read them from git history.
 
 ## Issue status
 
@@ -47,10 +47,10 @@ the market leader is currently better than us.
 | 3 | **27** — cap immediate practice repeat | ✅ **done** — last-served exclusion + single-pool fallback |
 | 4 | **32** — manual marking + auto-mark settings | ✅ **done** — `question_marks` (0011), both auto-toggles default ON |
 | 5 | **33** — browse mode | ✅ **done** — `GET /api/questions/browse`, stable order, prior-answer restore |
-| 6 | **26** — exam-result entry point (U1) | Highest UX-per-effort of the original UX stream; frontend-only |
+| 6 | **26** — exam-result entry point (U1) | Highest UX-per-effort of the original UX stream; frontend + one payload field (`question_count`, added to the ticket 2026-10-02) |
 | 7 | **28** — fix the Mastery widget (U3) | #33 makes an honest coverage count available first |
 | 8 | **29** — humanize Readiness floor (U11) | |
-| 9 | **30** — polish cluster (U4–U14) | Last: broadest, least individually blocking |
+| 9 | **30** — polish cluster (U4–U14, U16) | Last: broadest, least individually blocking |
 
 ### Competitor-parity run — 2026-07-21 (merged + pushed)
 
@@ -92,7 +92,35 @@ Final whole-branch reviews (opus): all three — `7fd75f7..d7c9e64`, the Mini Ap
 
 Controller-verified on final `main` (2026-07-12): pytest 456/456, ruff clean, vitest 75/75, `tsc && vite build` clean, Playwright e2e 2/2 (incl. the new exam-framing step), migration head 0010, and a live API smoke against the running bot/API (cold-start dashboard signals, settings round-trip, shuffled practice, full 33-question exam → result → review endpoint with explanations, 410/409/401 paths).
 
-**2026-07-18 hardening run** (9 commits on `main`; 3 branches × separate impl/test/review sonnet subagents, one final all-up verifier — GREEN): fixed the 6 priority findings from the 2026-07-17 xhigh code review. (1) Bot exam answers now go through a shared `backend.core.exam.record_exam_answer` guard (also used by the API route, byte-identical HTTP behavior) — a stale-keyboard tap can no longer overwrite an answer, duplicate an Attempt, or fork the flow; (2) exam Start-confirm re-checks `bundesland` (post-`/delete_me` crash); (3) onboarding callbacks whitelist-validate before writing; (4) `format_question_text`/`format_answer_reveal` now `html.escape` (closes the HTML-safety follow-up below); (5) Mini App countdown-zero resync fires once per `expires_at` with a 5s retry instead of 1 Hz with option reshuffle; (6) `ExamReview` guards empty `items`. All regression tests were proven to fail on pre-fix `main`. Suites after the run: pytest 468/468, ruff clean, vitest 77/77, `tsc && vite build` clean. Lower-priority findings from the same review, still open: efficiency (streak loads full attempt history per dashboard call; reminder renders a full dashboard per due user; exam-review explanation N+1; `GET /api/exam/state` rebuilds the finalize summary each call), timeout-card parity for Mini-App-started exams, Settings screen's hardcoded Bundesland/translation-lang lists (drift risk), bare `int()` casts on callback data (forged-data crash before ack), and the feedback ForceReply matcher swallowing later-registered commands typed as a reply.
+**2026-07-18 hardening run** (9 commits on `main`; 3 branches × separate impl/test/review sonnet subagents, one final all-up verifier — GREEN): fixed the 6 priority findings from the 2026-07-17 xhigh code review. (1) Bot exam answers now go through a shared `backend.core.exam.record_exam_answer` guard (also used by the API route, byte-identical HTTP behavior) — a stale-keyboard tap can no longer overwrite an answer, duplicate an Attempt, or fork the flow; (2) exam Start-confirm re-checks `bundesland` (post-`/delete_me` crash); (3) onboarding callbacks whitelist-validate before writing; (4) `format_question_text`/`format_answer_reveal` now `html.escape` (closes the HTML-safety follow-up below); (5) Mini App countdown-zero resync fires once per `expires_at` with a 5s retry instead of 1 Hz with option reshuffle; (6) `ExamReview` guards empty `items`. All regression tests were proven to fail on pre-fix `main`. Suites after the run: pytest 468/468, ruff clean, vitest 77/77, `tsc && vite build` clean. Lower-priority findings from the same review, still open: efficiency (streak loads full attempt history per dashboard call; reminder renders a full dashboard per due user; exam-review explanation N+1; `GET /api/exam/state` rebuilds the finalize summary each call), timeout-card parity for Mini-App-started exams, Settings screen's hardcoded Bundesland/translation-lang lists (drift risk), bare `int()` casts on callback data (forged-data crash before ack; practice answer fixed 2026-10-02, exam answer still open), and the feedback ForceReply matcher swallowing later-registered commands typed as a reply.
+
+### Architecture review + bug fixes — 2026-10-02 (merged, pushed)
+
+An architecture review (`/improve-codebase-architecture`, then one opus explorer per
+candidate) found no refactor worth doing now. Parked, each with its trigger:
+
+| Candidate | Verdict | Do it when |
+|---|---|---|
+| Practice turn: one core `record_practice_answer` (like `record_exam_answer`) | later | a feature adds a step to every practice answer (e.g. #24 in-flow feedback) |
+| Exam session: core `open_exam` / `start_exam` / `last_finished_exam` | later, small slice | the next exam lifecycle change (e.g. #30 U13 stable perms) |
+| Question presentation module | full version: no (shallow) | only move `translations_enabled` + the `{en,ru,tr}` set into core, with the Practice turn or a 4th language |
+| Typed Mini App contract (response models + generated TS) | no | CI is on (#14), or backend/frontend work lands separately; 0 drift in 20 types today |
+| One bot question sender (photo/caption block ×3) | later | bundle with whichever change rewrites the 3 send sites |
+| One source for the exam format numbers | no | format is stable; `readiness.py` re-declares 33/17 (harmless) |
+
+Fixed and merged (`3d60555`): the Mini App printed "1 / 1".."4 / 4" on the 36
+placeholder image questions (translated options are "1".."4" too; `question_payload`
+now sends none); bot practice accepted a forged answer index (9 / −1 recorded an
+Attempt + SRS lapse + auto-mark, non-numeric crashed before the ack; now a silent
+ack); new test for
+the bot's SRS write (removing `record_review` from the bot left the suite green).
+Ticket updates: #26 needs `question_count` in the exam result payload (else
+"18" instead of "18/33"); #30 U4 extended to the bot streak strings; #30 U16 added
+(bot vs Mini App wording). Verification: pytest 544, ruff clean; DB re-seeded.
+
+Known, low severity, not fixed: two concurrent finalizes can send two exam result
+cards (bot expiry check runs before `try_edit`); no unique constraint on in-progress
+exam sessions, so two near-simultaneous Starts can draw two.
 
 ## Bot / live-test setup (no deployment needed)
 
