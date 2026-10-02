@@ -30,7 +30,7 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 | 25, 31, 27, 32, 33 | Competitor-parity run (2026-07-21) | **merged to main + pushed** — see the run paragraph below |
-| 26 | Exam-result entry point (U1) | **merged to main** (2026-10-02, not pushed) — see the #26 paragraph below |
+| 26 | Exam-result entry point (U1) | **merged to main + pushed** (2026-10-02) — see the #26 paragraph below |
 | 28, 29, 30 | Remaining UX-cluster tickets | **not started** (tickets in `docs/issues/`) |
 
 ### Pre-deploy queue (ordered, 2026-07-20)
@@ -123,7 +123,7 @@ Known, low severity, not fixed: two concurrent finalizes can send two exam resul
 cards (bot expiry check runs before `try_edit`); no unique constraint on in-progress
 exam sessions, so two near-simultaneous Starts can draw two.
 
-### #26 exam-result entry point — 2026-10-02 (merged, not pushed)
+### #26 exam-result entry point — 2026-10-02 (merged, pushed)
 
 The exam framing screen keeps `GET /api/exam/state`'s `last_result` and shows
 "View last result". It opens the existing result screen and its "Review
