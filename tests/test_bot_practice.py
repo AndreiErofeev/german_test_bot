@@ -27,6 +27,7 @@ from backend.core.models import (
     Question,
     QuestionMark,
     QuestionTranslation,
+    SrsState,
     User,
 )
 from backend.core.reminders import REMINDER_HOUR_CHOICES
@@ -140,6 +141,30 @@ async def test_correct_answer_marks_choice_and_records_attempt(db_session, db_se
     assert attempts[0].is_correct is True
     assert attempts[0].chosen_option == 0
     assert attempts[0].mode == "practice"
+    await bot.session.close()
+
+
+async def test_answer_updates_the_srs_state_for_that_question(db_session, db_sessionmaker):
+    # The bot's answer must feed the scheduler, not only log an Attempt:
+    # pick_next_question reads srs_state, and the Mini App writes the same
+    # row (tests/test_practice_api.py). First correct answer -> reps 1,
+    # interval FIRST_INTERVAL (1 day).
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+
+    state = (await db_session.execute(select(SrsState))).scalar_one()
+    assert (state.user_id, state.question_id) == (user.id, question.id)
+    assert state.reps == 1
+    assert state.interval_days == 1
     await bot.session.close()
 
 
@@ -893,6 +918,41 @@ async def test_legacy_three_part_callback_without_perm_is_treated_as_identity(
     assert len(attempts) == 1
     assert attempts[0].is_correct is False
     assert attempts[0].chosen_option == 1
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1
+    await bot.session.close()
+
+
+@pytest.mark.parametrize("bad_index", ["9", "4", "-1", "x", ""])
+async def test_forged_chosen_index_is_acked_without_recording_anything(
+    db_session, db_sessionmaker, bad_index
+):
+    # chosen_index also rides in untrusted callback data. Out of range it
+    # would record an Attempt, an SRS lapse and an auto-mark for an option
+    # that doesn't exist (the API rejects the same input with a 422);
+    # non-numeric it would raise before callback.answer(), leaving the
+    # client spinner stuck. Either way: ack, edit nothing, record nothing.
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)  # auto_mark_wrong defaults on
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"ans:{question.id}:{bad_index}:0123",
+            text="...",
+        ),
+    )
+
+    assert not [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert (await db_session.execute(select(Attempt))).scalars().all() == []
+    assert (await db_session.execute(select(SrsState))).scalars().all() == []
+    assert (await db_session.execute(select(QuestionMark))).scalars().all() == []
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 1
