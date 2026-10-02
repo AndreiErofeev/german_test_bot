@@ -252,7 +252,7 @@ export function ExamScreen({
                 </li>
               ))}
               {notListed > 0 && (
-                <li className="weakest__item">{`+${notListed} ${strings.examMissedMoreLabel}`}</li>
+                <li className="weakest__item">{strings.examMissedMoreFormat.replace("{count}", String(notListed))}</li>
               )}
             </ul>
           )}

@@ -65,8 +65,9 @@ export interface Strings {
   examPassMarkLabel: string;
   examWeakestTitle: string;
   examWeakestEmpty: string;
-  // "+N more" under the capped missed list (QA 2026-10-02 #8).
-  examMissedMoreLabel: string;
+  // "+N more" under the capped missed list (QA 2026-10-02 #8); `{count}` is
+  // the number left out. Same wording as the bot's `exam_missed_more`.
+  examMissedMoreFormat: string;
   // Exam review (issue #22)
   examReviewButton: string;
   // Feedback (issue #12)
@@ -155,7 +156,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Bestehensgrenze",
     examWeakestTitle: "Verpasste Fragen",
     examWeakestEmpty: "Keine offenen Punkte – sehr gut!",
-    examMissedMoreLabel: "weitere",
+    examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
@@ -233,7 +234,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Pass mark",
     examWeakestTitle: "Missed questions",
     examWeakestEmpty: "No weak spots – great job!",
-    examMissedMoreLabel: "more",
+    examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
@@ -312,7 +313,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Проходной балл",
     examWeakestTitle: "Вопросы с ошибками",
     examWeakestEmpty: "Слабых мест нет — отлично!",
-    examMissedMoreLabel: "ещё",
+    examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
@@ -390,7 +391,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Geçme sınırı",
     examWeakestTitle: "Yanlış cevaplanan sorular",
     examWeakestEmpty: "Zayıf nokta yok — harika!",
-    examMissedMoreLabel: "soru daha",
+    examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
