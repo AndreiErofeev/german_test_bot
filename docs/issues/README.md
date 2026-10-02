@@ -14,3 +14,4 @@ Mirror of the GitHub issues, worked by agents. **These files are the source of t
 - Every status change is appended to the ticket's Status log with a date.
 - Work happens on the ticket's `branch`; merge to `main` only after review approval (and test pass where required).
 - Test stage is required for issues 1, 5, 11, 15; optional elsewhere (controller decides).
+- Done tickets are deleted from this folder. To read one, use git history: `git log --all -- 'docs/issues/NN-*'`.
