@@ -42,8 +42,8 @@ Russian needs three forms (день/дня/дней).
 payload never carried text. The data already exists: `MissedQuestion`
 (`backend/core/exam.py`, `finalize_exam`, ~line 218) already computes
 `text=question.text_de`, but `_result_payload`
-(`backend/api/routes/exam.py:126-136`) drops it — the dict comprehension at
-line 133 only forwards `scope`/`catalog_number`/`topic`. Fix: add `"text":
+(`backend/api/routes/exam.py:127-138`) drops it — the dict comprehension at
+line 135 only forwards `scope`/`catalog_number`/`topic`. Fix: add `"text":
 m.text` to that dict, thread it through to `ExamScreen.tsx`'s render (mirror
 `webapp/src/components/WeakestQuestions.tsx`, which already shows
 `q.text_de` for the dashboard's equivalent list), and rename the heading

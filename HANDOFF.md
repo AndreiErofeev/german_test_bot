@@ -30,7 +30,8 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 23, 24 | Topic taxonomy, habit loop | **parked, owner-gated** (content decisions / brainstorming needed) |
 | 14 | Enable CI/CD | **deferred** — needs `workflow` OAuth scope (see below) |
 | 25, 31, 27, 32, 33 | Competitor-parity run (2026-07-21) | **merged to main + pushed** — see the run paragraph below |
-| 26, 28, 29, 30 | Remaining UX-cluster tickets | **not started** (tickets in `docs/issues/`) |
+| 26 | Exam-result entry point (U1) | **merged to main** (2026-10-02, not pushed) — see the #26 paragraph below |
+| 28, 29, 30 | Remaining UX-cluster tickets | **not started** (tickets in `docs/issues/`) |
 
 ### Pre-deploy queue (ordered, 2026-07-20)
 
@@ -47,7 +48,7 @@ the market leader is currently better than us.
 | 3 | **27** — cap immediate practice repeat | ✅ **done** — last-served exclusion + single-pool fallback |
 | 4 | **32** — manual marking + auto-mark settings | ✅ **done** — `question_marks` (0011), both auto-toggles default ON |
 | 5 | **33** — browse mode | ✅ **done** — `GET /api/questions/browse`, stable order, prior-answer restore |
-| 6 | **26** — exam-result entry point (U1) | Highest UX-per-effort of the original UX stream; frontend + one payload field (`question_count`, added to the ticket 2026-10-02) |
+| 6 | **26** — exam-result entry point (U1) | ✅ **done** — "View last result" on the exam framing screen; `question_count` in the result payload |
 | 7 | **28** — fix the Mastery widget (U3) | #33 makes an honest coverage count available first |
 | 8 | **29** — humanize Readiness floor (U11) | |
 | 9 | **30** — polish cluster (U4–U14, U16) | Last: broadest, least individually blocking |
@@ -121,6 +122,23 @@ Ticket updates: #26 needs `question_count` in the exam result payload (else
 Known, low severity, not fixed: two concurrent finalizes can send two exam result
 cards (bot expiry check runs before `try_edit`); no unique constraint on in-progress
 exam sessions, so two near-simultaneous Starts can draw two.
+
+### #26 exam-result entry point — 2026-10-02 (merged, not pushed)
+
+The exam framing screen keeps `GET /api/exam/state`'s `last_result` and shows
+"View last result". It opens the existing result screen and its "Review
+mistakes". The result payload has `question_count`, so a reopened result shows
+"score/33" and "17/33". `ExamScreen`'s `total` state is gone.
+
+Two sonnet reviewers and two sonnet testers (component and live API/browser at
+390×844, all 4 languages) found one bug, now fixed: Start in flight, then
+"View last result", then review, left a stale `reviewing` flag. The new exam's
+result screen did not show. The button is now disabled while Start is in
+flight. Also fixed: polite Turkish label, and the button stacks under Start.
+
+Gates on merged `main` (`40e08a1`): pytest 544, ruff clean, vitest 114, build
+clean, e2e 2/2 (the e2e now reopens the result and review). DB re-seeded.
+`npx playwright install chromium` was needed again after a Playwright upgrade.
 
 ## Bot / live-test setup (no deployment needed)
 
