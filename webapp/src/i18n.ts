@@ -91,6 +91,7 @@ export interface Strings {
   settingsSavingLabel: string;
   settingsSavedLabel: string;
   settingsSaveErrorLabel: string;
+  settingsDoneButton: string;
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
@@ -176,6 +177,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Speichert…",
     settingsSavedLabel: "Gespeichert",
     settingsSaveErrorLabel: "Konnte nicht gespeichert werden. Versuche es erneut.",
+    settingsDoneButton: "Fertig",
     markButton: "Markieren",
     unmarkButton: "Entmarkieren",
     markedLinkLabel: "Markierte Fragen",
@@ -253,6 +255,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Saving…",
     settingsSavedLabel: "Saved",
     settingsSaveErrorLabel: "Couldn't save. Please try again.",
+    settingsDoneButton: "Done",
     markButton: "Mark",
     unmarkButton: "Unmark",
     markedLinkLabel: "Marked questions",
@@ -331,6 +334,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Сохранение…",
     settingsSavedLabel: "Сохранено",
     settingsSaveErrorLabel: "Не удалось сохранить. Попробуйте ещё раз.",
+    settingsDoneButton: "Готово",
     markButton: "Отметить",
     unmarkButton: "Снять отметку",
     markedLinkLabel: "Отмеченные вопросы",
@@ -408,6 +412,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Kaydediliyor…",
     settingsSavedLabel: "Kaydedildi",
     settingsSaveErrorLabel: "Kaydedilemedi. Lütfen tekrar deneyin.",
+    settingsDoneButton: "Tamam",
     markButton: "İşaretle",
     unmarkButton: "İşareti kaldır",
     markedLinkLabel: "İşaretli sorular",

@@ -308,6 +308,29 @@ describe("SettingsScreen", () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
+  it("calls onExit when the Done button at the bottom is clicked", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onExit = vi.fn();
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={onExit}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    const done = await screen.findByRole("button", { name: "Done" });
+    // it is the screen's last control
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toBe(done);
+
+    fireEvent.click(done);
+
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
   it("renders localized strings for a non-English uiLang", async () => {
     vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, ui_lang: "de" });
 
@@ -324,5 +347,6 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(screen.getByText("Einstellungen")).toBeInTheDocument());
     expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
     expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
   });
 });

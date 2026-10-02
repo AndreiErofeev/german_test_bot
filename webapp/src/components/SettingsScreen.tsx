@@ -223,6 +223,11 @@ export function SettingsScreen({
       <button className="btn btn--text" onClick={onOpenFeedback} data-testid="feedback-link">
         {strings.feedbackLinkLabel}
       </button>
+
+      {/* Settings save on change; Done just leaves, same as the top back link. */}
+      <button className="btn btn--primary" onClick={onExit}>
+        {strings.settingsDoneButton}
+      </button>
     </div>
   );
 }
