@@ -20,8 +20,9 @@ Response JSON:
                                # whole pool) while it's unset catalog-wide
   "weakest_questions": [
     {"catalog_number": 5, "scope": "general", "text_de": "Was ist...? (<=80 chars)"}
-  ],                           # <=5 pool questions with >=2 attempts, lowest
-                               # accuracy first, ties broken by more lapses
+  ],                           # <=5 pool questions answered wrong at least
+                               # once, lowest accuracy first, ties broken by
+                               # more lapses
   "ads_enabled": false,        # dashboard banner container renders nothing
                                # in the client while this is false
   "has_attempts": false,       # true once the user has ever answered a
