@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
     if not settings.bot_token:
         logger.warning("BOT_TOKEN not set; running API-only (Telegram polling skipped).")
     else:
-        bot = build_bot(settings.bot_token)
+        bot = build_bot(settings.bot_token, settings.bot_api_base)
         if bot is None:
             logger.warning("BOT_TOKEN is invalid; running API-only (Telegram polling skipped).")
         else:

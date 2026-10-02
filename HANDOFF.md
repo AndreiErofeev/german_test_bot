@@ -150,6 +150,8 @@ Owner-gated hardening (not done; affects SSH access and the VPNs on the box): SS
 
 **@GermanoidBot is now the prod bot.** The dev bot's token is `BOT_DEV_TOKEN` in the local `.env`. `scripts/dev-telegram.sh` runs the local stack inside real Telegram: the dev bot polls from the Mac, Vite serves the Mini App through a Cloudflare quick tunnel (HTTPS), and the app points the dev bot's menu button at the tunnel URL. Backend on :8020, so a plain dev server on :8000 can still run. A plain local run with the prod token logs an error and does not poll.
 
+`scripts/dev-emulator.sh` runs the local stack against a Telegram emulator (`scripts/tg_emulator/`), with no Telegram account, phone number or tunnel. The emulator fakes the Bot API methods the bot calls (`BOT_API_BASE` points aiogram at it) and serves a Telegram-like chat at http://localhost:8090. The Mini App opens in a side panel with signed initData; feedback posts go to a second tab (fake admin group). It rejects what Telegram rejects (unsupported HTML, too-long text, `callback_data` over 64 bytes, "message is not modified") and lists each rejection on the page. Claude drives it with the Chrome extension or Playwright. Ports: emulator 8090, API 8030, Vite 5180. A new Bot API method shows "method is not emulated": add it to `METHODS` in `server.py`. Real-Telegram rendering still needs the owner's tap-through.
+
 ## Bot / live-test setup (no deployment needed)
 
 The bot runs on **long polling** locally — no server/webhook/deploy. `.env` (git-ignored) holds a real `BOT_TOKEN` for **@GermanoidBot**. To run a live session:

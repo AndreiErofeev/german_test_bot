@@ -35,6 +35,10 @@ class Settings(BaseSettings):
             return None
         return token
 
+    # Bot API server base URL, e.g. http://127.0.0.1:8090 for the local
+    # Telegram emulator (scripts/tg_emulator). Empty = the real Telegram API.
+    bot_api_base: str = ""
+
     # Shared secret Telegram sends back in the `X-Telegram-Bot-Api-Secret-Token`
     # header on webhook calls (checked by the webhook route in prod).
     webhook_secret: str = "dev-secret"

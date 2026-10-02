@@ -77,7 +77,7 @@ async def test_webapp_url_configured_sets_menu_button_at_startup(monkeypatch, fr
     monkeypatch.setenv("WEBAPP_URL", "https://example.com/miniapp")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     app = create_app()
     async with lifespan(app):
@@ -94,7 +94,7 @@ async def test_no_webapp_url_skips_menu_button_call(monkeypatch, fresh_settings)
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     app = create_app()
     async with lifespan(app):
@@ -112,7 +112,7 @@ async def test_bot_configured_registers_command_menu_at_startup(monkeypatch, fre
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     app = create_app()
     async with lifespan(app):
@@ -133,7 +133,7 @@ async def test_command_menu_registration_failure_does_not_break_startup(
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
     monkeypatch.setattr(
         "backend.api.main.set_bot_commands", AsyncMock(side_effect=RuntimeError("boom"))
     )
@@ -158,7 +158,7 @@ async def test_bot_configured_starts_reminder_scheduler_and_stops_it_on_shutdown
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     app = create_app()
     async with lifespan(app):
@@ -178,7 +178,7 @@ async def test_prod_registers_the_webhook_with_its_secret(monkeypatch, fresh_set
     monkeypatch.setenv("WEBHOOK_URL", "https://example.com:8443/tg/webhook")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     async with lifespan(create_app()):
         pass
@@ -195,7 +195,7 @@ async def test_prod_without_webhook_url_registers_no_webhook(monkeypatch, fresh_
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
 
     async with lifespan(create_app()):
         pass
@@ -229,7 +229,7 @@ async def test_dev_does_not_poll_a_bot_whose_webhook_is_set(monkeypatch, caplog,
 
     fake_bot = make_bot()
     fake_bot.session.webhook_url = "https://example.com:8443/tg/webhook"
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
     start_polling = _dispatcher_with_fake_polling(monkeypatch)
 
     with caplog.at_level(logging.WARNING, logger="backend.api"):
@@ -246,7 +246,7 @@ async def test_dev_polls_when_no_webhook_is_set(monkeypatch, fresh_settings):
     monkeypatch.setenv("WEBAPP_URL", "")
 
     fake_bot = make_bot()
-    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token, api_base: fake_bot)
     start_polling = _dispatcher_with_fake_polling(monkeypatch)
 
     async with lifespan(create_app()):

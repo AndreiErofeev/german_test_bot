@@ -1,0 +1,355 @@
+<!doctype html>
+<!-- Chat page of the local Telegram emulator (server.py): a Telegram-like
+     private chat with the bot, plus the Mini App in a side panel. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram emulator</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: #dfe5ea; color: #000; }
+  #app { display: flex; gap: 16px; justify-content: center; height: 100vh; }
+  #chat { display: flex; flex-direction: column; width: 560px; max-width: 100%; height: 100vh;
+          background: #c8d9c0; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff;
+           border-bottom: 1px solid #d6dbe0; }
+  header .title { flex: 1; display: flex; flex-direction: column; }
+  header .title span { color: #707579; font-size: 13px; }
+  button { font: inherit; cursor: pointer; }
+  header button, header select { padding: 4px 8px; border: 1px solid #d6dbe0; border-radius: 6px;
+                                 background: #fff; }
+  #tabs { display: flex; gap: 4px; padding: 4px 8px; background: #f4f4f5; }
+  #tabs button { border: 0; border-radius: 6px; padding: 4px 10px; background: transparent; }
+  #tabs button.on { background: #fff; font-weight: 600; }
+  #errors { background: #fdecec; color: #8a1c1c; font-size: 13px; padding: 6px 12px;
+            max-height: 30vh; overflow: auto; border-bottom: 1px solid #f3c4c4; }
+  #errors button { margin-top: 4px; font-size: 12px; }
+  #messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column;
+              gap: 6px; }
+  .msg { display: flex; flex-direction: column; max-width: 85%; align-self: flex-start; }
+  .msg.out { align-self: flex-end; }
+  .bubble { background: #fff; border-radius: 12px; padding: 6px 10px; white-space: pre-wrap;
+            overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+  .msg.out .bubble { background: #e3fcc9; }
+  .bubble img { display: block; max-width: 100%; border-radius: 8px; margin: -2px -6px 4px; }
+  .meta { display: block; text-align: right; font-size: 11px; color: #8a9aa6; }
+  .meta a { color: inherit; }
+  .quote, blockquote { border-left: 3px solid #3390ec; background: rgba(51,144,236,.08);
+                       border-radius: 4px; padding: 2px 8px; margin: 2px 0; }
+  .quote { font-size: 13px; color: #3a6d99; white-space: nowrap; overflow: hidden;
+           text-overflow: ellipsis; }
+  blockquote.expandable { cursor: pointer; position: relative; }
+  blockquote.expandable:not(.open) { max-height: 4.3em; overflow: hidden; }
+  blockquote.expandable:not(.open)::after { content: "▾"; position: absolute; right: 6px;
+                                            bottom: 0; color: #3390ec; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .spoiler { background: #b8c1c8; color: transparent; border-radius: 3px; cursor: pointer; }
+  .spoiler.shown { background: none; color: inherit; }
+  .kb { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .kb .row { display: flex; gap: 4px; }
+  .kb button { flex: 1; border: 0; border-radius: 8px; padding: 8px 6px; color: #fff;
+               background: rgba(60,90,70,.45); font-weight: 500; }
+  .kb button:hover { background: rgba(60,90,70,.6); }
+  .kb.busy button { opacity: .5; cursor: progress; }
+  #commands { background: #fff; border-top: 1px solid #d6dbe0; max-height: 40vh; overflow: auto; }
+  #commands button { display: block; width: 100%; text-align: left; border: 0; background: none;
+                     padding: 6px 12px; }
+  #commands button:hover { background: #f1f3f5; }
+  #commands span { color: #707579; margin-left: 6px; }
+  #reply-bar { display: flex; align-items: center; gap: 8px; background: #fff; padding: 6px 12px;
+               border-top: 1px solid #d6dbe0; font-size: 13px; color: #3a6d99; }
+  #reply-bar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #reply-bar button { border: 0; background: none; font-size: 16px; }
+  form { display: flex; gap: 6px; padding: 8px; background: #fff; border-top: 1px solid #d6dbe0; }
+  form input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #d6dbe0; border-radius: 18px; }
+  form button { border: 0; border-radius: 18px; padding: 8px 12px; background: #3390ec; color: #fff; }
+  form button.plain { background: #eef3f8; color: #3390ec; }
+  #webapp { display: flex; flex-direction: column; width: 390px; height: 844px; max-height: 100vh;
+            align-self: center; background: #fff; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 4px 24px rgba(0,0,0,.18); }
+  #webapp .bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+                 border-bottom: 1px solid #e5e5e5; }
+  #webapp .bar b { flex: 1; }
+  #webapp .bar button { border: 0; background: none; font-size: 16px; }
+  #webapp iframe { flex: 1; border: 0; width: 100%; }
+  #toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); max-width: 420px;
+           background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 8px;
+           opacity: 0; transition: opacity .2s; pointer-events: none; white-space: pre-wrap; }
+  #toast.on { opacity: 1; }
+  #alert { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex;
+           align-items: center; justify-content: center; }
+  #alert > div { background: #fff; border-radius: 10px; padding: 16px 20px; max-width: 360px; }
+  #alert p { margin: 0 0 12px; white-space: pre-wrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="chat">
+    <header>
+      <div class="title"><b id="bot-name">Bot</b><span id="bot-sub">emulator</span></div>
+      <select id="lang" title="User's Telegram language (command menu, initData)">
+        <option>de</option><option>en</option><option>ru</option><option>tr</option>
+      </select>
+      <button id="clear" title="Clear the chat (the app's database stays)">Clear</button>
+    </header>
+    <nav id="tabs" hidden></nav>
+    <div id="errors" hidden></div>
+    <main id="messages"></main>
+    <div id="commands" hidden></div>
+    <div id="reply-bar" hidden><span></span><button id="reply-cancel" title="Cancel reply">×</button></div>
+    <form id="composer">
+      <button type="button" id="menu-btn" class="plain" hidden></button>
+      <button type="button" id="cmd-btn" class="plain" title="Commands">/</button>
+      <input id="input" autocomplete="off" placeholder="Message">
+      <button id="send">Send</button>
+    </form>
+  </section>
+  <section id="webapp" hidden>
+    <div class="bar">
+      <b id="webapp-title">Mini App</b>
+      <button id="webapp-reload" title="Reload">↻</button>
+      <button id="webapp-close" title="Close">×</button>
+    </div>
+    <iframe id="webapp-frame" title="Mini App"></iframe>
+  </section>
+</div>
+<div id="toast"></div>
+<div id="alert" hidden><div><p></p><button id="alert-ok">OK</button></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// Telegram's default light theme, passed to the Mini App as themeParams.
+const THEME = {
+  bg_color: "#ffffff", text_color: "#000000", hint_color: "#999999", link_color: "#2481cc",
+  button_color: "#2481cc", button_text_color: "#ffffff", secondary_bg_color: "#efeff3",
+};
+let state = null;
+let chatId = null;
+let replyTo = null;
+let seenNotice = null;
+let seenForceReply = 0;
+let dismissedError = 0;
+let webapp = null;
+const expanded = new Set();
+
+async function poll() {
+  let since = -1;
+  for (;;) {
+    try {
+      state = await (await fetch(`/_emu/state?since=${since}`)).json();
+      since = state.version;
+      render();
+    } catch {
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
+async function act(action, body = {}) {
+  const r = await fetch(`/_emu/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) toast((await r.json()).error || r.statusText);
+}
+
+const plain = (htmlText) => new DOMParser().parseFromString(htmlText || "", "text/html").body.textContent;
+
+function buttonHtml(msgId, b) {
+  let attrs = "";
+  let icon = "";
+  if (b.callback_data !== undefined) attrs = `data-cb="${esc(b.callback_data)}"`;
+  else if (b.web_app) { attrs = `data-webapp="${esc(b.web_app.url)}"`; icon = " ⧉"; }
+  else if (b.url) { attrs = `data-url="${esc(b.url)}"`; icon = " ↗"; }
+  return `<button data-msg="${msgId}" ${attrs}>${esc(b.text)}${icon}</button>`;
+}
+
+function messageHtml(m) {
+  const reply = m.reply_to ? `<div class="quote">${esc(m.reply_to)}</div>` : "";
+  const body = m.photo
+    ? `<img src="${m.photo}" alt="">${m.caption ? `<div>${m.caption}</div>` : ""}`
+    : `<div>${m.html}</div>`;
+  const rows = m.keyboard
+    .map((row) => `<div class="row">${row.map((b) => buttonHtml(m.id, b)).join("")}</div>`)
+    .join("");
+  const busy = state.pending.includes(m.id) ? " busy" : "";
+  return `<div class="msg ${m.out ? "out" : "in"}" data-id="${m.id}">
+    <div class="bubble">${reply}${body}<span class="meta">${m.edited ? "edited · " : ""}<a href="#" data-reply="${m.id}">reply</a></span></div>
+    ${rows ? `<div class="kb${busy}">${rows}</div>` : ""}</div>`;
+}
+
+function render() {
+  if (chatId === null) chatId = state.user.id;
+  $("#bot-name").textContent = state.bot.first_name;
+  $("#bot-sub").textContent = `@${state.bot.username} · local emulator`;
+  $("#lang").value = state.user.language_code;
+
+  $("#tabs").hidden = state.chats.length < 2;
+  $("#tabs").innerHTML = state.chats
+    .map((c) => `<button data-chat="${c.id}" class="${c.id === chatId ? "on" : ""}">${esc(c.title)}</button>`)
+    .join("");
+
+  const errors = state.errors.filter((e) => e.id > dismissedError).reverse();
+  $("#errors").hidden = !errors.length;
+  $("#errors").innerHTML = errors
+    .map((e) => `<div><b>${esc(e.method)}</b>: ${esc(e.description)}</div>`).join("")
+    + '<button id="errors-dismiss">Dismiss</button>';
+
+  const chat = state.chats.find((c) => c.id === chatId) || state.chats[0];
+  const box = $("#messages");
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = chat.messages.map(messageHtml).join("");
+  box.querySelectorAll(".msg").forEach((el) => {
+    el.querySelectorAll("blockquote.expandable").forEach((q, i) => {
+      q.dataset.key = `${el.dataset.id}:${i}`;
+      q.classList.toggle("open", expanded.has(q.dataset.key));
+    });
+  });
+  if (atBottom) {
+    box.scrollTop = box.scrollHeight;
+    // Photos load after the render and make the list taller.
+    box.querySelectorAll("img").forEach((img) => img.addEventListener("load", () => {
+      box.scrollTop = box.scrollHeight;
+    }));
+  }
+
+  // ForceReply: like Telegram, open a reply to the newest such bot message.
+  const lastIn = chat.messages.filter((m) => !m.out).at(-1);
+  if (chat.id === state.user.id && lastIn && lastIn.force_reply && lastIn.id > seenForceReply) {
+    seenForceReply = lastIn.id;
+    setReply(lastIn.id, plain(lastIn.html));
+  }
+
+  const menu = state.menu_button;
+  $("#menu-btn").hidden = !(menu && menu.type === "web_app");
+  if (menu && menu.web_app) $("#menu-btn").textContent = menu.text;
+  $("#commands").innerHTML = state.commands.length
+    ? state.commands.map((c) => `<button data-cmd="/${esc(c.command)}"><b>/${esc(c.command)}</b><span>${esc(c.description)}</span></button>`).join("")
+    : "<p style='padding:6px 12px;margin:0'>No commands set (setMyCommands)</p>";
+
+  // Notices from answerCallbackQuery; skip the ones from before this page load.
+  if (seenNotice === null) seenNotice = Math.max(0, ...state.notices.map((n) => n.id));
+  for (const n of state.notices) {
+    if (n.id <= seenNotice) continue;
+    seenNotice = n.id;
+    if (n.alert) { $("#alert p").textContent = n.text; $("#alert").hidden = false; }
+    else toast(n.text);
+  }
+}
+
+let toastTimer = null;
+function toast(text) {
+  $("#toast").textContent = text;
+  $("#toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("#toast").classList.remove("on"), 2500);
+}
+
+function setReply(id, text) {
+  replyTo = id;
+  $("#reply-bar span").textContent = `Reply to: ${text}`;
+  $("#reply-bar").hidden = false;
+  $("#input").focus();
+}
+
+function clearReply() {
+  replyTo = null;
+  $("#reply-bar").hidden = true;
+}
+
+// The Mini App gets initData the way Telegram's web clients pass it: in the
+// URL hash, which the real telegram-web-app.js reads.
+async function openWebApp(url, title) {
+  webapp = { url, title };
+  const { init_data } = await (await fetch("/_emu/init-data")).json();
+  const hash = new URLSearchParams({
+    tgWebAppData: init_data, tgWebAppVersion: "8.0", tgWebAppPlatform: "weba",
+    tgWebAppThemeParams: JSON.stringify(THEME),
+  });
+  const frame = $("#webapp-frame");
+  frame.src = "about:blank";
+  await new Promise((r) => setTimeout(r, 50));
+  frame.src = `${url.split("#")[0]}#${hash}`;
+  $("#webapp-title").textContent = title;
+  $("#webapp").hidden = false;
+}
+
+function closeWebApp() {
+  webapp = null;
+  $("#webapp-frame").src = "about:blank";
+  $("#webapp").hidden = true;
+}
+
+$("#messages").addEventListener("click", (e) => {
+  const t = e.target.closest("button, a, blockquote.expandable, .spoiler");
+  if (!t) return;
+  if (t.dataset.cb !== undefined) act("click", { message_id: Number(t.dataset.msg), data: t.dataset.cb });
+  else if (t.dataset.webapp) openWebApp(t.dataset.webapp, t.textContent.replace(" ⧉", ""));
+  else if (t.dataset.url) window.open(t.dataset.url, "_blank", "noopener");
+  else if (t.dataset.reply) {
+    e.preventDefault();
+    const m = state.chats.flatMap((c) => c.messages).find((x) => x.id === Number(t.dataset.reply));
+    setReply(m.id, plain(m.html || m.caption) || "Photo");
+  } else if (t.matches("blockquote.expandable")) {
+    expanded.has(t.dataset.key) ? expanded.delete(t.dataset.key) : expanded.add(t.dataset.key);
+    t.classList.toggle("open");
+  } else if (t.matches(".spoiler")) t.classList.add("shown");
+});
+
+$("#composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("#input").value.trim();
+  if (!text) return;
+  act("send", { text, reply_to: replyTo });
+  $("#input").value = "";
+  $("#commands").hidden = true;
+  clearReply();
+});
+
+$("#input").addEventListener("input", () => {
+  const v = $("#input").value;
+  $("#commands").hidden = !(v.startsWith("/") && !v.includes(" "));
+  $("#commands").querySelectorAll("button").forEach((b) => { b.hidden = !b.dataset.cmd.startsWith(v); });
+});
+
+$("#commands").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-cmd]");
+  if (!b) return;
+  act("send", { text: b.dataset.cmd, reply_to: null });
+  $("#input").value = "";
+  $("#commands").hidden = true;
+});
+
+$("#cmd-btn").addEventListener("click", () => {
+  $("#commands").querySelectorAll("button").forEach((b) => { b.hidden = false; });
+  $("#commands").hidden = !$("#commands").hidden;
+});
+$("#menu-btn").addEventListener("click", () => openWebApp(state.menu_button.web_app.url, state.menu_button.text));
+$("#reply-cancel").addEventListener("click", clearReply);
+$("#lang").addEventListener("change", (e) => act("lang", { language_code: e.target.value }));
+$("#clear").addEventListener("click", () => act("clear"));
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-chat]");
+  if (b) { chatId = Number(b.dataset.chat); render(); }
+});
+$("#errors").addEventListener("click", (e) => {
+  if (e.target.id !== "errors-dismiss") return;
+  dismissedError = Math.max(0, ...state.errors.map((x) => x.id));
+  render();
+});
+$("#alert-ok").addEventListener("click", () => { $("#alert").hidden = true; });
+$("#webapp-close").addEventListener("click", closeWebApp);
+$("#webapp-reload").addEventListener("click", () => webapp && openWebApp(webapp.url, webapp.title));
+// The Mini App SDK posts {eventType, eventData} to the parent window.
+window.addEventListener("message", (e) => {
+  try {
+    if (JSON.parse(e.data).eventType === "web_app_close") closeWebApp();
+  } catch {}
+});
+
+poll();
+</script>
+</body>
+</html>
