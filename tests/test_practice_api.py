@@ -7,8 +7,10 @@ ASGI TestClient, mirroring backend.bot.handlers.practice's semantics.
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import select
+from fastapi import Depends, Header
+from sqlalchemy import select, update
 
+from backend.api.auth import get_current_user
 from backend.core.config import get_settings
 from backend.core.db import get_session
 from backend.core.explanations import REAL_EXPLANATION_LANGS  # noqa: F401  (documents lang set)
@@ -408,6 +410,41 @@ async def test_practice_answer_makes_the_open_bot_question_stale(
     assert response.status_code == 200
     await db_session.refresh(user)
     assert user.practice_message_id is None
+
+
+async def test_practice_answer_keeps_a_bot_question_sent_during_the_request(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # Review finding: the route cleared practice_message_id via the User row
+    # read at request start, so a bot question sent meanwhile went stale.
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, practice_message_id=777)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    async def _user_then_bot_sends(
+        authorization: str | None = Header(default=None),
+        session=Depends(get_session),
+    ):
+        current = await get_current_user(authorization, session)
+        async with db_sessionmaker() as other:
+            await other.execute(
+                update(User).where(User.id == current.id).values(practice_message_id=888)
+            )
+            await other.commit()
+        return current
+
+    app.dependency_overrides[get_current_user] = _user_then_bot_sends
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    await db_session.refresh(user)
+    assert user.practice_message_id == 888
 
 
 async def test_practice_answer_wrong_choice_is_scored_incorrect(
