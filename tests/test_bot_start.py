@@ -277,3 +277,27 @@ async def test_continue_practicing_sends_a_question_without_touching_setup(
     assert refreshed.ui_lang == "de"
     assert refreshed.bundesland == "BY"
     await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    "data", ["onb:ui:en", "onb:tr:ru", "set:ui:en", "set:tr:ru", "set:bl:BE", "rem:set:8"]
+)
+async def test_double_tap_on_an_editing_button_is_absorbed_and_answered(
+    db_session, db_sessionmaker, data
+):
+    """QA 2026-10-02 #14: the second tap's edit is a no-op that Telegram
+    rejects with "message is not modified"; try_edit must absorb it, and
+    both taps must still get their callback answered."""
+    db_session.add(User(tg_user_id=42, ui_lang="en", translation_lang="none", bundesland="BY"))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    for update_id in (1, 2):
+        await dp.feed_update(
+            bot, callback_update(update_id=update_id, chat_id=42, message_id=10, data=data)
+        )
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
