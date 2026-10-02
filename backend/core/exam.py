@@ -280,6 +280,21 @@ def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str
     return cut.rstrip() + "…"
 
 
+def _completion_text(stem: str, answer: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
+    """A sentence-completion stem ("In Deutschland …") plus its answer. Only
+    the stem is cut, at a word boundary, so the answer always survives and
+    the stem keeps a single trailing ellipsis.
+    """
+    budget = limit - len(answer) - 1
+    if len(stem) > budget:
+        body = stem.removesuffix("…").removesuffix("...").rstrip()
+        cut = body[: max(budget - 1, 0)]
+        if " " in cut:
+            cut = cut[: cut.rindex(" ")]
+        stem = cut.rstrip() + "…"
+    return f"{stem} {answer}"
+
+
 def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     """A single weak-area listing line: the missed question's (truncated,
     HTML-escaped — this feeds the HTML-parse-mode result card) stem, with
@@ -289,10 +304,10 @@ def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     """
     scope = t(ui_lang, "scope_general") if missed.scope == "general" else missed.scope
     suffix = f"{scope} #{missed.catalog_number}"
-    text = missed.text
-    if text.endswith("…") and missed.answer:
-        text = f"{text} {missed.answer}"
-    truncated = _truncate_question_text(text)
+    if missed.text.endswith(("…", "...")) and missed.answer:
+        truncated = _completion_text(missed.text, missed.answer)
+    else:
+        truncated = _truncate_question_text(missed.text)
     if not truncated:
         return f"• {suffix}"
     return f"• {html.escape(truncated)} ({suffix})"

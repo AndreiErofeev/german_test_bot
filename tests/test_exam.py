@@ -8,8 +8,11 @@ exact and independent of the real catalog's size.
 
 from __future__ import annotations
 
+import html
+import json
 import random
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -501,6 +504,64 @@ def test_render_result_card_completion_stem_shows_the_correct_answer():
     text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
 
     assert "• In Deutschland … darf man seine Meinung frei sagen. (Allgemein #252)" in text
+
+
+def _weak_area_stem(text: str, suffix: str) -> str:
+    line = next(line for line in text.splitlines() if line.startswith("• "))
+    return line.removeprefix("• ").removesuffix(f" ({suffix})")
+
+
+def test_render_result_card_long_completion_stem_keeps_the_whole_answer():
+    # Review finding: the answer was appended, then the whole line cut to the
+    # limit, so a long "…" stem lost the answer (and could end in "……").
+    stem = "Wörter " * 13 + "Deutschland …"  # ~95 characters
+    answer = "darf man seine Meinung frei sagen."
+    missed = [
+        MissedQuestion(scope="general", catalog_number=7, topic=None, text=stem, answer=answer)
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    line = _weak_area_stem(text, "Allgemein #7")
+    assert line.endswith(f"… {answer}")
+    assert "……" not in line
+    assert len(line) <= WEAK_AREA_TEXT_LIMIT
+
+
+def test_render_result_card_ascii_ellipsis_stem_shows_the_answer():
+    missed = [
+        MissedQuestion(
+            scope="general", catalog_number=9, topic=None, text="In Deutschland ...", answer="x y."
+        )
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "• In Deutschland ... x y. (Allgemein #9)" in text
+
+
+def test_render_result_card_every_real_completion_stem_shows_its_answer():
+    catalog = json.loads(
+        (Path(__file__).parent.parent / "content" / "questions.json").read_text("utf-8")
+    )
+    stems = [
+        q for q in catalog["questions"] if q["text_de"].rstrip().endswith(("…", "..."))
+    ]
+    assert stems
+    for q in stems:
+        answer = q["options"][q["correct_index"]]
+        missed = [
+            MissedQuestion(
+                scope=q["scope"],
+                catalog_number=q["catalog_number"],
+                topic=None,
+                text=q["text_de"],
+                answer=answer,
+            )
+        ]
+        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+        assert html.escape(answer) in text, q["catalog_number"]
+        assert "……" not in text, q["catalog_number"]
 
 
 async def test_finalize_exam_missed_question_carries_the_correct_answer(db_session):
