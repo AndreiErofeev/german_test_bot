@@ -192,9 +192,22 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
 
 
 async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
-    _, question_id_str, chosen_str, *rest = callback.data.split(":")
-    question_id = int(question_id_str)
-    chosen_index = int(chosen_str)
+    # Callback data is untrusted (a modified client can send anything). A
+    # garbled one would raise before the ack below, leaving the client
+    # spinner stuck; an out-of-range chosen_index would record an Attempt,
+    # an SRS lapse and an auto-mark for an option that doesn't exist (the
+    # API rejects it with a 422). Both are a silent no-op, like a missing
+    # question.
+    try:
+        _, question_id_str, chosen_str, *rest = callback.data.split(":")
+        question_id = int(question_id_str)
+        chosen_index = int(chosen_str)
+    except ValueError:
+        await callback.answer()
+        return
+    if not 0 <= chosen_index <= 3:
+        await callback.answer()
+        return
 
     # The perm rides in untrusted callback data (issue #15). Two cases fall
     # back to identity: a pre-issue-15 keyboard still open across the deploy

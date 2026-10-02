@@ -56,7 +56,7 @@ from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
-from backend.core.randomization import generate_perm
+from backend.core.randomization import generate_perm, is_placeholder_options
 from backend.core.srs import record_review
 
 router = APIRouter(prefix="/api/practice")
@@ -68,15 +68,22 @@ def question_payload(
     """The question fields shared by practice's `next` response and (issue
     #11) the exam routes' nested "question" sub-payload: options in display
     order per `perm`, each entry carrying its catalog index.
+
+    Placeholder ("1".."4") image questions get an empty translated option
+    list: their translations are "1".."4" too, which the Mini App would
+    otherwise print under each button as "1 / 1" - same rule as the bot's
+    `format_question_display`, which drops the translated options for them.
     """
     catalog_indices = [int(digit) for digit in perm]
     options = [{"index": i, "text": question.options[i]} for i in catalog_indices]
     translation_payload = None
     if translation is not None:
-        translation_payload = {
-            "text": translation.text,
-            "options": [{"index": i, "text": translation.options[i]} for i in catalog_indices],
-        }
+        translated_options = (
+            []
+            if is_placeholder_options(question.options)
+            else [{"index": i, "text": translation.options[i]} for i in catalog_indices]
+        )
+        translation_payload = {"text": translation.text, "options": translated_options}
     return {
         "question_id": question.id,
         "catalog_number": question.catalog_number,
