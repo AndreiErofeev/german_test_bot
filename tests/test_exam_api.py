@@ -314,6 +314,7 @@ async def test_exam_state_expired_session_is_finalized_and_result_surfaced(
     assert body["last_result"]["score"] == 0  # nothing answered before expiry
     assert body["last_result"]["passed"] is False
     assert body["last_result"]["pass_mark"] == EXAM_PASS_MARK
+    assert body["last_result"]["question_count"] == EXAM_QUESTION_COUNT
     assert len(body["last_result"]["weakest"]) == MAX_MISSED_LISTED
 
     await db_session.refresh(exam_session)
@@ -342,6 +343,9 @@ async def test_exam_state_surfaces_last_result_of_most_recent_finished_exam(
     assert body["last_result"]["finished"] is True
     assert body["last_result"]["score"] == 20
     assert body["last_result"]["passed"] is True
+    # Issue #26: the Mini App reopens this result with no active payload
+    # first, so the count it renders "score/total" against must ride here.
+    assert body["last_result"]["question_count"] == EXAM_QUESTION_COUNT
 
 
 # --- POST /api/exam/answer -------------------------------------------------------
@@ -601,6 +605,7 @@ async def test_exam_answer_on_final_question_finalizes_and_returns_result(
         "score": EXAM_QUESTION_COUNT,
         "passed": True,
         "pass_mark": EXAM_PASS_MARK,
+        "question_count": EXAM_QUESTION_COUNT,
         "weakest": [],
     }
 

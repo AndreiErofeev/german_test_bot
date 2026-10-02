@@ -137,6 +137,7 @@ export interface ExamResultPayload {
   score: number;
   passed: boolean;
   pass_mark: number;
+  question_count: number; // issue #26: lets a reopened result show "score/total"
   weakest: ExamMissedQuestion[];
 }
 

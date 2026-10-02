@@ -2,7 +2,8 @@
 // mocking. Starts the exam, confirms progress advances with NO reveal
 // (exam gives no feedback, unlike practice), then answers through to the
 // result screen (33 questions is fast enough over local REST calls to run
-// in full) and returns to the dashboard.
+// in full) and returns to the dashboard. Then (issue #26) re-enters the exam
+// screen and reopens that result + its review from the framing screen.
 import { expect, test } from "./fixtures";
 
 test.describe("exam", () => {
@@ -62,5 +63,19 @@ test.describe("exam", () => {
 
     await page.getByRole("button", { name: "Back to dashboard" }).click();
     await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
+
+    // Leave-and-return (issue #26): the finished exam's result and review
+    // stay reachable from the framing screen, without starting a new exam.
+    await page.getByRole("button", { name: "Exam", exact: true }).click();
+    await expect(page.getByTestId("exam-framing")).toBeVisible();
+    await page.getByRole("button", { name: "View last result" }).click();
+    await expect(page.getByTestId("exam-result")).toBeVisible();
+    await expect(page.locator(".exam-result__score")).toContainText(/\d+\/33/);
+    await expect(page.locator(".exam-result__pass-mark")).toContainText("17/33");
+
+    // Always tapping the first (shuffled) option misses some questions
+    // (all 33 right has odds of ~4^-33), so the review entry is present.
+    await page.getByRole("button", { name: "Review mistakes" }).click();
+    await expect(page.getByTestId("exam-review")).toBeVisible();
   });
 });
