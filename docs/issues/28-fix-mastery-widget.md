@@ -5,7 +5,7 @@ github: not filed yet
 status: in review
 agent_model: sonnet
 blocked_by: []
-branch: issue-28-fix-mastery-widget
+branch: fix/qa-g2-exam
 ---
 
 ## What to build
