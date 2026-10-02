@@ -2,6 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
+from aiogram import Bot
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -22,6 +23,24 @@ from backend.core.content import CONTENT_DIR
 from backend.core.db import AsyncSessionLocal
 
 logger = logging.getLogger("backend.api")
+
+
+async def _safe_to_poll(bot: Bot) -> bool:
+    """One token can't serve both a webhook and polling: a webhook set for
+    it means prod owns this bot, and polling it from a dev machine would
+    fight prod for updates (issue #2). Use a separate dev bot token."""
+    try:
+        info = await bot.get_webhook_info()
+    except Exception:
+        logger.exception("Could not check the bot's webhook; Telegram polling skipped.")
+        return False
+    if info.url:
+        logger.error(
+            "A webhook is set for this bot (prod owns it); Telegram polling skipped. "
+            "Use a separate dev bot token."
+        )
+        return False
+    return True
 
 
 @asynccontextmanager
@@ -55,7 +74,14 @@ async def lifespan(app: FastAPI):
                     await set_webapp_menu_button(bot, settings.webapp_url)
                 except Exception:
                     logger.exception("Failed to set Mini App menu button.")
-            if settings.env == "dev":
+            if settings.env == "prod" and settings.webhook_url:
+                try:
+                    await bot.set_webhook(
+                        url=settings.webhook_url, secret_token=settings.webhook_secret
+                    )
+                except Exception:
+                    logger.exception("Failed to register the Telegram webhook.")
+            if settings.env == "dev" and await _safe_to_poll(bot):
                 # handle_signals=False: uvicorn owns SIGINT/SIGTERM in this
                 # one-process setup; aiogram's default (True) would replace
                 # uvicorn's handlers and break Ctrl-C / docker compose down.

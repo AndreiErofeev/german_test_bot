@@ -1,0 +1,13 @@
+# Keep secrets, local envs and build output out of the build context (issue #2).
+.env
+.env.*
+.git
+.venv
+.claude
+.superpowers
+**/__pycache__
+**/node_modules
+webapp/dist
+webapp/test-results
+webapp/playwright-report
+tests

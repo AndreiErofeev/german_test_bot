@@ -21,7 +21,7 @@ Local tickets in `docs/issues/NN-*.md` mirror the GitHub issues and carry a `sta
 | 7 | SRS scheduler (SM-2-lite) + `/timetravel` | **merged to main** |
 | 8 | "Why?" button (pre-generated explanations) | **merged to main** |
 | 9 | Exam simulation (33 Q, 60-min, result card, share) | **merged to main** |
-| 2 | AWS Lightsail deploy | **deferred** by owner (infra) |
+| 2 | VPS deploy (was Lightsail) | **live** (2026-10-02); owner /start tap-through pending — see the deploy paragraph below |
 | 10, 11 | Mini App dashboard + practice/exam | **merged to main** (2026-07-12 run) |
 | 12, 13 | Feedback channel, housekeeping (`/delete_me`, reminders) | **merged to main** (2026-07-12 run) |
 | 15 | Random practice order + option shuffle (image-question exception) | **merged to main** (2026-07-12 run) |
@@ -140,6 +140,16 @@ Gates on merged `main` (`40e08a1`): pytest 544, ruff clean, vitest 114, build
 clean, e2e 2/2 (the e2e now reopens the result and review). DB re-seeded.
 `npx playwright install chromium` was needed again after a Playwright upgrade.
 
+### #2 VPS deploy — 2026-10-02 (live)
+
+Prod runs on the owner's VPS: Docker Compose (`docker-compose.prod.yml`), Caddy TLS on **:8443** (another service owns :443), bot in webhook mode. Runbook: `deploy/README.md`. Update = commit, then `deploy/deploy.sh` (ships committed `HEAD` only). Host details live only in the git-ignored local and server `.env` files — never commit them.
+
+Security: Postgres not published; required random `WEBHOOK_SECRET`/`POSTGRES_PASSWORD` (prod refuses the shipped secret); app container non-root; no `.env` in images; HSTS/nosniff headers. Verified from outside: valid Let's Encrypt cert, HTTP→HTTPS:8443 redirect, `/api` and `/tg/webhook` 401 without auth, ports 5432/8000/2019 closed, webhook registered with no delivery errors, menu button → Mini App, nightly backup ran once and `pg_restore --list` reads it.
+
+Owner-gated hardening (not done; affects SSH access and the VPNs on the box): SSH key-only root login, reboot into the installed kernel, host firewall. Follow-up: S3 offsite copy of the dumps.
+
+**@GermanoidBot is now the prod bot.** Local dev needs a separate dev bot token in the local `.env`; with a token that has a webhook set, local dev logs an error and does not poll.
+
 ## Bot / live-test setup (no deployment needed)
 
 The bot runs on **long polling** locally — no server/webhook/deploy. `.env` (git-ignored) holds a real `BOT_TOKEN` for **@GermanoidBot**. To run a live session:
@@ -152,7 +162,7 @@ Live tests done: #5 (onboarding + practice + image questions), and the combined 
 
 ## To resume
 
-All planned build issues are done. Remaining: **#2** (Lightsail deploy) and **#14** (CI) — both owner-deferred. Owner decisions/actions pending:
+All planned build issues are done. Remaining: **#2** owner /start tap-through on prod, and **#14** (CI, owner-deferred). Owner decisions/actions pending:
 
 1. **Push** the 2026-07-12 run to origin (local `main` is ~25 commits ahead; no workflow files included).
 2. **Live checks, batched** (bot + Mini App on @GermanoidBot; re-seed DB first — see below): (a) #15 randomization: a placeholder image question renders options 1–4 unshuffled, a text question arrives shuffled, exam still scores right; (b) #10/#11 Mini App: set `WEBAPP_URL` (needs a deployed/tunneled HTTPS URL) → menu button opens the app → dashboard/practice/exam full pass; (c) #12: create the private admin group, set `FEEDBACK_CHAT_ID`, send /feedback + a Mini App form submission; (d) #13: set a `/reminder` time and verify arrival (Berlin wall-clock).

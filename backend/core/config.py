@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # header on webhook calls (checked by the webhook route in prod).
     webhook_secret: str = "dev-secret"
 
+    # Public HTTPS URL Telegram posts updates to in prod (issue #2), e.g.
+    # https://example.com:8443/tg/webhook. Empty = register no webhook.
+    webhook_url: str = ""
+
     database_url: str = "postgresql+asyncpg://app:app@localhost:5432/german_test_bot"
 
     # Sponsor line on exam result cards (issue #9); off in v1.
@@ -62,6 +66,14 @@ class Settings(BaseSettings):
             return None
         text = str(value).strip()
         return text or None
+
+    @model_validator(mode="after")
+    def _no_shipped_webhook_secret_in_prod(self) -> "Settings":
+        """Anyone who knows the shipped secret could post forged updates to
+        the prod webhook, so prod refuses to start with it (issue #2)."""
+        if self.env == "prod" and self.webhook_secret == "dev-secret":
+            raise ValueError("WEBHOOK_SECRET must be set to a random value when ENV=prod")
+        return self
 
 
 @lru_cache

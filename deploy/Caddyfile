@@ -1,0 +1,43 @@
+# Prod reverse proxy (issue #2). xray owns :443 on the VPS, so HTTPS is on
+# :8443 (a port Telegram webhooks support); :80 serves the ACME HTTP
+# challenge and redirects to HTTPS. PUBLIC_HOST comes from the server .env.
+{
+	https_port 8443
+	admin off
+	# The TLS-ALPN challenge needs :443, which isn't ours; use HTTP-01 only.
+	cert_issuer acme {
+		disable_tlsalpn_challenge
+	}
+}
+
+# Caddy's automatic HTTP->HTTPS redirect drops the non-standard port.
+http://{$PUBLIC_HOST} {
+	redir https://{host}:8443{uri} permanent
+}
+
+{$PUBLIC_HOST} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy app:8000
+	}
+	handle /images/* {
+		reverse_proxy app:8000
+	}
+	handle /tg/webhook {
+		reverse_proxy app:8000
+	}
+	handle /healthz {
+		reverse_proxy app:8000
+	}
+	handle {
+		root * /srv/webapp
+		try_files {path} /index.html
+		file_server
+	}
+}
