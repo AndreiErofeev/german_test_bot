@@ -1949,7 +1949,7 @@
     "scope": "general",
     "catalog_number": 70,
     "lang": "ru",
-    "why": "По статье 63 Основного закона федеральный президент предлагает Бундестагу кандидата на пост канцлера. После выборов президент назначает канцлера и вручает ему грамоту о назначении, как на фото 1974 года. Правительством руководит канцлер вместе с федеральным правительством, министров выбирает канцлер, а правящую партию президент не контролирует.",
+    "why": "По статье 63 Основного закона федеральный президент предлагает Бундестагу кандидата на пост канцлера. После выборов президент назначает канцлера и вручает ему грамоту о назначении, как на фото 1974 года. Страной управляет канцлер со своим правительством, министров выбирает канцлер, а правящую партию президент не контролирует.",
     "hint": "Президент предлагает канцлера, правит канцлер. DE: Bundespräsident → schlägt den Kanzler zur Wahl vor."
   },
   {
@@ -4918,7 +4918,7 @@
     "catalog_number": 176,
     "lang": "ru",
     "why": "После 1945 года четыре державы-победительницы разделили Германию на оккупационные зоны. Великобритании достался северо-запад (1), Советскому Союзу — восток (2), США — юг с Баварией и Гессеном (3), Франции — юго-запад у французской границы (4). Из советской зоны в 1949 году возникла ГДР, из трёх западных — ФРГ.",
-    "hint": "Каждая держава ближе к себе: Британия — северо-запад у моря, СССР — восток, Франция — юго-запад у своей границы, США — юг. DE: Besatzungszonen → 1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich."
+    "hint": "Каждая держава — поближе к себе: Британия — северо-запад у моря, СССР — восток, Франция — юго-запад у своей границы, США — юг. DE: Besatzungszonen → 1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich."
   },
   {
     "scope": "general",
@@ -6044,7 +6044,7 @@
     "scope": "general",
     "catalog_number": 216,
     "lang": "tr",
-    "why": "Federal Meclis'in (Bundestag) genel kurul salonunda, kürsünün arkasında Federal Kartal (Bundesadler) asılıdır. Federal Almanya Cumhuriyeti'nin arma hayvanıdır. İmparatorluk kartalı (Reichsadler) ve imparatorluk tacı (Reichskrone) eski Alman İmparatorluğu'nun sembolleridir, Berlin bayrağında ise bir ayı vardır.",
+    "why": "Federal Meclis'in (Bundestag) genel kurul salonunda, kürsünün arkasında Federal Kartal (Bundesadler) asılıdır. Almanya Federal Cumhuriyeti'nin arma hayvanıdır. İmparatorluk kartalı (Reichsadler) ve imparatorluk tacı (Reichskrone) eski Alman İmparatorluğu'nun sembolleridir, Berlin bayrağında ise bir ayı vardır.",
     "hint": "Federal meclis, federal kartal. DE: Plenarsaal des Bundestages → der Bundesadler."
   },
   {
