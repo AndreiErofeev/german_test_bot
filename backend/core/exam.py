@@ -32,8 +32,9 @@ EXAM_DURATION = timedelta(minutes=60)
 MAX_MISSED_LISTED = 10
 
 # Weak-area listing (F6 short-term): truncate the missed question's stem to
-# roughly this many characters before appending the scope+number suffix.
-WEAK_AREA_TEXT_LIMIT = 60
+# at most this many characters, at a word boundary, before appending the
+# scope+number suffix (QA 2026-10-02 #9: 60 cut too much).
+WEAK_AREA_TEXT_LIMIT = 100
 
 SPONSOR_LINE = "🔸 Gesponsert von: [Platzhalter]"
 
@@ -44,6 +45,9 @@ class MissedQuestion:
     catalog_number: int
     topic: str | None
     text: str = ""
+    # The correct option, shown after a sentence-completion stem ("In
+    # Deutschland …"), which alone does not tell the topic (QA 2026-10-02 #9).
+    answer: str = ""
 
 
 @dataclass(frozen=True)
@@ -216,6 +220,7 @@ async def finalize_exam(
                     catalog_number=question.catalog_number,
                     topic=question.topic,
                     text=question.text_de,
+                    answer=question.options[question.correct_index],
                 )
             )
 
@@ -269,7 +274,10 @@ async def get_missed_review_questions(
 def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
     if len(text) <= limit:
         return text
-    return text[: limit - 1].rstrip() + "…"
+    cut = text[:limit]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip() + "…"
 
 
 def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
@@ -281,7 +289,10 @@ def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     """
     scope = t(ui_lang, "scope_general") if missed.scope == "general" else missed.scope
     suffix = f"{scope} #{missed.catalog_number}"
-    truncated = _truncate_question_text(missed.text)
+    text = missed.text
+    if text.endswith("…") and missed.answer:
+        text = f"{text} {missed.answer}"
+    truncated = _truncate_question_text(text)
     if not truncated:
         return f"• {suffix}"
     return f"• {html.escape(truncated)} ({suffix})"

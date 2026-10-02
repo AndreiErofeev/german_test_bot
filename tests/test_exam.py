@@ -31,6 +31,7 @@ from backend.core.exam import (
     EXAM_STATE_COUNT,
     MAX_MISSED_LISTED,
     SPONSOR_LINE,
+    WEAK_AREA_TEXT_LIMIT,
     ExamResult,
     MissedQuestion,
     draw_exam_questions,
@@ -444,7 +445,7 @@ def test_render_result_card_localizes_weak_topics_header_in_russian():
 def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_suffix():
     long_text = (
         "Wie heißt die Hauptstadt der Bundesrepublik Deutschland und in welchem Bundesland "
-        "liegt sie?"
+        "liegt sie, und welche Stadt war früher die Hauptstadt der Bundesrepublik?"
     )
     missed = [MissedQuestion(scope="general", catalog_number=47, topic=None, text=long_text)]
 
@@ -453,6 +454,47 @@ def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_s
     assert "(Allgemein #47)" in text
     assert long_text not in text  # truncated, not the full stem
     assert "…" in text
+
+
+def test_render_result_card_weak_area_truncation_cuts_at_a_word_boundary():
+    # QA 2026-10-02 #9: lines were cut mid-word at ~60 characters.
+    long_text = "Abcdef " * 40
+    missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text=long_text)]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    line = next(line for line in text.splitlines() if line.startswith("• "))
+    stem = line.removeprefix("• ").removesuffix(" (Allgemein #1)")
+    assert stem.endswith("Abcdef…")
+    assert len(stem) <= WEAK_AREA_TEXT_LIMIT
+
+
+def test_render_result_card_completion_stem_shows_the_correct_answer():
+    # QA 2026-10-02 #9: "In Deutschland …" alone does not tell the topic.
+    missed = [
+        MissedQuestion(
+            scope="general",
+            catalog_number=252,
+            topic=None,
+            text="In Deutschland …",
+            answer="darf man seine Meinung frei sagen.",
+        )
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "• In Deutschland … darf man seine Meinung frei sagen. (Allgemein #252)" in text
+
+
+async def test_finalize_exam_missed_question_carries_the_correct_answer(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 1})
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.missed[0].answer == "A"  # options A-D, correct_index 0
 
 
 def test_render_result_card_missed_question_text_under_the_limit_is_shown_in_full():
