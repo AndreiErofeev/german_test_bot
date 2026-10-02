@@ -175,6 +175,27 @@ describe("ExamScreen", () => {
     expect(screen.queryByTestId("exam-result")).not.toBeInTheDocument();
   });
 
+  it("disables the last-result entry point while Start is in flight", async () => {
+    // Opening the last result (and its review) mid-Start would get yanked to
+    // the new exam on resolve, and the stale review flag would then hide
+    // that exam's own result screen.
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
+    let resolveStart!: (value: ExamActiveState) => void;
+    vi.mocked(startExam).mockReturnValue(new Promise((resolve) => (resolveStart = resolve)));
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /start/i }));
+
+    const lastResultButton = screen.getByRole("button", { name: "View last result" });
+    expect(lastResultButton).toBeDisabled();
+    fireEvent.click(lastResultButton);
+    expect(screen.getByTestId("exam-framing")).toBeInTheDocument();
+
+    await act(async () => resolveStart(activeState()));
+    expect(screen.getByText("Question 1/33")).toBeInTheDocument();
+  });
+
   // --- Beenden control (issue #18) --------------------------------------
 
   it("has a Beenden control on the active exam that exits without any further API call", async () => {

@@ -180,8 +180,14 @@ export function ExamScreen({
         <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
           {strings.examStartButton}
         </button>
+        {/* Disabled while Start is in flight: its resolve would otherwise
+            pull the user out of the reopened result (or its review). */}
         {lastResult && (
-          <button className="btn" onClick={() => setState({ status: "result", result: lastResult })}>
+          <button
+            className="btn exam-framing__last-result"
+            onClick={() => setState({ status: "result", result: lastResult })}
+            disabled={starting}
+          >
             {strings.examLastResultButton}
           </button>
         )}

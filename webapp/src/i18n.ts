@@ -363,7 +363,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examFramingRules:
       "• 33 soru\n• 60 dakika\n• Geçmek için 17\n• Sonuna kadar geri bildirim yok\n• Sorular yalnızca Almanca",
     examStartButton: "▶️ Başlat",
-    examLastResultButton: "Son sonucu göster",
+    examLastResultButton: "Son sonucu görüntüleyin",
     examExitButton: "Bitir (ilerleme korunur)",
     examOnboardingTitle: "Önce kurulumu tamamlayın",
     examOnboardingBody: "Sınavı başlatmak için bottaki /start komutunu tamamlayın.",
