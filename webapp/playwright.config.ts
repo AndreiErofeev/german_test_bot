@@ -55,6 +55,8 @@ export default defineConfig({
         BOT_TOKEN: FAKE_BOT_TOKEN,
         ENV: "prod", // no Telegram polling (see comment above)
         WEBAPP_URL: "", // skip the chat-menu-button Bot API call at startup
+        WEBHOOK_SECRET: "e2e-webhook-secret", // prod refuses the shipped default
+        WEBHOOK_URL: "", // register no webhook
       },
     },
     {

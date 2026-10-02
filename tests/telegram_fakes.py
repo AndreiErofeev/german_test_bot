@@ -24,14 +24,24 @@ from aiogram.methods import (
     EditMessageReplyMarkup,
     EditMessageText,
     GetMe,
+    GetWebhookInfo,
     SendMessage,
     SendPhoto,
     SetChatMenuButton,
     SetMyCommands,
+    SetWebhook,
     TelegramMethod,
 )
 from aiogram.methods.base import TelegramType
-from aiogram.types import Chat, InlineKeyboardMarkup, Message, PhotoSize, Update, User
+from aiogram.types import (
+    Chat,
+    InlineKeyboardMarkup,
+    Message,
+    PhotoSize,
+    Update,
+    User,
+    WebhookInfo,
+)
 
 # Fake bot identity for GetMe (needed to build the exam result card's share
 # deep link, `https://t.me/<username>` — issue #9).
@@ -62,6 +72,8 @@ class RecordingSession(BaseSession):
         # sendMessage to one of these raises TelegramForbiddenError instead
         # of succeeding, mirroring the real Bot API.
         self.blocked_chat_ids: set[int] = set()
+        # The webhook URL getWebhookInfo reports (issue #2); "" = none set.
+        self.webhook_url = ""
 
     async def close(self) -> None:
         pass
@@ -158,6 +170,12 @@ class RecordingSession(BaseSession):
             return True
         if isinstance(method, SetMyCommands):
             return True
+        if isinstance(method, SetWebhook):
+            return True
+        if isinstance(method, GetWebhookInfo):
+            return WebhookInfo(
+                url=self.webhook_url, has_custom_certificate=False, pending_update_count=0
+            )
         if isinstance(method, GetMe):
             return User(
                 id=bot.id, is_bot=True, first_name="Test Bot", username=FAKE_BOT_USERNAME

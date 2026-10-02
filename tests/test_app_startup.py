@@ -11,9 +11,10 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-from aiogram.methods import SetChatMenuButton, SetMyCommands
+from aiogram.methods import GetWebhookInfo, SetChatMenuButton, SetMyCommands, SetWebhook
+from pydantic import ValidationError
 
-from backend.api.main import create_app, lifespan
+from backend.api.main import build_dispatcher, create_app, lifespan
 from backend.core.config import get_settings
 from tests.telegram_fakes import make_bot
 
@@ -28,7 +29,11 @@ def _shipped_placeholder_token() -> str:
 
 
 @pytest.fixture
-def fresh_settings():
+def fresh_settings(monkeypatch):
+    # Prod refuses the shipped webhook secret (issue #2); pin both webhook
+    # settings so a developer's local .env can't leak into these tests.
+    monkeypatch.setenv("WEBHOOK_SECRET", "test-webhook-secret")
+    monkeypatch.setenv("WEBHOOK_URL", "")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -161,3 +166,91 @@ async def test_bot_configured_starts_reminder_scheduler_and_stops_it_on_shutdown
         assert not app.state.reminder_task.done()
 
     assert app.state.reminder_task.cancelled()
+
+
+# --- prod webhook / dev polling guard (issue #2) ---------------------------------
+
+
+async def test_prod_registers_the_webhook_with_its_secret(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+    monkeypatch.setenv("WEBHOOK_URL", "https://example.com:8443/tg/webhook")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    async with lifespan(create_app()):
+        pass
+
+    calls = [c for c in fake_bot.session.calls if isinstance(c, SetWebhook)]
+    assert len(calls) == 1
+    assert calls[0].url == "https://example.com:8443/tg/webhook"
+    assert calls[0].secret_token == "test-webhook-secret"
+
+
+async def test_prod_without_webhook_url_registers_no_webhook(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    async with lifespan(create_app()):
+        pass
+
+    assert not [c for c in fake_bot.session.calls if isinstance(c, SetWebhook)]
+
+
+def test_prod_refuses_the_shipped_webhook_secret(monkeypatch, fresh_settings):
+    """Anyone who knows the default secret could post forged updates."""
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBHOOK_SECRET", "dev-secret")
+
+    with pytest.raises(ValidationError, match="WEBHOOK_SECRET"):
+        get_settings()
+
+
+def _dispatcher_with_fake_polling(monkeypatch) -> AsyncMock:
+    dispatcher = build_dispatcher()
+    start_polling = AsyncMock()
+    monkeypatch.setattr(dispatcher, "start_polling", start_polling)
+    monkeypatch.setattr("backend.api.main.build_dispatcher", lambda: dispatcher)
+    return start_polling
+
+
+async def test_dev_does_not_poll_a_bot_whose_webhook_is_set(monkeypatch, caplog, fresh_settings):
+    """A webhook means prod owns this token; polling it locally would fight
+    prod for updates."""
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    fake_bot.session.webhook_url = "https://example.com:8443/tg/webhook"
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    start_polling = _dispatcher_with_fake_polling(monkeypatch)
+
+    with caplog.at_level(logging.WARNING, logger="backend.api"):
+        async with lifespan(create_app()):
+            pass
+
+    start_polling.assert_not_called()
+    assert any("webhook" in record.getMessage().lower() for record in caplog.records)
+
+
+async def test_dev_polls_when_no_webhook_is_set(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    start_polling = _dispatcher_with_fake_polling(monkeypatch)
+
+    async with lifespan(create_app()):
+        pass
+
+    assert [c for c in fake_bot.session.calls if isinstance(c, GetWebhookInfo)]
+    start_polling.assert_called_once()

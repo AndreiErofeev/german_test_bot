@@ -1,0 +1,39 @@
+# Prod override (issue #2):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Secrets and the public host come from the server's .env (see deploy/README.md).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    # Never publish Postgres on the VPS; only the app reaches it.
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    logging: *logging
+
+  app:
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-german_test_bot}
+    logging: *logging
+
+  caddy:
+    image: german_test_bot-caddy
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST in .env}
+    ports: !override
+      - "80:80"
+      - "8443:8443"
+    volumes: !override
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  caddy_config:
