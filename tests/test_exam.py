@@ -392,8 +392,16 @@ def test_render_result_card_lists_missed_questions_when_topics_are_null():
         MissedQuestion(scope="BY", catalog_number=3, topic=None),
     ]
     text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
-    assert "general #12" in text
+    assert "Allgemein #12" in text
     assert "BY #3" in text
+
+
+def test_render_result_card_localizes_the_general_scope():
+    # QA 2026-10-02 #19: the scope word "general" was English everywhere.
+    missed = [MissedQuestion(scope="general", catalog_number=12, topic=None, text="Frage?")]
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    assert "(Общий #12)" in text
+    assert "general" not in text
 
 
 def test_render_result_card_groups_by_topic_when_topics_are_set():
@@ -442,7 +450,7 @@ def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_s
 
     text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
 
-    assert "(general #47)" in text
+    assert "(Allgemein #47)" in text
     assert long_text not in text  # truncated, not the full stem
     assert "…" in text
 

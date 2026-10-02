@@ -272,13 +272,15 @@ def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str
     return text[: limit - 1].rstrip() + "…"
 
 
-def _format_missed_question(missed: MissedQuestion) -> str:
+def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     """A single weak-area listing line: the missed question's (truncated,
     HTML-escaped — this feeds the HTML-parse-mode result card) stem, with
     scope+catalog number as a suffix so the question is still identifiable.
     Truncation happens before escaping so a cut mid-entity can't happen.
+    The scope "general" is localized; a Bundesland code stays as is.
     """
-    suffix = f"{missed.scope} #{missed.catalog_number}"
+    scope = t(ui_lang, "scope_general") if missed.scope == "general" else missed.scope
+    suffix = f"{scope} #{missed.catalog_number}"
     truncated = _truncate_question_text(missed.text)
     if not truncated:
         return f"• {suffix}"
@@ -297,7 +299,7 @@ def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[
         return ["", t(ui_lang, "exam_weak_topics_header"), summary]
     # No topic taxonomy in the catalog today (Question.topic is null for all
     # 460 questions) — fall back to listing the missed questions themselves.
-    listing = [_format_missed_question(m) for m in missed]
+    listing = [_format_missed_question(m, ui_lang) for m in missed]
     return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 

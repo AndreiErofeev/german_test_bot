@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
-import { stringsFor } from "../i18n";
+import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
 import { ExamProgress } from "./ExamProgress";
 import { ExamReview } from "./ExamReview";
@@ -246,7 +246,7 @@ export function ExamScreen({
             <ul className="weakest__list">
               {result.weakest.map((item) => (
                 <li className="weakest__item" key={`${item.scope}-${item.catalog_number}`}>
-                  {item.topic ?? `${item.scope} #${item.catalog_number}`}
+                  {item.topic ?? `${scopeLabel(item.scope, strings)} #${item.catalog_number}`}
                 </li>
               ))}
             </ul>

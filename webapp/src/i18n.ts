@@ -31,6 +31,8 @@ export interface Strings {
   masteryOverall: string;
   weakestTitle: string;
   weakestEmpty: string;
+  // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
+  scopeGeneral: string;
   loading: string;
   errorTitle: string;
   errorBody: string;
@@ -118,6 +120,7 @@ export const STRINGS: Record<Lang, Strings> = {
     masteryOverall: "Gesamt",
     weakestTitle: "Schwächste Fragen",
     weakestEmpty: "Noch keine Schwachstellen – weiter so!",
+    scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
     errorBody: "Dein Dashboard konnte nicht geladen werden. Versuche es später erneut.",
@@ -195,6 +198,7 @@ export const STRINGS: Record<Lang, Strings> = {
     masteryOverall: "Overall",
     weakestTitle: "Questions to review",
     weakestEmpty: "No weak spots yet — keep practicing!",
+    scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
     errorBody: "Something went wrong loading your dashboard. Please try again later.",
@@ -270,6 +274,7 @@ export const STRINGS: Record<Lang, Strings> = {
     masteryOverall: "Всего",
     weakestTitle: "Сложные вопросы",
     weakestEmpty: "Слабых мест пока нет — продолжайте практиковаться!",
+    scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
     errorBody: "Не удалось загрузить ваш дашборд. Попробуйте позже.",
@@ -346,6 +351,7 @@ export const STRINGS: Record<Lang, Strings> = {
     masteryOverall: "Genel",
     weakestTitle: "Zayıf sorular",
     weakestEmpty: "Henüz zayıf nokta yok — pratiğe devam!",
+    scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
     errorBody: "Panonuz yüklenemedi. Lütfen daha sonra tekrar deneyin.",
@@ -416,4 +422,9 @@ function isLang(value: string | null | undefined): value is Lang {
 
 export function stringsFor(lang: string | null | undefined): Strings {
   return STRINGS[isLang(lang) ? lang : DEFAULT_LANG];
+}
+
+// "<scope> #<n>" with the scope "general" localized; a Bundesland code stays.
+export function scopeLabel(scope: string, strings: Strings): string {
+  return scope === "general" ? strings.scopeGeneral : scope;
 }

@@ -253,7 +253,7 @@ describe("ExamScreen", () => {
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(screen.getByText("20/33")).toBeInTheDocument();
     expect(screen.getByText("✅ Passed")).toBeInTheDocument();
-    expect(screen.getByText("general #12")).toBeInTheDocument();
+    expect(screen.getByText("General #12")).toBeInTheDocument(); // QA #19: localized scope
   });
 
   it("resyncs via GET /state on a 409 index-mismatch and renders the corrected question", async () => {

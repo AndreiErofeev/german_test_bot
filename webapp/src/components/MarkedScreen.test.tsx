@@ -33,6 +33,8 @@ describe("MarkedScreen", () => {
     await waitFor(() => expect(screen.getByText(/Erste Frage\?/)).toBeInTheDocument());
     expect(fetchMarks).toHaveBeenCalledWith("init-data");
     expect(screen.getByText(/Zweite Frage\?/)).toBeInTheDocument();
+    expect(screen.getByText(/General #5/)).toBeInTheDocument(); // QA #19: localized scope
+    expect(screen.getByText(/BY #3/)).toBeInTheDocument();
     expect(screen.getAllByText("Unmark")).toHaveLength(2);
   });
 
