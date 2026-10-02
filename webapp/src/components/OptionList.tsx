@@ -40,7 +40,9 @@ export function OptionList({
             markerClass = "option-button--incorrect";
           }
         }
-        const translationText = translationByIndex.get(option.index);
+        // A translation equal to the German (years, numbers) is noise (QA #18).
+        const translated = translationByIndex.get(option.index);
+        const translationText = translated !== option.text ? translated : undefined;
         return (
           <button
             key={option.index}
