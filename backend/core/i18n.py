@@ -65,7 +65,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
         "feedback_thanks": "Danke! Ich lese alles.",
         "stats_text": "📊 Bereitschaft: {readiness}%\n🔥 Serie: {streak} Tage\n📚 Fällig: {due}",
-        "open_dashboard": "📊 Dashboard öffnen",
+        "open_dashboard": "📊 Übersicht öffnen",
         "delete_confirm_prompt": (
             "⚠️ Wirklich alle deine Daten unwiderruflich löschen "
             "(Fortschritt, Statistiken, Einstellungen)?"
@@ -126,7 +126,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_already_finished": "Diese Prüfung ist schon beendet.",
         "scope_general": "Allgemein",
         "exam_question_progress": "Frage {index}/{total}",
-        "exam_review_button": "🔍 Fehler ansehen",
+        "exam_review_button": "🔍 Fehler durchsehen",
         "exam_review_progress": "Verpasste Frage {index}/{total}",
         "exam_review_done": "Das war's – weiter üben lohnt sich, dranbleiben! 💪",
     },

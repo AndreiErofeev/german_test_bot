@@ -6,6 +6,9 @@ dict actually carries every key itself.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from backend.core.i18n import _STRINGS, UI_LANGS
 
 
@@ -29,3 +32,23 @@ def test_practice_orientation_names_the_real_why_button():
     for lang in UI_LANGS:
         text = _STRINGS[lang]["practice_orientation"]
         assert _STRINGS[lang]["why"] in text, lang
+
+
+def _webapp_strings(lang: str) -> dict[str, str]:
+    """`key: "value"` pairs of one language block in webapp/src/i18n.ts."""
+    src = (Path(__file__).resolve().parent.parent / "webapp/src/i18n.ts").read_text("utf-8")
+    block = re.search(rf"\n  {lang}: \{{\n(.*?)\n  \}},", src, re.S).group(1)
+    return dict(re.findall(r'^\s+(\w+): "([^"]*)",$', block, re.M))
+
+
+def test_bot_and_mini_app_use_one_wording_per_concept():
+    """QA 2026-10-02 #16: the same concept has the same words on both surfaces."""
+    for lang in UI_LANGS:
+        app = _webapp_strings(lang)
+        bot = _STRINGS[lang]
+        if lang in ("ru", "tr"):  # de/en already match ("Fällig", "Due")
+            assert f"📚 {app['dueLabel']}: {{due}}" in bot["stats_text"], lang
+        assert bot["exam_missed_questions_header"] == f"{app['examWeakestTitle']}:", lang
+        assert bot["exam_review_button"] == f"🔍 {app['examReviewButton']}", lang
+    assert "Übersicht" in _STRINGS["de"]["open_dashboard"]
+    assert "Übersicht" in _webapp_strings("de")["backToDashboardButton"]
