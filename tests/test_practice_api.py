@@ -193,6 +193,44 @@ async def test_practice_next_includes_translation_when_enabled(
     assert [o["index"] for o in body["options"]] == [1, 0, 3, 2]
 
 
+async def test_practice_next_omits_translated_options_for_placeholder_options(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # Placeholder image questions' translations carry "1".."4" too (all 108
+    # en/ru/tr rows in content/translations.json). Sending them made the
+    # Mini App's OptionList print "1 / 1", "2 / 2"... under each button; the
+    # bot already drops the translated option list for these. The translated
+    # stem still comes through.
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(
+        db_session,
+        text_de="Welche Zahl zeigt den Bundesadler?",
+        options=["1", "2", "3", "4"],
+        correct_index=2,
+        image_path="images/general_021.png",
+    )
+    db_session.add(
+        QuestionTranslation(
+            question_id=question.id,
+            lang="ru",
+            text="Какое число показывает федерального орла?",
+            options=["1", "2", "3", "4"],
+        )
+    )
+    await db_session.commit()
+    await _seed_user(db_session, AUTH_TG_ID, show_translations=True, translation_lang="ru")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    body = response.json()
+    assert body["translation"] == {
+        "text": "Какое число показывает федерального орла?",
+        "options": [],
+    }
+    assert [o["text"] for o in body["options"]] == ["1", "2", "3", "4"]
+
+
 async def test_practice_next_excludes_translation_when_user_declined_one(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
