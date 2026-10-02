@@ -910,6 +910,22 @@ async def test_exam_command_resumes_at_first_unanswered_question(db_session, db_
     await bot.session.close()
 
 
+async def test_exam_question_header_is_localized(db_session, db_sessionmaker):
+    # QA 2026-10-02 #13: "Frage N/33" was German in every UI language.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session, ui_lang="ru")
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    await _make_exam_session(db_session, user, question_ids, {"0": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text.startswith("Вопрос 2/33")
+    await bot.session.close()
+
+
 async def test_exam_answer_survives_a_simulated_restart(db_session, db_sessionmaker):
     """No in-memory session state exists to lose: build a brand-new
     dispatcher (as a fresh process would) and drive an answer for a session

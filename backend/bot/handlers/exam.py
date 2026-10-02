@@ -86,7 +86,9 @@ async def _send_exam_question(
     """
     question = await session.get(Question, exam_session.question_ids[index])
     perm = generate_perm(question.options)
-    progress = f"Frage {index + 1}/{EXAM_QUESTION_COUNT}"
+    progress = t(ui_lang, "exam_question_progress").format(
+        index=index + 1, total=EXAM_QUESTION_COUNT
+    )
     text = f"{progress}\n\n{format_question_text(question, perm)}"
     keyboard = exam_answer_keyboard(exam_session.id, index, ui_lang, perm)
 
