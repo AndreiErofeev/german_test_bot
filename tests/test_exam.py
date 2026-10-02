@@ -25,6 +25,7 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
+from backend.bot.handlers import exam as exam_handlers
 from backend.bot.handlers.exam import _send_exam_question
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
@@ -1281,6 +1282,61 @@ async def test_tap_on_an_exam_finished_elsewhere_says_so_and_shows_the_result(
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1  # the result card, once
     assert f"{EXAM_QUESTION_COUNT}/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_tap_on_the_question_after_the_timer_finished_the_exam_sends_no_second_card(
+    db_session, db_sessionmaker, monkeypatch
+):
+    # Review finding: the timer finish left the question's buttons live, so
+    # a later tap took the "finished elsewhere" branch and sent the card again.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    monkeypatch.setattr(exam_handlers, "EXAM_DURATION", timedelta(0))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await exam_handlers._run_exam_timeout(db_sessionmaker, exam_session.id, bot, 42)
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert clears[0].message_id == 10
+    assert clears[0].reply_markup.inline_keyboard == []
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # the result card, once
+    await bot.session.close()
+
+
+async def test_double_tap_after_expiry_sends_one_result_card(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "0/33" in sent[0].text
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
     await bot.session.close()
 
 

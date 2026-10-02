@@ -101,6 +101,20 @@ async def _send_exam_question(
     await session.commit()
 
 
+async def _clear_question_buttons(bot: Bot, chat_id: int, message_id: int | None) -> None:
+    """Best effort: remove an exam question message's buttons. The message
+    may already have no buttons or be deleted.
+    """
+    if message_id is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(
+            chat_id=chat_id, message_id=message_id, reply_markup=EMPTY_KEYBOARD
+        )
+    except TelegramBadRequest:
+        pass
+
+
 async def _resend_current_question(
     target: Message,
     session: AsyncSession,
@@ -111,18 +125,9 @@ async def _resend_current_question(
 ) -> None:
     """Resume: send the first unanswered question again, after removing the
     buttons of the previous copy, so only one copy is live (QA 2026-10-02
-    #6c). Best effort: the old message may already have no buttons or be
-    deleted.
+    #6c).
     """
-    if exam_session.question_message_id is not None:
-        try:
-            await bot.edit_message_reply_markup(
-                chat_id=chat_id,
-                message_id=exam_session.question_message_id,
-                reply_markup=EMPTY_KEYBOARD,
-            )
-        except TelegramBadRequest:
-            pass
+    await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
     await _send_exam_question(
         target, session, exam_session, first_unanswered_index(exam_session), ui_lang
     )
@@ -148,6 +153,16 @@ async def _finalize_and_send_result(
     now: datetime,
     ui_lang: str | None,
 ) -> None:
+    """Bot-side finish (timer, expiry on a tap or /exam, last answer). The
+    row lock lets only one of several racing finishers send the result card.
+    The live question loses its buttons before the finish commits, so a
+    later tap on it can't reach the "finished elsewhere" branch and send the
+    card a second time.
+    """
+    await session.refresh(exam_session, with_for_update=True)
+    if exam_session.finished_at is not None:
+        return
+    await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
     result = await finalize_exam(session, exam_session, now)
     await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
 
@@ -388,13 +403,9 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
         cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
         if cleared:
             await callback.answer(t(ui_lang, "exam_already_finished"))
-            await _finalize_and_send_result(
-                bot,
-                callback.message.chat.id,
-                session,
-                exam_session,
-                exam_session.finished_at,
-                ui_lang,
+            result = await finalize_exam(session, exam_session, exam_session.finished_at)
+            await _send_result_card(
+                bot, callback.message.chat.id, result, ui_lang, exam_session.id
             )
         else:
             await callback.answer()
@@ -402,6 +413,10 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
 
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):
+        # A stale copy may differ from the stored live question; clear both.
+        await _clear_question_buttons(
+            bot, callback.message.chat.id, callback.message.message_id
+        )
         await _finalize_and_send_result(
             bot, callback.message.chat.id, session, exam_session, now, ui_lang
         )
