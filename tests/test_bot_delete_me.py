@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from aiogram.methods import EditMessageText, SendMessage
+from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
@@ -204,3 +204,45 @@ async def test_duplicate_yes_tap_deletes_once_without_crash(db_session, db_sessi
         "feedback": 0,
     }
     await bot.session.close()
+
+
+async def test_old_buttons_after_delete_do_not_recreate_the_user(db_session, db_sessionmaker):
+    """QA 2026-10-02 #4: after /delete_me, an old Next/answer/Why/reminder
+    button must not bring back a user row or serve a question - the tap only
+    gets a "send /start" toast."""
+    await _seed_user_with_all_row_types(db_session)
+    question_id = (await db_session.scalar(select(Question.id)))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=TG_USER_ID, message_id=50, data="delme:yes")
+    )
+    old_taps = ["next", f"ans:{question_id}:1:0123", f"why:{question_id}", "stop", "rem:set:8"]
+    for i, data in enumerate(old_taps, start=2):
+        await dp.feed_update(
+            bot,
+            callback_update(update_id=i, chat_id=TG_USER_ID, message_id=60, data=data, text="x"),
+        )
+
+    assert (await _count_all_user_rows(db_session))["users"] == 0
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    toasts = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][1:]
+    assert len(toasts) == len(old_taps)
+    assert all(c.text == t(None, "needs_onboarding") for c in toasts)
+
+
+async def test_old_ui_language_button_after_delete_still_starts_onboarding(
+    db_session, db_sessionmaker
+):
+    """The UI-language step IS onboarding step 1 (same as /start), so it may
+    create the bare row again."""
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=TG_USER_ID, message_id=60, data="onb:ui:en")
+    )
+
+    user = await db_session.scalar(select(User).where(User.tg_user_id == TG_USER_ID))
+    assert user is not None and user.ui_lang == "en"

@@ -14,6 +14,7 @@ from aiogram.utils.token import TokenValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.handlers import create_router
+from backend.bot.known_user_middleware import KnownUserMiddleware
 from backend.bot.session_middleware import DbSessionMiddleware
 from backend.core.db import AsyncSessionLocal
 from backend.core.i18n import BOT_COMMANDS, UI_LANGS, t
@@ -31,6 +32,7 @@ def build_dispatcher(
     """
     dp = Dispatcher()
     dp.update.outer_middleware(DbSessionMiddleware(sessionmaker or AsyncSessionLocal))
+    dp.callback_query.outer_middleware(KnownUserMiddleware())
     dp.include_router(create_router())
     return dp
 
