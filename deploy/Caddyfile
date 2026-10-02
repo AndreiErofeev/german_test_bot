@@ -4,6 +4,15 @@
 {
 	https_port 8443
 	admin off
+	# The TLS-ALPN challenge needs :443, which isn't ours; use HTTP-01 only.
+	cert_issuer acme {
+		disable_tlsalpn_challenge
+	}
+}
+
+# Caddy's automatic HTTP->HTTPS redirect drops the non-standard port.
+http://{$PUBLIC_HOST} {
+	redir https://{host}:8443{uri} permanent
 }
 
 {$PUBLIC_HOST} {
