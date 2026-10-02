@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from aiogram.methods import (
@@ -547,9 +548,11 @@ class _FakeTarget:
 
     async def answer(self, text, reply_markup=None):
         self.calls.append(("text", text, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
     async def answer_photo(self, photo, caption=None, reply_markup=None):
         self.calls.append(("photo", caption, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
 
 async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_indices(
@@ -1159,6 +1162,99 @@ async def test_stale_keyboard_answer_from_a_different_message_does_not_overwrite
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_tap_on_an_already_answered_exam_question_gets_a_toast(db_session, db_sessionmaker):
+    # QA 2026-10-02 #6a: the question was answered in the Mini App; a tap on
+    # the bot's copy lost its buttons with no feedback.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:1", text="..."
+        ),
+    )
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(clears) == 1
+    assert clears[0].reply_markup.inline_keyboard == []
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert [a.text for a in acks] == [t("de", "exam_question_stale")]
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0}
+    await bot.session.close()
+
+
+async def test_tap_on_an_exam_finished_elsewhere_says_so_and_shows_the_result(
+    db_session, db_sessionmaker
+):
+    # QA 2026-10-02 #6b: the exam was finished in the Mini App; the bot's
+    # question kept its buttons and a tap did nothing.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(
+        db_session, user, question_ids, {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    )
+    await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"exam:{exam_session.id}:1:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))  # duplicate
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert clears[0].reply_markup.inline_keyboard == []
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert acks[0].text == t("de", "exam_already_finished")
+    assert len(acks) == 2
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # the result card, once
+    assert f"{EXAM_QUESTION_COUNT}/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_second_exam_command_removes_the_buttons_of_the_old_question_copy(
+    db_session, db_sessionmaker
+):
+    # QA 2026-10-02 #6c: a second /exam left two live copies of the question.
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=2, chat_id=42, message_id=10, data="examstart:go", text="..."),
+    )
+    first_copy = [c for c in bot.session.calls if isinstance(c, SendMessage)][-1]
+    exam_session = (await db_session.execute(select(ExamSession))).scalars().one()
+    await db_session.refresh(exam_session)
+    first_copy_id = exam_session.question_message_id
+    assert first_copy_id is not None
+    bot.session.calls.clear()
+
+    await dp.feed_update(bot, message_update(update_id=3, chat_id=42, text="/exam"))
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert [(c.message_id, c.reply_markup.inline_keyboard) for c in clears] == [
+        (first_copy_id, [])
+    ]
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text.startswith("Frage 1/33")
+    assert first_copy.text.startswith("Frage 1/33")
+    await db_session.refresh(exam_session)
+    assert exam_session.question_message_id not in (None, first_copy_id)
     await bot.session.close()
 
 

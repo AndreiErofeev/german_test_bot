@@ -19,6 +19,7 @@ import logging
 from datetime import UTC, datetime
 
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -90,12 +91,41 @@ async def _send_exam_question(
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)
         if len(text) <= TELEGRAM_CAPTION_LIMIT:
-            await target.answer_photo(photo, caption=text, reply_markup=keyboard)
+            sent = await target.answer_photo(photo, caption=text, reply_markup=keyboard)
         else:
             await target.answer_photo(photo)
-            await target.answer(text, reply_markup=keyboard)
+            sent = await target.answer(text, reply_markup=keyboard)
     else:
-        await target.answer(text, reply_markup=keyboard)
+        sent = await target.answer(text, reply_markup=keyboard)
+    exam_session.question_message_id = sent.message_id
+    await session.commit()
+
+
+async def _resend_current_question(
+    target: Message,
+    session: AsyncSession,
+    bot: Bot,
+    chat_id: int,
+    exam_session: ExamSession,
+    ui_lang: str | None,
+) -> None:
+    """Resume: send the first unanswered question again, after removing the
+    buttons of the previous copy, so only one copy is live (QA 2026-10-02
+    #6c). Best effort: the old message may already have no buttons or be
+    deleted.
+    """
+    if exam_session.question_message_id is not None:
+        try:
+            await bot.edit_message_reply_markup(
+                chat_id=chat_id,
+                message_id=exam_session.question_message_id,
+                reply_markup=EMPTY_KEYBOARD,
+            )
+        except TelegramBadRequest:
+            pass
+    await _send_exam_question(
+        target, session, exam_session, first_unanswered_index(exam_session), ui_lang
+    )
 
 
 async def _send_result_card(
@@ -245,9 +275,7 @@ async def _resume_or_start_exam(
         if needs_finalize(existing, now):
             await _finalize_and_send_result(bot, chat_id, session, existing, now, user.ui_lang)
         else:
-            await _send_exam_question(
-                target, session, existing, first_unanswered_index(existing), user.ui_lang
-            )
+            await _resend_current_question(target, session, bot, chat_id, existing, user.ui_lang)
         return
 
     question_ids = await draw_exam_questions(session, user.bundesland)
@@ -280,8 +308,8 @@ async def handle_exam_command(message: Message, session: AsyncSession, bot: Bot)
                 bot, message.chat.id, session, existing, now, user.ui_lang
             )
         else:
-            await _send_exam_question(
-                message, session, existing, first_unanswered_index(existing), user.ui_lang
+            await _resend_current_question(
+                message, session, bot, message.chat.id, existing, user.ui_lang
             )
         return
 
@@ -335,15 +363,15 @@ async def handle_exam_start_cancel(callback: CallbackQuery, session: AsyncSessio
 async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
     _, session_id_str, index_str, opt_str = callback.data.split(":")
     exam_session = await session.get(ExamSession, int(session_id_str))
-    if exam_session is None or exam_session.finished_at is not None:
+    if exam_session is None:
         await callback.answer()
         return
 
     # Ownership check: the answer/Attempt writes below are keyed off
     # exam_session.user_id (the owner), so a forged/guessed session_id from a
     # different user could otherwise write into — and even finalize —
-    # someone else's exam. Reject a non-owner as a no-op, mirroring the
-    # already-finished branch (still ack, record nothing, advance nothing).
+    # someone else's exam. Reject a non-owner as a no-op (still ack, record
+    # nothing, advance nothing).
     user = await get_or_create_user(session, callback.from_user.id)
     if user.id != exam_session.user_id:
         await callback.answer()
@@ -352,6 +380,25 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     index = int(index_str)
     opt = int(opt_str)
     ui_lang = user.ui_lang
+
+    # Finished elsewhere (e.g. in the Mini App, QA 2026-10-02 #6b): say so
+    # and show the result. Clearing the keyboard is the test-and-set, so a
+    # duplicate tap does not send the result twice.
+    if exam_session.finished_at is not None:
+        cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+        if cleared:
+            await callback.answer(t(ui_lang, "exam_already_finished"))
+            await _finalize_and_send_result(
+                bot,
+                callback.message.chat.id,
+                session,
+                exam_session,
+                exam_session.finished_at,
+                ui_lang,
+            )
+        else:
+            await callback.answer()
+        return
 
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):
@@ -382,6 +429,10 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
                 await _send_exam_question(
                     callback.message, session, exam_session, index + 1, ui_lang
                 )
+        else:
+            # Answered elsewhere already (QA 2026-10-02 #6a).
+            await callback.answer(t(ui_lang, "exam_question_stale"))
+            return
     await callback.answer()
 
 
