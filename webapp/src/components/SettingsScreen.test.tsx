@@ -46,11 +46,31 @@ describe("SettingsScreen", () => {
     expect(fetchSettings).toHaveBeenCalledWith("init-data");
     expect(screen.getByLabelText("Language")).toHaveValue("en");
     expect(screen.getByLabelText("Translation language")).toHaveValue("none");
-    expect(screen.getByLabelText("Show translation on questions")).toBeChecked();
+    // translation language "none": nothing to show, so the toggle is off and disabled
+    expect(screen.getByLabelText("Show translation on questions")).not.toBeChecked();
+    expect(screen.getByLabelText("Show translation on questions")).toBeDisabled();
     expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
     expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("off");
     expect(screen.getByLabelText("Automatically mark wrong answers")).toBeChecked();
     expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked();
+  });
+
+  it("enables the show-translation toggle once a real translation language is set", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, translation_lang: "ru" });
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+
+    const toggle = await screen.findByLabelText("Show translation on questions");
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeEnabled();
   });
 
   it("shows an error notice when the initial fetch fails", async () => {

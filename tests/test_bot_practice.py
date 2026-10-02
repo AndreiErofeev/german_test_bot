@@ -1616,6 +1616,15 @@ async def test_translations_toggle_on_without_real_lang_adds_note(db_session, db
     await bot.session.close()
 
 
+@pytest.mark.parametrize("lang", ["de", "en", "ru", "tr"])
+def test_translations_no_lang_note_points_to_language_command(lang):
+    # /start only offers continue/redo once onboarded; /language picks the
+    # translation language (QA 2026-10-02 #15).
+    note = t(lang, "translations_no_lang")
+    assert "/language" in note
+    assert "/start" not in note
+
+
 # --- one live question (QA 2026-10-02 #1, #3) ---------------------------------
 
 

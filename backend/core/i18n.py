@@ -60,7 +60,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Übersetzungen: an",
         "translations_off": "Übersetzungen: aus",
         "translations_no_lang": (
-            "Du hast noch keine Übersetzungssprache gewählt – sende /start, um eine zu wählen."
+            "Du hast noch keine Übersetzungssprache gewählt – sende /language, um eine zu wählen."
         ),
         "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
         "feedback_thanks": "Danke! Ich lese alles.",
@@ -147,7 +147,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Translations: on",
         "translations_off": "Translations: off",
         "translations_no_lang": (
-            "You haven't picked a translation language yet – send /start to choose one."
+            "You haven't picked a translation language yet – send /language to choose one."
         ),
         "feedback_prompt": "What would you like to tell us? Reply to this message.",
         "feedback_thanks": "Thanks! I read everything.",
@@ -233,7 +233,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Перевод: включён",
         "translations_off": "Перевод: выключен",
         "translations_no_lang": (
-            "Вы ещё не выбрали язык перевода — отправьте /start, чтобы выбрать."
+            "Вы ещё не выбрали язык перевода — отправьте /language, чтобы выбрать."
         ),
         "feedback_prompt": "Что бы вы хотели нам сообщить? Ответьте на это сообщение.",
         "feedback_thanks": "Спасибо! Я читаю всё.",
@@ -323,7 +323,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Çeviriler: açık",
         "translations_off": "Çeviriler: kapalı",
         "translations_no_lang": (
-            "Henüz bir çeviri dili seçmediniz – seçmek için /start gönderin."
+            "Henüz bir çeviri dili seçmediniz – seçmek için /language gönderin."
         ),
         "feedback_prompt": "Bize ne iletmek istersiniz? Bu mesaja yanıt verin.",
         "feedback_thanks": "Teşekkürler! Her şeyi okuyorum.",
