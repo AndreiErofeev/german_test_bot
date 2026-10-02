@@ -31,6 +31,8 @@ export interface Strings {
   masteryOverall: string;
   weakestTitle: string;
   weakestEmpty: string;
+  // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
+  scopeGeneral: string;
   loading: string;
   errorTitle: string;
   errorBody: string;
@@ -63,6 +65,9 @@ export interface Strings {
   examPassMarkLabel: string;
   examWeakestTitle: string;
   examWeakestEmpty: string;
+  // "+N more" under the capped missed list (QA 2026-10-02 #8); `{count}` is
+  // the number left out. Same wording as the bot's `exam_missed_more`.
+  examMissedMoreFormat: string;
   // Exam review (issue #22)
   examReviewButton: string;
   // Feedback (issue #12)
@@ -87,6 +92,7 @@ export interface Strings {
   settingsSavingLabel: string;
   settingsSavedLabel: string;
   settingsSaveErrorLabel: string;
+  settingsDoneButton: string;
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
@@ -114,10 +120,11 @@ export const STRINGS: Record<Lang, Strings> = {
     streakLabel: "Serie",
     streakUnit: "Tage",
     dueLabel: "Fällige Wiederholungen",
-    masteryTitle: "Beherrschung",
+    masteryTitle: "Gesehene Fragen",
     masteryOverall: "Gesamt",
     weakestTitle: "Schwächste Fragen",
     weakestEmpty: "Noch keine Schwachstellen – weiter so!",
+    scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
     errorBody: "Dein Dashboard konnte nicht geladen werden. Versuche es später erneut.",
@@ -147,8 +154,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassedLabel: "Bestanden",
     examFailedLabel: "Nicht bestanden",
     examPassMarkLabel: "Bestehensgrenze",
-    examWeakestTitle: "Schwächste Themen",
-    examWeakestEmpty: "Keine offenen Punkte – sehr gut!",
+    examWeakestTitle: "Verpasste Fragen",
+    examWeakestEmpty: "Keine verpassten Fragen – sehr gut!",
+    examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
@@ -170,6 +178,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Speichert…",
     settingsSavedLabel: "Gespeichert",
     settingsSaveErrorLabel: "Konnte nicht gespeichert werden. Versuche es erneut.",
+    settingsDoneButton: "Fertig",
     markButton: "Markieren",
     unmarkButton: "Entmarkieren",
     markedLinkLabel: "Markierte Fragen",
@@ -191,10 +200,11 @@ export const STRINGS: Record<Lang, Strings> = {
     streakLabel: "Streak",
     streakUnit: "days",
     dueLabel: "Due for review",
-    masteryTitle: "Mastery",
+    masteryTitle: "Questions seen",
     masteryOverall: "Overall",
     weakestTitle: "Questions to review",
     weakestEmpty: "No weak spots yet — keep practicing!",
+    scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
     errorBody: "Something went wrong loading your dashboard. Please try again later.",
@@ -222,8 +232,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassedLabel: "Passed",
     examFailedLabel: "Not passed",
     examPassMarkLabel: "Pass mark",
-    examWeakestTitle: "Weakest topics",
-    examWeakestEmpty: "No weak spots – great job!",
+    examWeakestTitle: "Missed questions",
+    examWeakestEmpty: "No missed questions – great job!",
+    examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
@@ -245,6 +256,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Saving…",
     settingsSavedLabel: "Saved",
     settingsSaveErrorLabel: "Couldn't save. Please try again.",
+    settingsDoneButton: "Done",
     markButton: "Mark",
     unmarkButton: "Unmark",
     markedLinkLabel: "Marked questions",
@@ -265,11 +277,12 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Укажите свою федеральную землю в настройках для более точных результатов.",
     streakLabel: "Серия",
     streakUnit: "дней",
-    dueLabel: "Повторения на сегодня",
-    masteryTitle: "Освоение",
+    dueLabel: "К повторению",
+    masteryTitle: "Просмотренные вопросы",
     masteryOverall: "Всего",
     weakestTitle: "Сложные вопросы",
     weakestEmpty: "Слабых мест пока нет — продолжайте практиковаться!",
+    scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
     errorBody: "Не удалось загрузить ваш дашборд. Попробуйте позже.",
@@ -298,8 +311,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassedLabel: "Сдано",
     examFailedLabel: "Не сдано",
     examPassMarkLabel: "Проходной балл",
-    examWeakestTitle: "Слабые темы",
-    examWeakestEmpty: "Слабых мест нет — отлично!",
+    examWeakestTitle: "Вопросы с ошибками",
+    examWeakestEmpty: "Ошибок нет — отлично!",
+    examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
@@ -321,6 +335,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Сохранение…",
     settingsSavedLabel: "Сохранено",
     settingsSaveErrorLabel: "Не удалось сохранить. Попробуйте ещё раз.",
+    settingsDoneButton: "Готово",
     markButton: "Отметить",
     unmarkButton: "Снять отметку",
     markedLinkLabel: "Отмеченные вопросы",
@@ -341,11 +356,12 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Daha doğru sonuçlar için Ayarlar'dan eyaletinizi seçin.",
     streakLabel: "Seri",
     streakUnit: "gün",
-    dueLabel: "Tekrar zamanı gelenler",
-    masteryTitle: "Hakimiyet",
+    dueLabel: "Tekrar edilecek",
+    masteryTitle: "Görülen sorular",
     masteryOverall: "Genel",
     weakestTitle: "Zayıf sorular",
     weakestEmpty: "Henüz zayıf nokta yok — pratiğe devam!",
+    scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
     errorBody: "Panonuz yüklenemedi. Lütfen daha sonra tekrar deneyin.",
@@ -373,8 +389,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassedLabel: "Geçti",
     examFailedLabel: "Geçemedi",
     examPassMarkLabel: "Geçme sınırı",
-    examWeakestTitle: "Zayıf konular",
-    examWeakestEmpty: "Zayıf nokta yok — harika!",
+    examWeakestTitle: "Yanlış cevaplanan sorular",
+    examWeakestEmpty: "Yanlış cevaplanan soru yok — harika!",
+    examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
@@ -396,6 +413,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Kaydediliyor…",
     settingsSavedLabel: "Kaydedildi",
     settingsSaveErrorLabel: "Kaydedilemedi. Lütfen tekrar deneyin.",
+    settingsDoneButton: "Tamam",
     markButton: "İşaretle",
     unmarkButton: "İşareti kaldır",
     markedLinkLabel: "İşaretli sorular",
@@ -416,4 +434,9 @@ function isLang(value: string | null | undefined): value is Lang {
 
 export function stringsFor(lang: string | null | undefined): Strings {
   return STRINGS[isLang(lang) ? lang : DEFAULT_LANG];
+}
+
+// "<scope> #<n>" with the scope "general" localized; a Bundesland code stays.
+export function scopeLabel(scope: string, strings: Strings): string {
+  return scope === "general" ? strings.scopeGeneral : scope;
 }

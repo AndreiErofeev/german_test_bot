@@ -71,6 +71,9 @@ The anchor is extractive: the German words come from `text_de` and
   heraldic claim.
 - `hint`: "picture question — the number is not a clue; memorize the correct image."
 
+Update: the template now applies only to the 36 image questions with options
+1–4. The 7 with text options get normal explanations.
+
 ## Pipeline
 
 `pipelines/rework_hints.py`:

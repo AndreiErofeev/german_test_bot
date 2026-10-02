@@ -2,10 +2,10 @@
 id: 28
 title: "Fix the dashboard Mastery widget's conflated bar/label metrics"
 github: not filed yet
-status: not started
+status: in review
 agent_model: sonnet
 blocked_by: []
-branch: issue-28-fix-mastery-widget
+branch: fix/qa-g2-exam
 ---
 
 ## What to build
@@ -58,16 +58,17 @@ one unqualified "Mastery" heading.
   `backend/core/readiness.py` (separate from this widget).
 
 ## Acceptance criteria
-- [ ] The mastery widget's bar and label no longer read as contradictory under
+- [x] The mastery widget's bar and label no longer read as contradictory under
       one heading (ticket's Status log states which fix — relabel or
       reconcile — was implemented)
-- [ ] Any new/changed copy present in de/en/ru/tr (`webapp/src/i18n.ts`)
-- [ ] vitest coverage asserting the new copy/behavior
+- [x] Any new/changed copy present in de/en/ru/tr (`webapp/src/i18n.ts`)
+- [x] vitest coverage asserting the new copy/behavior
       (`webapp/src/components/Dashboard.test.tsx` or a new
       `MasteryBars.test.tsx`); backend test in `tests/test_dashboard.py` added
       if `MasteryEntry`'s shape changes
-- [ ] Full `pytest` + vitest suites green, `tsc && vite build` clean
+- [x] Full `pytest` + vitest suites green, `tsc && vite build` clean
 
 ## Status log
 
 - 2026-07-19 — ticket created from UX research finding U3 / rec. 7
+- 2026-10-03 — in review (branch `fix/qa-g2-exam`). Fix (b) reconcile: the bar now shows coverage (`attempted/total`), the same metric as the label. Heading renamed from "Mastery" to "Questions seen" (de/en/ru/tr). No backend change; `mastery` (accuracy) stays in the API, unused by the widget. Test: `webapp/src/components/MasteryBars.test.tsx`.

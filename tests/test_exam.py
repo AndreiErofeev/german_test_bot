@@ -8,8 +8,12 @@ exact and independent of the real catalog's size.
 
 from __future__ import annotations
 
+import html
+import json
 import random
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from aiogram.methods import (
@@ -21,6 +25,7 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
+from backend.bot.handlers import exam as exam_handlers
 from backend.bot.handlers.exam import _send_exam_question
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
@@ -31,6 +36,7 @@ from backend.core.exam import (
     EXAM_STATE_COUNT,
     MAX_MISSED_LISTED,
     SPONSOR_LINE,
+    WEAK_AREA_TEXT_LIMIT,
     ExamResult,
     MissedQuestion,
     draw_exam_questions,
@@ -392,8 +398,32 @@ def test_render_result_card_lists_missed_questions_when_topics_are_null():
         MissedQuestion(scope="BY", catalog_number=3, topic=None),
     ]
     text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
-    assert "general #12" in text
+    assert "Allgemein #12" in text
     assert "BY #3" in text
+
+
+def test_render_result_card_localizes_the_general_scope():
+    # QA 2026-10-02 #19: the scope word "general" was English everywhere.
+    missed = [MissedQuestion(scope="general", catalog_number=12, topic=None, text="Frage?")]
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    assert "(Общий #12)" in text
+    assert "general" not in text
+
+
+def test_render_result_card_says_how_many_missed_questions_are_not_listed():
+    # QA 2026-10-02 #8: 16 wrong, 10 listed, and no hint about the other 6.
+    missed = [
+        MissedQuestion(scope="general", catalog_number=i, topic=None, text="Frage?")
+        for i in range(MAX_MISSED_LISTED)
+    ]
+    text = render_result_card(ExamResult(score=17, passed=True, missed=missed), "en", False)
+    assert t("en", "exam_missed_more").format(count=6) in text
+
+
+def test_render_result_card_has_no_more_line_when_every_miss_is_listed():
+    missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text="Frage?")]
+    text = render_result_card(ExamResult(score=32, passed=True, missed=missed), "en", False)
+    assert "+" not in text
 
 
 def test_render_result_card_groups_by_topic_when_topics_are_set():
@@ -436,15 +466,114 @@ def test_render_result_card_localizes_weak_topics_header_in_russian():
 def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_suffix():
     long_text = (
         "Wie heißt die Hauptstadt der Bundesrepublik Deutschland und in welchem Bundesland "
-        "liegt sie?"
+        "liegt sie, und welche Stadt war früher die Hauptstadt der Bundesrepublik?"
     )
     missed = [MissedQuestion(scope="general", catalog_number=47, topic=None, text=long_text)]
 
     text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
 
-    assert "(general #47)" in text
+    assert "(Allgemein #47)" in text
     assert long_text not in text  # truncated, not the full stem
     assert "…" in text
+
+
+def test_render_result_card_weak_area_truncation_cuts_at_a_word_boundary():
+    # QA 2026-10-02 #9: lines were cut mid-word at ~60 characters.
+    long_text = "Abcdef " * 40
+    missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text=long_text)]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    line = next(line for line in text.splitlines() if line.startswith("• "))
+    stem = line.removeprefix("• ").removesuffix(" (Allgemein #1)")
+    assert stem.endswith("Abcdef…")
+    assert len(stem) <= WEAK_AREA_TEXT_LIMIT
+
+
+def test_render_result_card_completion_stem_shows_the_correct_answer():
+    # QA 2026-10-02 #9: "In Deutschland …" alone does not tell the topic.
+    missed = [
+        MissedQuestion(
+            scope="general",
+            catalog_number=252,
+            topic=None,
+            text="In Deutschland …",
+            answer="darf man seine Meinung frei sagen.",
+        )
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "• In Deutschland … darf man seine Meinung frei sagen. (Allgemein #252)" in text
+
+
+def _weak_area_stem(text: str, suffix: str) -> str:
+    line = next(line for line in text.splitlines() if line.startswith("• "))
+    return line.removeprefix("• ").removesuffix(f" ({suffix})")
+
+
+def test_render_result_card_long_completion_stem_keeps_the_whole_answer():
+    # Review finding: the answer was appended, then the whole line cut to the
+    # limit, so a long "…" stem lost the answer (and could end in "……").
+    stem = "Wörter " * 13 + "Deutschland …"  # ~95 characters
+    answer = "darf man seine Meinung frei sagen."
+    missed = [
+        MissedQuestion(scope="general", catalog_number=7, topic=None, text=stem, answer=answer)
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    line = _weak_area_stem(text, "Allgemein #7")
+    assert line.endswith(f"… {answer}")
+    assert "……" not in line
+    assert len(line) <= WEAK_AREA_TEXT_LIMIT
+
+
+def test_render_result_card_ascii_ellipsis_stem_shows_the_answer():
+    missed = [
+        MissedQuestion(
+            scope="general", catalog_number=9, topic=None, text="In Deutschland ...", answer="x y."
+        )
+    ]
+
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+
+    assert "• In Deutschland ... x y. (Allgemein #9)" in text
+
+
+def test_render_result_card_every_real_completion_stem_shows_its_answer():
+    catalog = json.loads(
+        (Path(__file__).parent.parent / "content" / "questions.json").read_text("utf-8")
+    )
+    stems = [
+        q for q in catalog["questions"] if q["text_de"].rstrip().endswith(("…", "..."))
+    ]
+    assert stems
+    for q in stems:
+        answer = q["options"][q["correct_index"]]
+        missed = [
+            MissedQuestion(
+                scope=q["scope"],
+                catalog_number=q["catalog_number"],
+                topic=None,
+                text=q["text_de"],
+                answer=answer,
+            )
+        ]
+        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+        assert html.escape(answer) in text, q["catalog_number"]
+        assert "……" not in text, q["catalog_number"]
+
+
+async def test_finalize_exam_missed_question_carries_the_correct_answer(db_session):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 1})
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.missed[0].answer == "A"  # options A-D, correct_index 0
 
 
 def test_render_result_card_missed_question_text_under_the_limit_is_shown_in_full():
@@ -481,9 +610,11 @@ class _FakeTarget:
 
     async def answer(self, text, reply_markup=None):
         self.calls.append(("text", text, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
     async def answer_photo(self, photo, caption=None, reply_markup=None):
         self.calls.append(("photo", caption, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
 
 async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_indices(
@@ -910,6 +1041,22 @@ async def test_exam_command_resumes_at_first_unanswered_question(db_session, db_
     await bot.session.close()
 
 
+async def test_exam_question_header_is_localized(db_session, db_sessionmaker):
+    # QA 2026-10-02 #13: "Frage N/33" was German in every UI language.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session, ui_lang="ru")
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    await _make_exam_session(db_session, user, question_ids, {"0": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text.startswith("Вопрос 2/33")
+    await bot.session.close()
+
+
 async def test_exam_answer_survives_a_simulated_restart(db_session, db_sessionmaker):
     """No in-memory session state exists to lose: build a brand-new
     dispatcher (as a fresh process would) and drive an answer for a session
@@ -1077,6 +1224,154 @@ async def test_stale_keyboard_answer_from_a_different_message_does_not_overwrite
 
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2  # both taps still get their spinner cleared
+    await bot.session.close()
+
+
+async def test_tap_on_an_already_answered_exam_question_gets_a_toast(db_session, db_sessionmaker):
+    # QA 2026-10-02 #6a: the question was answered in the Mini App; a tap on
+    # the bot's copy lost its buttons with no feedback.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:1", text="..."
+        ),
+    )
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert len(clears) == 1
+    assert clears[0].reply_markup.inline_keyboard == []
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert [a.text for a in acks] == [t("de", "exam_question_stale")]
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 0}
+    await bot.session.close()
+
+
+async def test_tap_on_an_exam_finished_elsewhere_says_so_and_shows_the_result(
+    db_session, db_sessionmaker
+):
+    # QA 2026-10-02 #6b: the exam was finished in the Mini App; the bot's
+    # question kept its buttons and a tap did nothing.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(
+        db_session, user, question_ids, {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    )
+    await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"exam:{exam_session.id}:1:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))  # duplicate
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert clears[0].reply_markup.inline_keyboard == []
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert acks[0].text == t("de", "exam_already_finished")
+    assert len(acks) == 2
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # the result card, once
+    assert f"{EXAM_QUESTION_COUNT}/33" in sent[0].text
+    await bot.session.close()
+
+
+async def test_tap_on_the_question_after_the_timer_finished_the_exam_sends_no_second_card(
+    db_session, db_sessionmaker, monkeypatch
+):
+    # Review finding: the timer finish left the question's buttons live, so
+    # a later tap took the "finished elsewhere" branch and sent the card again.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    monkeypatch.setattr(exam_handlers, "EXAM_DURATION", timedelta(0))
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await exam_handlers._run_exam_timeout(db_sessionmaker, exam_session.id, bot, 42)
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert clears[0].message_id == 10
+    assert clears[0].reply_markup.inline_keyboard == []
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1  # the result card, once
+    await bot.session.close()
+
+
+async def test_double_tap_after_expiry_sends_one_result_card(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    tap = dict(chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="...")
+
+    await dp.feed_update(bot, callback_update(update_id=1, **tap))
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "0/33" in sent[0].text
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
+    await bot.session.close()
+
+
+async def test_second_exam_command_removes_the_buttons_of_the_old_question_copy(
+    db_session, db_sessionmaker
+):
+    # QA 2026-10-02 #6c: a second /exam left two live copies of the question.
+    await _seed_pool(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/exam"))
+    await dp.feed_update(
+        bot,
+        callback_update(update_id=2, chat_id=42, message_id=10, data="examstart:go", text="..."),
+    )
+    first_copy = [c for c in bot.session.calls if isinstance(c, SendMessage)][-1]
+    exam_session = (await db_session.execute(select(ExamSession))).scalars().one()
+    await db_session.refresh(exam_session)
+    first_copy_id = exam_session.question_message_id
+    assert first_copy_id is not None
+    bot.session.calls.clear()
+
+    await dp.feed_update(bot, message_update(update_id=3, chat_id=42, text="/exam"))
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert [(c.message_id, c.reply_markup.inline_keyboard) for c in clears] == [
+        (first_copy_id, [])
+    ]
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].text.startswith("Frage 1/33")
+    assert first_copy.text.startswith("Frage 1/33")
+    await db_session.refresh(exam_session)
+    assert exam_session.question_message_id not in (None, first_copy_id)
     await bot.session.close()
 
 

@@ -47,9 +47,18 @@ def berlin_now(now: datetime | None = None) -> datetime:
     return now.astimezone(BERLIN_TZ)
 
 
-async def set_reminder_time(session: AsyncSession, user: User, value: time | None) -> None:
-    """Set (or clear, with `None`) the user's daily reminder time; commits."""
+async def set_reminder_time(
+    session: AsyncSession, user: User, value: time | None, now: datetime | None = None
+) -> None:
+    """Set (or clear, with `None`) the user's daily reminder time; commits.
+
+    A time already passed today (Berlin) counts today's reminder as sent, so
+    the first one comes tomorrow instead of on the next scheduler tick.
+    """
     user.reminder_time = value
+    now_berlin = berlin_now(now)
+    if value is not None and value <= now_berlin.time():
+        user.reminder_last_sent_on = now_berlin.date()
     await session.commit()
 
 

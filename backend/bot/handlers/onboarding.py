@@ -34,6 +34,22 @@ from backend.core.users import get_or_create_user
 
 TRANSLATION_LANG_VALUES = {*TRANSLATION_LANG_CODES, "none"}
 
+# Callback prefix of the /language and /land keyboards (QA 2026-10-02 #5):
+# same steps as onboarding ("onb"), but they change only that setting and
+# end with a "saved" note instead of serving a question.
+SETTINGS_PREFIX = "set"
+
+
+def _is_onboarded(user: User) -> bool:
+    return None not in (user.ui_lang, user.translation_lang, user.bundesland)
+
+
+async def _confirm_saved(callback: CallbackQuery, user: User) -> None:
+    await try_edit(
+        callback.message.edit_text(t(user.ui_lang, "settings_saved"), reply_markup=EMPTY_KEYBOARD)
+    )
+    await callback.answer()
+
 
 async def _send_current_step(target: Message, user: User) -> None:
     if user.ui_lang is None:
@@ -59,7 +75,7 @@ async def handle_start(message: Message, session: AsyncSession) -> None:
 
 
 async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
-    lang = callback.data.split(":")[2]
+    prefix, _, lang = callback.data.split(":", 2)
     if lang not in UI_LANG_LABELS:
         await callback.answer()
         return
@@ -68,20 +84,24 @@ async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) 
     await session.commit()
     await try_edit(
         callback.message.edit_text(
-            t(lang, "choose_translation_lang"), reply_markup=translation_lang_keyboard(lang)
+            t(lang, "choose_translation_lang"),
+            reply_markup=translation_lang_keyboard(lang, prefix),
         )
     )
     await callback.answer()
 
 
 async def handle_translation_lang_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
-    lang = callback.data.split(":")[2]
+    prefix, _, lang = callback.data.split(":", 2)
     if lang not in TRANSLATION_LANG_VALUES:
         await callback.answer()
         return
     user = await get_or_create_user(session, callback.from_user.id)
     user.translation_lang = lang
     await session.commit()
+    if prefix == SETTINGS_PREFIX:  # /language ends here
+        await _confirm_saved(callback, user)
+        return
     await try_edit(
         callback.message.edit_text(
             t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard()
@@ -91,13 +111,16 @@ async def handle_translation_lang_chosen(callback: CallbackQuery, session: Async
 
 
 async def handle_bundesland_chosen(callback: CallbackQuery, session: AsyncSession) -> None:
-    code = callback.data.split(":")[2]
+    prefix, _, code = callback.data.split(":", 2)
     if code not in BUNDESLAENDER:
         await callback.answer()
         return
     user = await get_or_create_user(session, callback.from_user.id)
     user.bundesland = code
     await session.commit()
+    if prefix == SETTINGS_PREFIX:  # /land: no new question
+        await _confirm_saved(callback, user)
+        return
     # Orientation line (QW3): one localized line telling a first-time user
     # how to answer, ahead of the first question that follows.
     setup_text = f"{t(user.ui_lang, 'setup_done')}\n\n{t(user.ui_lang, 'practice_orientation')}"
@@ -119,25 +142,26 @@ async def handle_continue_practicing(callback: CallbackQuery, session: AsyncSess
 
 async def handle_language_command(message: Message, session: AsyncSession) -> None:
     """`/language` (issue #13, design §6): re-runs the UI-language ->
-    translation-language onboarding steps, reusing the exact same prompt,
-    keyboard and callbacks as onboarding's own "Redo setup" entry point -
-    the only difference is arriving here via a command instead of a button
-    tap. The translation-language callback's own continuation to a
-    Bundesland re-prompt is inherited unchanged, matching how "Redo setup"
-    already behaves.
+    translation-language steps with onboarding's prompts. For an onboarded
+    user the buttons carry the `set:` prefix, so the flow stops after the
+    translation language: no Bundesland step, no question (QA 2026-10-02
+    #5). A user not yet onboarded gets onboarding's own buttons.
     """
-    await get_or_create_user(session, message.from_user.id)
-    await message.answer(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard())
+    user = await get_or_create_user(session, message.from_user.id)
+    prefix = SETTINGS_PREFIX if _is_onboarded(user) else "onb"
+    await message.answer(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard(prefix))
 
 
 async def handle_land_command(message: Message, session: AsyncSession) -> None:
-    """`/land` (issue #13, design §6): re-runs just the Bundesland
-    onboarding step, reusing the same prompt/keyboard/callback
-    (`handle_bundesland_chosen`) as the onboarding flow's own Bundesland
-    step - answering it sends a fresh question for the new Bundesland.
+    """`/land` (issue #13, design §6): re-runs just the Bundesland step.
+    For an onboarded user it only stores the new Bundesland and sends no
+    question (QA 2026-10-02 #5); otherwise it is onboarding's own step.
     """
     user = await get_or_create_user(session, message.from_user.id)
-    await message.answer(t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard())
+    prefix = SETTINGS_PREFIX if _is_onboarded(user) else "onb"
+    await message.answer(
+        t(user.ui_lang, "choose_bundesland"), reply_markup=bundesland_keyboard(prefix)
+    )
 
 
 async def handle_redo_setup(callback: CallbackQuery) -> None:
@@ -154,8 +178,13 @@ def register_onboarding_handlers(router: Router) -> None:
     router.message.register(handle_start, CommandStart())
     router.message.register(handle_language_command, Command("language"))
     router.message.register(handle_land_command, Command("land"))
-    router.callback_query.register(handle_ui_lang_chosen, F.data.startswith("onb:ui:"))
-    router.callback_query.register(handle_translation_lang_chosen, F.data.startswith("onb:tr:"))
-    router.callback_query.register(handle_bundesland_chosen, F.data.startswith("onb:bl:"))
+    for prefix in ("onb", SETTINGS_PREFIX):
+        router.callback_query.register(handle_ui_lang_chosen, F.data.startswith(f"{prefix}:ui:"))
+        router.callback_query.register(
+            handle_translation_lang_chosen, F.data.startswith(f"{prefix}:tr:")
+        )
+        router.callback_query.register(
+            handle_bundesland_chosen, F.data.startswith(f"{prefix}:bl:")
+        )
     router.callback_query.register(handle_continue_practicing, F.data == "onb:continue")
     router.callback_query.register(handle_redo_setup, F.data == "onb:redo")

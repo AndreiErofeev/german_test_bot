@@ -72,6 +72,28 @@ async def test_set_reminder_time_persists_and_clears(db_session):
     assert user.reminder_time is None
 
 
+async def test_reminder_set_to_a_passed_time_first_fires_tomorrow(db_session):
+    """QA 2026-10-02 #7: 21:00 picked at 22:03 must not fire at once."""
+    user = await _seed_user(db_session)
+    now = datetime(2026, 7, 12, 22, 3, tzinfo=BERLIN_TZ)
+
+    await set_reminder_time(db_session, user, time(21, 0), now=now)
+
+    assert await due_for_reminder(db_session, now) == []
+    tomorrow = datetime(2026, 7, 13, 21, 0, tzinfo=BERLIN_TZ)
+    assert [u.id for u in await due_for_reminder(db_session, tomorrow)] == [user.id]
+
+
+async def test_reminder_set_to_a_later_time_still_fires_today(db_session):
+    user = await _seed_user(db_session)
+    now = datetime(2026, 7, 12, 20, 0, tzinfo=BERLIN_TZ)
+
+    await set_reminder_time(db_session, user, time(21, 0), now=now)
+
+    later = datetime(2026, 7, 12, 21, 0, tzinfo=BERLIN_TZ)
+    assert [u.id for u in await due_for_reminder(db_session, later)] == [user.id]
+
+
 async def test_mark_reminder_sent_sets_the_date(db_session):
     user = await _seed_user(db_session)
     today = date(2026, 7, 12)

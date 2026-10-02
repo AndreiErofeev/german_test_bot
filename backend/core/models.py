@@ -133,6 +133,10 @@ class User(Base):
     reminder_offered_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Message id of the one live bot practice question (QA 2026-10-02 #1,
+    # #3); NULL = none open. Only a tap on this message records an answer,
+    # and claiming it is an atomic UPDATE (backend.bot.handlers.practice).
+    practice_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -320,3 +324,7 @@ class ExamSession(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Message id of the newest bot question of this exam; NULL = none sent.
+    # A resend on /exam resume removes that message's buttons first (QA
+    # 2026-10-02 #6c), so only one copy is live (backend.bot.handlers.exam).
+    question_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
