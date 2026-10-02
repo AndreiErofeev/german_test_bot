@@ -173,7 +173,8 @@ All planned build issues are done. Remaining: **#2** owner /start tap-through on
 
 ## Non-obvious gotchas
 
-- **No `.github/workflows/` on `main`.** Pushing workflow files needs a `workflow` OAuth scope the owner deferred; the working CI config is parked at `.github/ci.yml.disabled`. Re-enabling = issue #14 (`gh auth refresh -h github.com -s workflow`, then `git mv`). Don't reintroduce a workflow file into a commit or the push to `main` will be rejected.
+- **Branches:** `main` = what prod runs. `development` = `main` + dev-only tooling (e.g. `scripts/dev-telegram.sh`). `.github/workflows/cascade-main-to-development.yml` merges every push to `main` into `development`; a conflict fails the job, so resolve it locally. Merge dev-only work into `development`, everything else into `main`.
+- **Workflows:** the gh token has the `workflow` scope since 2026-10-02. CI is still parked at `.github/ci.yml.disabled` (issue #14: `git mv` it into `.github/workflows/`).
 - **No PII / no `Co-Authored-By` trailers** in commits — anonymize any owner-provided example before committing (a real Telegram ID leaked once and required history rewrite).
 - **Content (re)generation lives in `pipelines/`**: `swarm_chunks.py` + `merge_swarm.py` (full translations+explanations via ~40 Haiku workers) and `rework_hints.py` (hint-only rework: image templates + hand-authored `ANCHOR_OVERRIDES`); both refuse to write on any coverage/injection problem. Russian workers must use guillemets « » not embedded `"` (JSON breakage). Design: `docs/2026-07-08-hint-rework-design.md`.
 - **A harness may drop a stray `AGENTS.md`** (a copy of the coding guidelines) into the tree mid-run — it's an artifact, not project content; don't commit it. Stage files explicitly, never `git add -A`.

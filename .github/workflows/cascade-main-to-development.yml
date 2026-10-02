@@ -1,0 +1,30 @@
+# Cascade merge: every push to main (merges included) is merged into
+# development, which carries main plus dev-only tooling. A merge conflict
+# fails this job (GitHub emails the owner); resolve it locally then.
+name: Cascade main into development
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cascade-development
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: development
+          fetch-depth: 0
+      - name: Merge main into development
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
+          git push origin development
