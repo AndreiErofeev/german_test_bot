@@ -1515,29 +1515,29 @@
     "scope": "general",
     "catalog_number": 55,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Das Bild zeigt das Reichstagsgebäude in Berlin mit seiner gläsernen Kuppel. Dort hat der Deutsche Bundestag seit 1999 seinen Sitz. Das Bundesverfassungsgericht ist in Karlsruhe, der Bundesrat tagt im früheren Preußischen Herrenhaus, und das Bundeskanzleramt ist ein moderner Bau neben dem Reichstag.",
+    "hint": "Reichstag mit Glaskuppel = Sitz des Bundestages in Berlin."
   },
   {
     "scope": "general",
     "catalog_number": 55,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "The picture shows the Reichstag building in Berlin with its glass dome. Since 1999 it has been the seat of the German parliament, the Bundestag. The Federal Constitutional Court sits in Karlsruhe, the Bundesrat meets in the former Prussian House of Lords, and the Federal Chancellery is a modern building next to the Reichstag.",
+    "hint": "Reichstag with the glass dome = parliament. DE: Reichstagsgebäude mit Glaskuppel → den Bundestagssitz in Berlin."
   },
   {
     "scope": "general",
     "catalog_number": 55,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "На фото — здание Рейхстага в Берлине со стеклянным куполом. С 1999 года здесь заседает Бундестаг, парламент Германии. Федеральный конституционный суд находится в Карлсруэ, Бундесрат заседает в бывшей Прусской палате господ, а Ведомство федерального канцлера — современное здание рядом с Рейхстагом.",
+    "hint": "Рейхстаг со стеклянным куполом — это парламент. DE: Reichstagsgebäude mit Glaskuppel → den Bundestagssitz in Berlin."
   },
   {
     "scope": "general",
     "catalog_number": 55,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "Resimde Berlin'deki cam kubbeli Reichstag binası görülüyor. Alman Federal Meclisi (Bundestag) 1999'dan beri burada toplanır. Federal Anayasa Mahkemesi Karlsruhe'dedir, Federal Konsey (Bundesrat) eski Prusya Lordlar Meclisi binasında toplanır, Başbakanlık (Bundeskanzleramt) ise Reichstag'ın yanındaki modern bir binadır.",
+    "hint": "Cam kubbeli Reichstag = Federal Meclis. DE: Reichstagsgebäude mit Glaskuppel → den Bundestagssitz in Berlin."
   },
   {
     "scope": "general",
@@ -1935,29 +1935,29 @@
     "scope": "general",
     "catalog_number": 70,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Nach Artikel 63 Grundgesetz schlägt der Bundespräsident dem Bundestag eine Person zur Wahl als Bundeskanzler vor. Nach der Wahl ernennt er den Kanzler und übergibt die Ernennungsurkunde, wie auf dem Bild 1974. Die Regierungsgeschäfte führt der Kanzler mit der Bundesregierung, die Minister wählt der Kanzler aus, und eine Regierungspartei kontrolliert der Bundespräsident nicht.",
+    "hint": "Bundespräsident: Kanzler vorschlagen und ernennen — regieren tut der Kanzler."
   },
   {
     "scope": "general",
     "catalog_number": 70,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "Under Article 63 of the Basic Law, the Federal President proposes a candidate for Chancellor to the Bundestag. After the vote, the President appoints the Chancellor and hands over the certificate of appointment, as in the 1974 photo. The Chancellor and the federal government run the government business, the Chancellor chooses the ministers, and the President does not control any governing party.",
+    "hint": "The President proposes the Chancellor; the Chancellor governs. DE: Bundespräsident → schlägt den Kanzler zur Wahl vor."
   },
   {
     "scope": "general",
     "catalog_number": 70,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "По статье 63 Основного закона федеральный президент предлагает Бундестагу кандидата на пост канцлера. После выборов президент назначает канцлера и вручает ему грамоту о назначении, как на фото 1974 года. Правительством руководит канцлер вместе с федеральным правительством, министров выбирает канцлер, а правящую партию президент не контролирует.",
+    "hint": "Президент предлагает канцлера, правит канцлер. DE: Bundespräsident → schlägt den Kanzler zur Wahl vor."
   },
   {
     "scope": "general",
     "catalog_number": 70,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "Anayasa'nın (Grundgesetz) 63. maddesine göre Federal Cumhurbaşkanı, Federal Meclis'e (Bundestag) başbakan adayını önerir. Seçimden sonra başbakanı atar ve 1974 fotoğrafındaki gibi atama belgesini verir. Hükümet işlerini başbakan ve federal hükümet yürütür, bakanları başbakan seçer ve Cumhurbaşkanı hiçbir iktidar partisini denetlemez.",
+    "hint": "Cumhurbaşkanı başbakanı önerir, ülkeyi başbakan yönetir. DE: Bundespräsident → schlägt den Kanzler zur Wahl vor."
   },
   {
     "scope": "general",
@@ -4903,29 +4903,29 @@
     "scope": "general",
     "catalog_number": 176,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Nach 1945 teilten die vier Siegermächte Deutschland in Besatzungszonen. Großbritannien hatte den Nordwesten (1), die Sowjetunion den Osten (2), die USA den Süden mit Bayern und Hessen (3) und Frankreich den Südwesten an der Grenze zu Frankreich (4). Aus der sowjetischen Zone wurde 1949 die DDR, aus den drei westlichen Zonen die Bundesrepublik.",
+    "hint": "Nordwest = Briten, Ost = Sowjets, Süd = USA, Südwest = Frankreich (Nachbar)."
   },
   {
     "scope": "general",
     "catalog_number": 176,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "After 1945 the four Allied powers divided Germany into occupation zones. Britain held the north-west (1), the Soviet Union the east (2), the USA the south with Bavaria and Hesse (3), and France the south-west next to the French border (4). The Soviet zone became the GDR in 1949, and the three western zones became the Federal Republic.",
+    "hint": "Each power sits near home: Britain north-west by the sea, Soviets east, France south-west on its border, USA the rest in the south. DE: Besatzungszonen → 1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich."
   },
   {
     "scope": "general",
     "catalog_number": 176,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "После 1945 года четыре державы-победительницы разделили Германию на оккупационные зоны. Великобритании достался северо-запад (1), Советскому Союзу — восток (2), США — юг с Баварией и Гессеном (3), Франции — юго-запад у французской границы (4). Из советской зоны в 1949 году возникла ГДР, из трёх западных — ФРГ.",
+    "hint": "Каждая держава ближе к себе: Британия — северо-запад у моря, СССР — восток, Франция — юго-запад у своей границы, США — юг. DE: Besatzungszonen → 1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich."
   },
   {
     "scope": "general",
     "catalog_number": 176,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "1945'ten sonra dört galip devlet Almanya'yı işgal bölgelerine ayırdı. Büyük Britanya kuzeybatıyı (1), Sovyetler Birliği doğuyu (2), ABD Bavyera ve Hessen ile güneyi (3), Fransa ise Fransız sınırındaki güneybatıyı (4) aldı. Sovyet bölgesinden 1949'da Doğu Almanya (DDR), üç batı bölgesinden Federal Almanya kuruldu.",
+    "hint": "Her devlet kendine yakın: Britanya kuzeybatı, Sovyetler doğu, Fransa sınırındaki güneybatı, ABD güney. DE: Besatzungszonen → 1=Großbritannien, 2=Sowjetunion, 3=USA, 4=Frankreich."
   },
   {
     "scope": "general",
@@ -5043,29 +5043,29 @@
     "scope": "general",
     "catalog_number": 181,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Bundeskanzler Willy Brandt kniete 1970 in Warschau vor dem Denkmal für die Helden des Ghettos nieder. Mit dieser stillen Geste bat er Polen und die polnischen Juden um Vergebung für die Verbrechen der Deutschen im Zweiten Weltkrieg. Der Kniefall wurde zum Symbol seiner Politik der Versöhnung mit dem Osten.",
+    "hint": "Kniefall von Warschau = Bitte um Vergebung (Versöhnung mit Polen)."
   },
   {
     "scope": "general",
     "catalog_number": 181,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "In 1970 Chancellor Willy Brandt knelt in Warsaw in front of the memorial to the heroes of the Jewish ghetto. With this silent gesture he asked Poland and the Polish Jews for forgiveness for the crimes Germans committed in the Second World War. The Kniefall became a symbol of his policy of reconciliation with the East.",
+    "hint": "Kneeling = asking forgiveness. DE: Kniefall in Warschau → bat Polen und die polnischen Juden um Vergebung."
   },
   {
     "scope": "general",
     "catalog_number": 181,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "В 1970 году канцлер Вилли Брандт опустился на колени в Варшаве перед памятником героям еврейского гетто. Этим молчаливым жестом он попросил у Польши и польских евреев прощения за преступления немцев во Второй мировой войне. Коленопреклонение стало символом его политики примирения с Востоком.",
+    "hint": "Встать на колени — просить прощения. DE: Kniefall in Warschau → bat Polen und die polnischen Juden um Vergebung."
   },
   {
     "scope": "general",
     "catalog_number": 181,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "Başbakan Willy Brandt 1970'te Varşova'da Yahudi gettosu kahramanları anıtının önünde diz çöktü. Bu sessiz jestle Polonya'dan ve Polonyalı Yahudilerden, Almanların İkinci Dünya Savaşı'nda işlediği suçlar için af diledi. Diz çökme (Kniefall), Doğu ile uzlaşma politikasının sembolü oldu.",
+    "hint": "Diz çökmek = af dilemek. DE: Kniefall in Warschau → bat Polen und die polnischen Juden um Vergebung."
   },
   {
     "scope": "general",
@@ -5211,29 +5211,29 @@
     "scope": "general",
     "catalog_number": 187,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Die DDR hatte ab 1959 eine schwarz-rot-goldene Flagge mit Hammer, Zirkel und Ährenkranz. Die Zeichen standen für Arbeiter, Intelligenz und Bauern. Die Flagge der Bundesrepublik ist schlicht schwarz-rot-gold ohne Wappen, Preußen hatte eine schwarz-weiße Flagge, und das \"Dritte Reich\" verwendete die Hakenkreuzflagge.",
+    "hint": "Hammer + Zirkel + Ährenkranz = DDR (Arbeiter, Intelligenz, Bauern)."
   },
   {
     "scope": "general",
     "catalog_number": 187,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "From 1959 the GDR (DDR) used a black-red-gold flag with a hammer, a pair of compasses and a wreath of grain. The symbols stood for workers, the intelligentsia and farmers. The flag of the Federal Republic is plain black-red-gold without an emblem, Prussia had a black-and-white flag, and the \"Third Reich\" used the swastika flag.",
+    "hint": "Hammer and compasses = socialist East Germany. DE: Hammer, Zirkel und Ährenkranz → DDR."
   },
   {
     "scope": "general",
     "catalog_number": 187,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "С 1959 года у ГДР (DDR) был чёрно-красно-золотой флаг с молотом, циркулем и венком из колосьев. Эти символы означали рабочих, интеллигенцию и крестьян. Флаг ФРГ — просто чёрно-красно-золотой без герба, у Пруссии был чёрно-белый флаг, а «Третий рейх» использовал флаг со свастикой.",
+    "hint": "Молот и циркуль — социалистическая ГДР. DE: Hammer, Zirkel und Ährenkranz → DDR."
   },
   {
     "scope": "general",
     "catalog_number": 187,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "Doğu Almanya (DDR) 1959'dan itibaren üzerinde çekiç, pergel ve başak çelengi olan siyah-kırmızı-altın bir bayrak kullandı. Bu semboller işçileri, aydınları ve köylüleri temsil ediyordu. Federal Almanya'nın bayrağı armasız düz siyah-kırmızı-altındır, Prusya'nın bayrağı siyah-beyazdı, \"Üçüncü Reich\" ise gamalı haç bayrağını kullandı.",
+    "hint": "Çekiç ve pergel = sosyalist Doğu Almanya. DE: Hammer, Zirkel und Ährenkranz → DDR."
   },
   {
     "scope": "general",
@@ -6023,29 +6023,29 @@
     "scope": "general",
     "catalog_number": 216,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "Im Plenarsaal des Bundestages hängt hinter dem Rednerpult der Bundesadler, das Wappentier der Bundesrepublik Deutschland. Der Reichsadler und die Reichskrone sind Symbole des früheren Deutschen Reiches, und die Fahne der Stadt Berlin zeigt einen Bären. Der Bundestag als Parlament des Bundes zeigt das Bundessymbol.",
+    "hint": "Bundestag → Bundesadler (Wappentier des Bundes)."
   },
   {
     "scope": "general",
     "catalog_number": 216,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "In the plenary hall of the Bundestag, the Federal Eagle (Bundesadler) hangs behind the speaker's desk. It is the heraldic animal of the Federal Republic of Germany. The Imperial Eagle and the Imperial Crown are symbols of the former German Reich, and the flag of Berlin shows a bear. The federal parliament shows the federal symbol.",
+    "hint": "Federal parliament, federal eagle. DE: Plenarsaal des Bundestages → der Bundesadler."
   },
   {
     "scope": "general",
     "catalog_number": 216,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "В пленарном зале Бундестага за трибуной висит федеральный орёл (Bundesadler) — геральдический символ Федеративной Республики Германия. Имперский орёл и имперская корона — символы прежней Германской империи, а на флаге Берлина изображён медведь. Федеральный парламент показывает федеральный символ.",
+    "hint": "Федеральный парламент — федеральный орёл. DE: Plenarsaal des Bundestages → der Bundesadler."
   },
   {
     "scope": "general",
     "catalog_number": 216,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "Federal Meclis'in (Bundestag) genel kurul salonunda, kürsünün arkasında Federal Kartal (Bundesadler) asılıdır. Federal Almanya Cumhuriyeti'nin arma hayvanıdır. İmparatorluk kartalı (Reichsadler) ve imparatorluk tacı (Reichskrone) eski Alman İmparatorluğu'nun sembolleridir, Berlin bayrağında ise bir ayı vardır.",
+    "hint": "Federal meclis, federal kartal. DE: Plenarsaal des Bundestages → der Bundesadler."
   },
   {
     "scope": "general",
@@ -6555,29 +6555,29 @@
     "scope": "general",
     "catalog_number": 235,
     "lang": "de",
-    "why": "Dies ist eine Bildfrage: Unter mehreren Abbildungen müssen Sie die richtige erkennen. Die Reihenfolge der Bilder kann wechseln, deshalb hilft keine Merkregel über die Position — prägen Sie sich das richtige Bild selbst ein.",
-    "hint": "Bildfrage — die Position ist keine Eselsbrücke; das richtige Bild einprägen."
+    "why": "1984 reichten sich François Mitterrand und Helmut Kohl in Verdun die Hand, wo im Ersten Weltkrieg Hunderttausende Franzosen und Deutsche starben. Die Geste zeigt die Versöhnung früherer Feinde. Frieden und Sicherheit zwischen ihren Ländern sind ein Grundziel der europäischen Einigung. Reisefreiheit und gemeinsame Feiertage haben mit dieser Szene nichts zu tun, und England ist nicht beteiligt.",
+    "hint": "Verdun, Hand in Hand: aus Feinden werden Freunde → Frieden und Sicherheit."
   },
   {
     "scope": "general",
     "catalog_number": 235,
     "lang": "en",
-    "why": "This is a picture question: you must recognize the correct image among several. Their order can change, so the position is no help — memorize the correct image itself.",
-    "hint": "Picture question — the position is no clue; memorize the correct image."
+    "why": "In 1984 François Mitterrand and Helmut Kohl held hands in Verdun, where hundreds of thousands of French and German soldiers died in the First World War. The gesture shows the reconciliation of former enemies. Peace and security between member states is a core aim of European unity. Free travel and common holidays have nothing to do with this scene, and England is not involved.",
+    "hint": "Former enemies hand in hand at a war grave = peace. DE: Verdun, Mitterrand und Kohl → Frieden und Sicherheit in den Ländern der EU."
   },
   {
     "scope": "general",
     "catalog_number": 235,
     "lang": "ru",
-    "why": "Это вопрос с картинкой: среди нескольких изображений нужно узнать правильное. Порядок картинок может меняться, поэтому позиция не помогает — запомните само правильное изображение.",
-    "hint": "Вопрос с картинкой — позиция не подсказка; запоминайте само изображение."
+    "why": "В 1984 году Франсуа Миттеран и Гельмут Коль взялись за руки в Вердене, где в Первую мировую войну погибли сотни тысяч французов и немцев. Этот жест показывает примирение бывших врагов. Мир и безопасность между странами — основная цель европейского объединения. Свобода передвижения и общие праздники с этой сценой не связаны, а Англия здесь ни при чём.",
+    "hint": "Бывшие враги рука об руку на месте боёв — это мир. DE: Verdun, Mitterrand und Kohl → Frieden und Sicherheit in den Ländern der EU."
   },
   {
     "scope": "general",
     "catalog_number": 235,
     "lang": "tr",
-    "why": "Bu bir görsel sorudur: birkaç görsel arasından doğru olanı tanımanız gerekir. Sıraları değişebilir, bu yüzden konum işe yaramaz — doğru görselin kendisini aklınızda tutun.",
-    "hint": "Görsel soru — konum ipucu değildir; doğru görseli aklınızda tutun."
+    "why": "François Mitterrand ve Helmut Kohl 1984'te, Birinci Dünya Savaşı'nda yüz binlerce Fransız ve Alman askerinin öldüğü Verdun'da el ele tutuştu. Bu jest eski düşmanların barışmasını gösterir. Ülkeler arasında barış ve güvenlik, Avrupa birliğinin temel amacıdır. Seyahat özgürlüğü ve ortak tatiller bu sahneyle ilgili değildir, İngiltere de söz konusu değildir.",
+    "hint": "Eski düşmanlar savaş alanında el ele = barış. DE: Verdun, Mitterrand und Kohl → Frieden und Sicherheit in den Ländern der EU."
   },
   {
     "scope": "general",
