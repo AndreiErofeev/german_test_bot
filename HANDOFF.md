@@ -148,7 +148,7 @@ Security: Postgres not published; required random `WEBHOOK_SECRET`/`POSTGRES_PAS
 
 Owner-gated hardening (not done; affects SSH access and the VPNs on the box): SSH key-only root login, reboot into the installed kernel, host firewall. Follow-up: S3 offsite copy of the dumps.
 
-**@GermanoidBot is now the prod bot.** Local dev needs a separate dev bot token in the local `.env`; with a token that has a webhook set, local dev logs an error and does not poll.
+**@GermanoidBot is now the prod bot.** The dev bot's token is `BOT_DEV_TOKEN` in the local `.env`. `scripts/dev-telegram.sh` runs the local stack inside real Telegram: the dev bot polls from the Mac, Vite serves the Mini App through a Cloudflare quick tunnel (HTTPS), and the app points the dev bot's menu button at the tunnel URL. Backend on :8020, so a plain dev server on :8000 can still run. A plain local run with the prod token logs an error and does not poll.
 
 ## Bot / live-test setup (no deployment needed)
 
