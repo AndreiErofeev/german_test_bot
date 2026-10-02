@@ -15,6 +15,10 @@ const apiProxyTarget = process.env.VITE_E2E_API_TARGET || "http://127.0.0.1:8000
 export default defineConfig({
   plugins: [react()],
   server: {
+    // scripts/dev-telegram.sh serves the dev server through a Cloudflare
+    // quick tunnel (Telegram only opens HTTPS Mini Apps); Vite rejects
+    // unknown Host headers otherwise.
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api": apiProxyTarget,
       "/images": apiProxyTarget,
