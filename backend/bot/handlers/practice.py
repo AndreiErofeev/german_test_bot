@@ -2,9 +2,12 @@
 Bundesland's 10), records attempts, and edits the question message in place
 to reveal the answer (design §6).
 
-Duplicate callback deliveries (double-tap, redelivery) are absorbed via
-``try_edit``: the reveal / keyboard-clear edit doubles as a test-and-set, so
-a duplicate neither records a second attempt nor sends a second question.
+Only one question is live at a time: ``users.practice_message_id`` holds
+the newest question message, and an answer first claims it with an atomic
+UPDATE. Of several taps (double tap, two options, an older question
+message) exactly one records an attempt; the others get a toast. Next/Stop/
+Why duplicates are absorbed via ``try_edit``: their keyboard edit doubles
+as a test-and-set, so a duplicate does not send a second question.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from datetime import UTC, datetime
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, FSInputFile, Message
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
@@ -113,9 +116,7 @@ def format_answer_reveal(
 
     A localized verdict line (QW2) leads the text so the outcome isn't only
     a mark buried in the option list; it's deterministic from ``question``
-    and ``chosen_index`` alone, so a duplicate-tap re-render (the
-    ``try_edit`` idempotency test-and-set) still recomputes byte-identical
-    output.
+    and ``chosen_index`` alone.
     """
     is_correct = chosen_index == question.correct_index
     verdict = t(ui_lang, "answer_correct") if is_correct else t(ui_lang, "answer_wrong")
@@ -183,12 +184,15 @@ async def send_question(target: Message, session: AsyncSession, user: User) -> N
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)
         if len(text) <= TELEGRAM_CAPTION_LIMIT:
-            await target.answer_photo(photo, caption=text, reply_markup=keyboard)
+            sent = await target.answer_photo(photo, caption=text, reply_markup=keyboard)
         else:
             await target.answer_photo(photo)
-            await target.answer(text, reply_markup=keyboard)
+            sent = await target.answer(text, reply_markup=keyboard)
     else:
-        await target.answer(text, reply_markup=keyboard)
+        sent = await target.answer(text, reply_markup=keyboard)
+    # The newest question is the only live one; older messages go stale.
+    user.practice_message_id = sent.message_id
+    await session.commit()
 
 
 async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
@@ -226,12 +230,20 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
 
     user = await get_or_create_user(session, callback.from_user.id)
 
-    # Edit first: it is the idempotency test-and-set. A duplicate delivery
-    # recomputes the identical reveal, Telegram rejects it as "not modified",
-    # and we skip recording a second attempt (but still ack the callback so
-    # the client's spinner clears). `perm` came from the callback data
-    # itself (issue #15), so the reveal is reproducible without a DB round
-    # trip and duplicate deliveries recompute byte-identical output.
+    # Claim the live question (QA 2026-10-02 #1, #3). The UPDATE row-locks
+    # the user, so of concurrent taps exactly one matches; the rest (and taps
+    # on a superseded question message) record nothing and get a toast.
+    claimed = await session.execute(
+        update(User)
+        .where(User.id == user.id, User.practice_message_id == callback.message.message_id)
+        .values(practice_message_id=None)
+    )
+    if claimed.rowcount == 0:
+        await callback.answer(t(user.ui_lang, "question_stale"))
+        return
+
+    # `perm` came from the callback data itself (issue #15), so the reveal
+    # is reproducible without a DB round trip.
     reveal_text = format_answer_reveal(question, chosen_index, perm, user.ui_lang)
     keyboard = why_next_keyboard(question.id, user.ui_lang)
     if callback.message.photo:
@@ -239,20 +251,20 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     else:
         edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
 
-    if await try_edit(edit):
-        is_correct = chosen_index == question.correct_index
-        session.add(
-            Attempt(
-                user_id=user.id,
-                question_id=question.id,
-                mode="practice",
-                chosen_option=chosen_index,
-                is_correct=is_correct,
-            )
+    await try_edit(edit)
+    is_correct = chosen_index == question.correct_index
+    session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=chosen_index,
+            is_correct=is_correct,
         )
-        await record_review(session, user.id, question.id, is_correct)
-        await apply_auto_mark(session, user, question.id, is_correct)
-        await session.commit()
+    )
+    await record_review(session, user.id, question.id, is_correct)
+    await apply_auto_mark(session, user, question.id, is_correct)
+    await session.commit()
     await callback.answer()
 
 

@@ -5,7 +5,9 @@ directly against a minimal fake target to isolate the caption/text-fallback
 formatting logic.
 """
 
+import asyncio
 from datetime import UTC, datetime, time
+from types import SimpleNamespace
 
 import pytest
 from aiogram.methods import (
@@ -71,7 +73,14 @@ async def _seed_question(db_session, **overrides) -> Question:
 
 
 async def _seed_user(db_session, **overrides) -> User:
-    defaults = dict(tg_user_id=42, ui_lang="de", translation_lang="none", bundesland="BY")
+    # practice_message_id=10: the message most tests tap is the live question.
+    defaults = dict(
+        tg_user_id=42,
+        ui_lang="de",
+        translation_lang="none",
+        bundesland="BY",
+        practice_message_id=10,
+    )
     defaults.update(overrides)
     user = User(**defaults)
     db_session.add(user)
@@ -504,13 +513,12 @@ async def test_wrong_answer_reveal_carries_the_localized_verdict_line(db_session
     await bot.session.close()
 
 
-async def test_duplicate_answer_callback_still_recomputes_the_same_verdict_line(
+async def test_duplicate_answer_callback_edits_the_verdict_only_once(
     db_session, db_sessionmaker
 ):
-    # The exact-recompute idempotency invariant: the verdict line is
-    # deterministic from question/chosen_index alone, so the second
-    # (duplicate) delivery's recomputed edit is byte-identical and Telegram
-    # rejects it as "not modified" - absorbed by try_edit, no second Attempt.
+    # The first delivery claims the live question; the duplicate finds it
+    # already claimed, so it makes no edit at all (no "message is not
+    # modified" call to Telegram - QA 2026-10-02 #14) and no second Attempt.
     question = await _seed_question(db_session)
     await _seed_user(db_session, ui_lang="ru")
     bot = make_bot()
@@ -523,11 +531,8 @@ async def test_duplicate_answer_callback_still_recomputes_the_same_verdict_line(
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 1
 
-    # Both deliveries recompute the identical reveal (the second is rejected
-    # by the fake transport as "not modified", matching real Telegram).
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
-    assert len(edits) == 2
-    assert edits[0].text == edits[1].text
+    assert len(edits) == 1
     assert edits[0].text.startswith(t("ru", "answer_correct"))
     await bot.session.close()
 
@@ -1382,9 +1387,11 @@ class _FakeTarget:
 
     async def answer(self, text, reply_markup=None):
         self.calls.append(("text", text, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
     async def answer_photo(self, photo, caption=None, reply_markup=None):
         self.calls.append(("photo", caption, reply_markup))
+        return SimpleNamespace(message_id=len(self.calls))
 
 
 async def test_short_caption_image_question_sends_single_photo_with_caption(db_session):
@@ -1607,3 +1614,84 @@ async def test_translations_toggle_on_without_real_lang_adds_note(db_session, db
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert sent[-1].text == t("en", "translations_on") + "\n" + t("en", "translations_no_lang")
     await bot.session.close()
+
+
+# --- one live question (QA 2026-10-02 #1, #3) ---------------------------------
+
+
+def _served_message_ids(bot) -> list[int]:
+    """Message ids the fake transport gave to sent practice questions, in
+    send order (the fake numbers sent messages from 100 up)."""
+    return [
+        key[1]
+        for key, value in bot.session._messages.items()
+        if value["markup"] and "ans:" in str(value["markup"])
+    ]
+
+
+async def test_concurrent_taps_on_two_options_store_one_answer_matching_the_verdict(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, callback_update(update_id=1, chat_id=42, message_id=10, data="next"))
+    [served] = _served_message_ids(bot)
+
+    taps = [
+        callback_update(
+            update_id=10 + chosen,
+            chat_id=42,
+            message_id=served,
+            data=f"ans:{question.id}:{chosen}:0123",
+            text="...",
+        )
+        for chosen in (0, 1, 0, 2)
+    ]
+    await asyncio.gather(*(dp.feed_update(bot, tap) for tap in taps), return_exceptions=True)
+
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    reveals = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert len(reveals) == 1
+    verdict = t("de", "answer_correct" if attempts[0].is_correct else "answer_wrong")
+    assert reveals[0].text.startswith(verdict)
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 1 + len(taps)
+
+
+async def test_answer_on_a_superseded_question_message_is_rejected_with_a_toast(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, ui_lang="en")
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    # Two "Continue" taps (e.g. /start twice) serve two question messages.
+    await dp.feed_update(
+        bot, callback_update(update_id=1, chat_id=42, message_id=20, data="onb:continue")
+    )
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=21, data="onb:continue")
+    )
+    old, live = _served_message_ids(bot)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=3, chat_id=42, message_id=old, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+
+    assert (await db_session.execute(select(Attempt))).scalars().all() == []
+    assert not [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert bot.session.calls[-1].text == t("en", "question_stale")
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=4, chat_id=42, message_id=live, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+    assert len((await db_session.execute(select(Attempt))).scalars().all()) == 1
