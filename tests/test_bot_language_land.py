@@ -1,7 +1,8 @@
 """`/language` and `/land` (issue #13, design §6): settings commands that
-re-run the matching onboarding steps, reusing onboarding's own prompts,
-keyboards and callbacks (`onb:ui:` / `onb:tr:` / `onb:bl:`) - so answering
-them behaves exactly like the "Redo setup" path from issue #5.
+reuse onboarding's prompts and keyboards. For an onboarded user they use the
+`set:` callbacks, which change only what the command names and send no
+question (QA 2026-10-02 #5); a user not yet onboarded gets onboarding's own
+`onb:` callbacks.
 """
 
 from __future__ import annotations
@@ -52,16 +53,13 @@ async def test_language_command_restarts_language_steps(db_session, db_sessionma
     assert len(sent) == 1
     assert sent[0].text == CHOOSE_UI_LANG_PROMPT
     callbacks = {btn.callback_data for row in sent[0].reply_markup.inline_keyboard for btn in row}
-    assert callbacks == {"onb:ui:de", "onb:ui:en", "onb:ui:ru", "onb:ui:tr"}
+    assert callbacks == {"set:ui:de", "set:ui:en", "set:ui:ru", "set:ui:tr"}
     await bot.session.close()
 
 
-async def test_language_choice_after_command_updates_user_via_onboarding_callbacks(
+async def test_language_choice_after_command_updates_ui_lang_and_asks_translation(
     db_session, db_sessionmaker
 ):
-    """The buttons /language sends are onboarding's own: tapping a UI
-    language advances to the translation-language step and stores the value.
-    """
     user = await _seed_onboarded_user(db_session)
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
@@ -73,7 +71,7 @@ async def test_language_choice_after_command_updates_user_via_onboarding_callbac
             update_id=2,
             chat_id=TG_USER_ID,
             message_id=100,  # the fake transport numbers sent messages from 100
-            data="onb:ui:tr",
+            data="set:ui:tr",
             text=CHOOSE_UI_LANG_PROMPT,
         ),
     )
@@ -96,7 +94,7 @@ async def test_land_command_shows_localized_bundesland_step(db_session, db_sessi
     assert len(sent) == 1
     assert sent[0].text == t("ru", "choose_bundesland")
     callbacks = {btn.callback_data for row in sent[0].reply_markup.inline_keyboard for btn in row}
-    assert "onb:bl:BY" in callbacks
+    assert "set:bl:BY" in callbacks
     assert len(callbacks) == 16
     await bot.session.close()
 
@@ -114,7 +112,7 @@ async def test_land_choice_after_command_updates_bundesland(db_session, db_sessi
             update_id=2,
             chat_id=TG_USER_ID,
             message_id=100,
-            data="onb:bl:BE",
+            data="set:bl:BE",
             text=t("en", "choose_bundesland"),
         ),
     )
@@ -147,4 +145,53 @@ async def test_land_command_for_fresh_user_falls_back_to_german(db_session, db_s
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert sent[0].text == t("de", "choose_bundesland")
+    await bot.session.close()
+
+
+async def test_language_command_changes_only_languages_and_sends_no_question(
+    db_session, db_sessionmaker
+):
+    user = await _seed_onboarded_user(db_session)
+    await _seed_question(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/language"))
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=TG_USER_ID, message_id=100, data="set:ui:tr")
+    )
+    edit = [c for c in bot.session.calls if isinstance(c, EditMessageText)][-1]
+    tr_callbacks = {b.callback_data for row in edit.reply_markup.inline_keyboard for b in row}
+    assert tr_callbacks == {"set:tr:en", "set:tr:ru", "set:tr:tr", "set:tr:none"}
+    await dp.feed_update(
+        bot, callback_update(update_id=3, chat_id=TG_USER_ID, message_id=100, data="set:tr:en")
+    )
+
+    await db_session.refresh(user)
+    assert (user.ui_lang, user.translation_lang, user.bundesland) == ("tr", "en", "BY")
+    edit = [c for c in bot.session.calls if isinstance(c, EditMessageText)][-1]
+    assert edit.text == t("tr", "settings_saved")
+    assert edit.reply_markup.inline_keyboard == []
+    assert len([c for c in bot.session.calls if isinstance(c, SendMessage)]) == 1  # the prompt
+    await bot.session.close()
+
+
+async def test_land_command_changes_only_bundesland_and_sends_no_question(
+    db_session, db_sessionmaker
+):
+    user = await _seed_onboarded_user(db_session)
+    await _seed_question(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/land"))
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=TG_USER_ID, message_id=100, data="set:bl:BE")
+    )
+
+    await db_session.refresh(user)
+    assert (user.ui_lang, user.translation_lang, user.bundesland) == ("en", "ru", "BE")
+    edit = [c for c in bot.session.calls if isinstance(c, EditMessageText)][-1]
+    assert edit.text == t("en", "settings_saved")
+    assert len([c for c in bot.session.calls if isinstance(c, SendMessage)]) == 1  # the prompt
     await bot.session.close()
