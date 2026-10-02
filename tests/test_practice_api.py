@@ -389,6 +389,27 @@ async def test_practice_answer_records_attempt_and_srs_state(
     assert srs_rows[0].question_id == question.id
 
 
+async def test_practice_answer_makes_the_open_bot_question_stale(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # QA 2026-10-02 #3: the same served question was answered in the Mini
+    # App and then again on the open bot message.
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, practice_message_id=777)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    await db_session.refresh(user)
+    assert user.practice_message_id is None
+
+
 async def test_practice_answer_wrong_choice_is_scored_incorrect(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
