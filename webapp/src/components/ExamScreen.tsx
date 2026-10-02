@@ -226,6 +226,8 @@ export function ExamScreen({
       return <ExamReview initData={initData} uiLang={uiLang} onExit={onExit} />;
     }
 
+    // `weakest` is capped server-side; every question not scored is missed.
+    const notListed = result.question_count - result.score - result.weakest.length;
     return (
       <div className="exam-result" data-testid="exam-result">
         <p className="notice__title">{strings.examResultTitle}</p>
@@ -249,6 +251,9 @@ export function ExamScreen({
                   {item.topic ?? `${scopeLabel(item.scope, strings)} #${item.catalog_number}`}
                 </li>
               ))}
+              {notListed > 0 && (
+                <li className="weakest__item">{`+${notListed} ${strings.examMissedMoreLabel}`}</li>
+              )}
             </ul>
           )}
         </section>

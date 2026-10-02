@@ -57,11 +57,6 @@ from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
 
-# Review pagination (issue #22) is capped to the first N missed questions in
-# the bot (the Mini App shows them all - no such limit there); noted in the
-# progress copy when the cap actually truncates the list.
-BOT_REVIEW_CAP = 15
-
 # Keeps a strong reference to scheduled timeout tasks so they aren't
 # garbage-collected mid-flight (asyncio only holds a weak one itself).
 _TIMEOUT_TASKS: set[asyncio.Task] = set()
@@ -155,9 +150,8 @@ async def _send_review_question(
     exam_session_id: int,
     ui_lang: str | None,
     user: User,
-    total_missed: int,
 ) -> None:
-    """Render review page `page` of `missed` (already capped) as its own
+    """Render review page `page` of `missed` as its own
     message: progress line, the question + revealed options, then the
     pre-generated explanation (issue #8) in the user's explanation language -
     same 💡/🧠 format as practice's `handle_why`. The last page carries no
@@ -167,12 +161,7 @@ async def _send_review_question(
     question = review.question
     explanation = await get_explanation(session, question.id, explanation_lang(user))
 
-    lines = [t(ui_lang, "exam_review_progress").format(index=page + 1, total=len(missed))]
-    if page == 0 and total_missed > len(missed):
-        lines.append(
-            t(ui_lang, "exam_review_capped_note").format(shown=len(missed), total=total_missed)
-        )
-    lines.append("")
+    lines = [t(ui_lang, "exam_review_progress").format(index=page + 1, total=len(missed)), ""]
     lines.append(_format_review_question(review))
     if explanation is not None:
         lines.append("")
@@ -441,18 +430,11 @@ async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> 
     keyboard = _markup_without_review_buttons(callback.message.reply_markup)
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=keyboard))
     if cleared:
-        all_missed = await get_missed_review_questions(session, exam_session)
-        capped = all_missed[:BOT_REVIEW_CAP]
-        if 0 <= page < len(capped):
+        # Uncapped: every mistake is reachable, one page per tap (QA #8).
+        missed = await get_missed_review_questions(session, exam_session)
+        if 0 <= page < len(missed):
             await _send_review_question(
-                callback.message,
-                session,
-                capped,
-                page,
-                exam_session.id,
-                user.ui_lang,
-                user,
-                len(all_missed),
+                callback.message, session, missed, page, exam_session.id, user.ui_lang, user
             )
     await callback.answer()
 

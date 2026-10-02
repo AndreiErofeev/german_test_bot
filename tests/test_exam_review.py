@@ -28,8 +28,6 @@ from backend.core.i18n import t
 from backend.core.models import ExamSession, Explanation, Question, User
 from tests.telegram_fakes import callback_update, make_bot
 
-BOT_REVIEW_CAP = 15
-
 
 async def _seed_questions(db_session, scope: str, count: int, start: int = 1) -> list[Question]:
     questions = []
@@ -320,7 +318,7 @@ async def test_review_last_page_has_no_weiter_button_and_ends_with_encouragement
     question_ids = [q.id for q in questions]
     exam_session = await _make_finished_exam_session(
         db_session, user, question_ids, {}, score=0, passed=False
-    )  # all 33 unanswered -> capped to first 15 for the bot review
+    )  # all 33 unanswered: every one is reviewable in the bot (QA 2026-10-02 #8)
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
@@ -330,7 +328,7 @@ async def test_review_last_page_has_no_weiter_button_and_ends_with_encouragement
             update_id=1,
             chat_id=42,
             message_id=10,
-            data=f"examrev:{exam_session.id}:{BOT_REVIEW_CAP - 1}",  # last of the 15 capped pages
+            data=f"examrev:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}",  # last of 33 pages
             text="...",
         ),
     )
@@ -367,27 +365,30 @@ async def test_review_weiter_button_advances_to_the_next_page(db_session, db_ses
     await bot.session.close()
 
 
-async def test_review_capped_note_shown_on_first_page_when_more_than_15_missed(
-    db_session, db_sessionmaker
-):
+async def test_review_reaches_mistakes_past_the_fifteenth(db_session, db_sessionmaker):
+    # QA 2026-10-02 #8: the bot review stopped at 15, hiding the rest.
     questions = await _seed_pool(db_session)
     user = await _seed_user(db_session)
     question_ids = [q.id for q in questions]
     exam_session = await _make_finished_exam_session(
         db_session, user, question_ids, {}, score=0, passed=False
-    )  # 33 missed, capped display to 15
+    )
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
     await dp.feed_update(
         bot,
         callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"examrev:{exam_session.id}:0", text="..."
+            update_id=1, chat_id=42, message_id=10, data=f"examrev:{exam_session.id}:15", text="..."
         ),
     )
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert t("de", "exam_review_capped_note").format(shown=15, total=33) in sent[0].text
+    assert len(sent) == 1
+    assert t("de", "exam_review_progress").format(index=16, total=33) in sent[0].text
+    assert sent[0].reply_markup.inline_keyboard[0][0].callback_data == (
+        f"examrev:{exam_session.id}:16"
+    )
     await bot.session.close()
 
 

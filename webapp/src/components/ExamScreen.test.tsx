@@ -256,6 +256,32 @@ describe("ExamScreen", () => {
     expect(screen.getByText("General #12")).toBeInTheDocument(); // QA #19: localized scope
   });
 
+  it("says how many missed questions the capped result list leaves out", async () => {
+    // QA 2026-10-02 #8: 16 wrong, 10 listed, no "+6 more".
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+    const result: ExamResultPayload = {
+      finished: true,
+      score: 17,
+      passed: true,
+      pass_mark: 17,
+      question_count: 33,
+      weakest: Array.from({ length: 10 }, (_, i) => ({
+        scope: "general",
+        catalog_number: i + 1,
+        topic: null,
+      })),
+    };
+    vi.mocked(submitExamAnswer).mockResolvedValue(result);
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Question 33/33")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(screen.getByText("+6 more")).toBeInTheDocument();
+  });
+
   it("resyncs via GET /state on a 409 index-mismatch and renders the corrected question", async () => {
     vi.mocked(fetchExamState)
       .mockResolvedValueOnce(activeState())

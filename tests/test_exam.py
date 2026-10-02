@@ -405,6 +405,22 @@ def test_render_result_card_localizes_the_general_scope():
     assert "general" not in text
 
 
+def test_render_result_card_says_how_many_missed_questions_are_not_listed():
+    # QA 2026-10-02 #8: 16 wrong, 10 listed, and no hint about the other 6.
+    missed = [
+        MissedQuestion(scope="general", catalog_number=i, topic=None, text="Frage?")
+        for i in range(MAX_MISSED_LISTED)
+    ]
+    text = render_result_card(ExamResult(score=17, passed=True, missed=missed), "en", False)
+    assert t("en", "exam_missed_more").format(count=6) in text
+
+
+def test_render_result_card_has_no_more_line_when_every_miss_is_listed():
+    missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text="Frage?")]
+    text = render_result_card(ExamResult(score=32, passed=True, missed=missed), "en", False)
+    assert "+" not in text
+
+
 def test_render_result_card_groups_by_topic_when_topics_are_set():
     # Forward-compatible branch: if topics ever exist, group missed by topic.
     missed = [

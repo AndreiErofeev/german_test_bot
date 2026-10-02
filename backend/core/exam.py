@@ -298,7 +298,9 @@ def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     return f"• {html.escape(truncated)} ({suffix})"
 
 
-def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[str]:
+def _weak_area_lines(
+    missed: list[MissedQuestion], not_listed: int, ui_lang: str | None
+) -> list[str]:
     if not missed:
         return []
     topics = [m.topic for m in missed if m.topic]
@@ -311,6 +313,9 @@ def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[
     # No topic taxonomy in the catalog today (Question.topic is null for all
     # 460 questions) — fall back to listing the missed questions themselves.
     listing = [_format_missed_question(m, ui_lang) for m in missed]
+    if not_listed > 0:
+        # QA 2026-10-02 #8: say that the list is capped.
+        listing.append(t(ui_lang, "exam_missed_more").format(count=not_listed))
     return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 
@@ -324,7 +329,9 @@ def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: boo
         t(ui_lang, "exam_score_line").format(score=result.score, total=EXAM_QUESTION_COUNT),
         t(ui_lang, "exam_passed") if result.passed else t(ui_lang, "exam_failed"),
     ]
-    lines.extend(_weak_area_lines(result.missed, ui_lang))
+    # Every question not scored correct is missed; `missed` is capped.
+    not_listed = EXAM_QUESTION_COUNT - result.score - len(result.missed)
+    lines.extend(_weak_area_lines(result.missed, not_listed, ui_lang))
     if ads_enabled:
         lines.append("")
         lines.append(SPONSOR_LINE)

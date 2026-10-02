@@ -100,6 +100,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Nicht bestanden",
         "exam_weak_topics_header": "Schwächste Themen:",
         "exam_missed_questions_header": "Verpasste Fragen:",
+        "exam_missed_more": "+{count} weitere",
         "no_more_questions": (
             "🎉 Du hast alle verfügbaren Fragen durchgearbeitet! "
             "Mach doch eine Prüfung: /exam"
@@ -125,7 +126,6 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_question_progress": "Frage {index}/{total}",
         "exam_review_button": "🔍 Fehler ansehen",
         "exam_review_progress": "Verpasste Frage {index}/{total}",
-        "exam_review_capped_note": "Zeige die ersten {shown} von {total} verpassten Fragen.",
         "exam_review_done": "Das war's – weiter üben lohnt sich, dranbleiben! 💪",
     },
     "en": {
@@ -185,6 +185,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Not passed",
         "exam_weak_topics_header": "Weakest topics:",
         "exam_missed_questions_header": "Missed questions:",
+        "exam_missed_more": "+{count} more",
         "no_more_questions": (
             "🎉 You've worked through all available questions! Try an exam: /exam"
         ),
@@ -209,7 +210,6 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_question_progress": "Question {index}/{total}",
         "exam_review_button": "🔍 Review mistakes",
         "exam_review_progress": "Missed question {index}/{total}",
-        "exam_review_capped_note": "Showing the first {shown} of {total} missed questions.",
         "exam_review_done": "That's it – keep practicing, you've got this! 💪",
     },
     "ru": {
@@ -273,6 +273,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Не сдано",
         "exam_weak_topics_header": "Слабые темы:",
         "exam_missed_questions_header": "Вопросы с ошибками:",
+        "exam_missed_more": "+ещё {count}",
         "no_more_questions": (
             "🎉 Вы прошли все доступные вопросы! Попробуйте пробный экзамен: /exam"
         ),
@@ -297,7 +298,6 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_question_progress": "Вопрос {index}/{total}",
         "exam_review_button": "🔍 Разбор ошибок",
         "exam_review_progress": "Вопрос с ошибкой {index}/{total}",
-        "exam_review_capped_note": "Показаны первые {shown} из {total} вопросов с ошибками.",
         "exam_review_done": "Это всё — продолжайте заниматься, у вас всё получится! 💪",
     },
     "tr": {
@@ -364,6 +364,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Geçemedi",
         "exam_weak_topics_header": "En zayıf konular:",
         "exam_missed_questions_header": "Yanlış cevaplanan sorular:",
+        "exam_missed_more": "+{count} soru daha",
         "no_more_questions": (
             "🎉 Mevcut tüm soruları tamamladınız! Bir deneme sınavı yapın: /exam"
         ),
@@ -388,9 +389,6 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_question_progress": "Soru {index}/{total}",
         "exam_review_button": "🔍 Hataları inceleyin",
         "exam_review_progress": "Yanlış soru {index}/{total}",
-        "exam_review_capped_note": (
-            "Yanlış cevaplanan {total} sorudan ilk {shown} tanesi gösteriliyor."
-        ),
         "exam_review_done": "Hepsi bu – çalışmaya devam edin, başaracaksınız! 💪",
     },
 }

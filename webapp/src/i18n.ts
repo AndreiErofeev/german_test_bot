@@ -65,6 +65,8 @@ export interface Strings {
   examPassMarkLabel: string;
   examWeakestTitle: string;
   examWeakestEmpty: string;
+  // "+N more" under the capped missed list (QA 2026-10-02 #8).
+  examMissedMoreLabel: string;
   // Exam review (issue #22)
   examReviewButton: string;
   // Feedback (issue #12)
@@ -152,6 +154,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Bestehensgrenze",
     examWeakestTitle: "Schwächste Themen",
     examWeakestEmpty: "Keine offenen Punkte – sehr gut!",
+    examMissedMoreLabel: "weitere",
     examReviewButton: "Fehler durchsehen",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
@@ -228,6 +231,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Pass mark",
     examWeakestTitle: "Weakest topics",
     examWeakestEmpty: "No weak spots – great job!",
+    examMissedMoreLabel: "more",
     examReviewButton: "Review mistakes",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
@@ -305,6 +309,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Проходной балл",
     examWeakestTitle: "Слабые темы",
     examWeakestEmpty: "Слабых мест нет — отлично!",
+    examMissedMoreLabel: "ещё",
     examReviewButton: "Разбор ошибок",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
@@ -381,6 +386,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examPassMarkLabel: "Geçme sınırı",
     examWeakestTitle: "Zayıf konular",
     examWeakestEmpty: "Zayıf nokta yok — harika!",
+    examMissedMoreLabel: "soru daha",
     examReviewButton: "Hataları inceleyin",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
