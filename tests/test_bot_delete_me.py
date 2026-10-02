@@ -13,8 +13,11 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
+from backend.core.config import get_settings
+from backend.core.db import get_session
 from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, t
 from backend.core.models import Attempt, ExamSession, Feedback, Question, SrsState, User
+from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 from tests.telegram_fakes import callback_update, make_bot, message_update, start_update
 
 TG_USER_ID = 4242
@@ -246,3 +249,74 @@ async def test_old_ui_language_button_after_delete_still_starts_onboarding(
 
     user = await db_session.scalar(select(User).where(User.tg_user_id == TG_USER_ID))
     assert user is not None and user.ui_lang == "en"
+
+
+async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
+    app, client, db_session, db_sessionmaker, monkeypatch
+):
+    """G1 review: opening the Mini App from an old button after /delete_me.
+    The API creates a bare row (every route needs a `User`, same as for a
+    first-time Mini App user), but no old data comes back, the dashboard is
+    the never-onboarded state, and /start still begins at step 1."""
+    monkeypatch.setenv("BOT_TOKEN", FAKE_BOT_TOKEN)
+    get_settings.cache_clear()
+
+    async def _override():
+        async with db_sessionmaker() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override
+    await _seed_user_with_all_row_types(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t("en", "delete_confirm_prompt"),
+        ),
+    )
+
+    response = await client.get(
+        "/api/me/dashboard",
+        headers={"Authorization": f"tma {build_init_data(user_id=TG_USER_ID)}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ui_lang"] is None
+    assert body["bundesland"] is None
+    assert body["has_attempts"] is False
+    assert body["streak_days"] == 0
+    assert body["weakest_questions"] == []
+    assert await _count_all_user_rows(db_session) == {
+        "users": 1,
+        "attempts": 0,
+        "srs_state": 0,
+        "exam_sessions": 0,
+        "feedback": 0,
+    }
+    user = await db_session.scalar(select(User).where(User.tg_user_id == TG_USER_ID))
+    assert (user.ui_lang, user.translation_lang, user.bundesland) == (None, None, None)
+
+    # The bare row must not revive old bot buttons (QA #4 again, via the API).
+    question_id = await db_session.scalar(select(Question.id))
+    old_taps = ["next", f"ans:{question_id}:1:0123", f"why:{question_id}", "rem:set:8"]
+    for i, data in enumerate(old_taps, start=2):
+        await dp.feed_update(
+            bot,
+            callback_update(update_id=i, chat_id=TG_USER_ID, message_id=60, data=data, text="x"),
+        )
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    toasts = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][1:]
+    assert [c.text for c in toasts] == [t(None, "needs_onboarding")] * len(old_taps)
+    assert (await _count_all_user_rows(db_session))["attempts"] == 0
+
+    await dp.feed_update(bot, start_update(update_id=10, chat_id=TG_USER_ID))
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    await bot.session.close()
+    get_settings.cache_clear()
