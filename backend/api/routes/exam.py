@@ -56,6 +56,7 @@ create a second Attempt row. On the final (33rd) answer the exam finalizes
 and the response is instead:
 ```
 {"finished": true, "score": 20, "passed": true, "pass_mark": 17,
+ "question_count": 33,
  "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
 ```
 
@@ -129,6 +130,7 @@ def _result_payload(result: ExamResult) -> dict:
         "score": result.score,
         "passed": result.passed,
         "pass_mark": EXAM_PASS_MARK,
+        "question_count": EXAM_QUESTION_COUNT,
         "weakest": [
             {"scope": m.scope, "catalog_number": m.catalog_number, "topic": m.topic}
             for m in result.missed

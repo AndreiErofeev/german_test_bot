@@ -51,6 +51,7 @@ export interface Strings {
   examFramingTitle: string;
   examFramingRules: string;
   examStartButton: string;
+  examLastResultButton: string; // issue #26: reopen the last finished exam's result
   examExitButton: string;
   examOnboardingTitle: string;
   examOnboardingBody: string;
@@ -136,6 +137,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examFramingRules:
       "• 33 Fragen\n• 60 Minuten\n• 17 zum Bestehen\n• Keine Rückmeldung bis zum Ende\n• Fragen nur auf Deutsch",
     examStartButton: "▶️ Start",
+    examLastResultButton: "Letztes Ergebnis ansehen",
     examExitButton: "Beenden (Fortschritt bleibt erhalten)",
     examOnboardingTitle: "Bitte zuerst einrichten",
     examOnboardingBody: "Schließe /start im Bot ab, um die Prüfung zu starten.",
@@ -210,6 +212,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examFramingRules:
       "• 33 questions\n• 60 minutes\n• 17 to pass\n• No feedback until the end\n• Questions in German only",
     examStartButton: "▶️ Start",
+    examLastResultButton: "View last result",
     examExitButton: "Quit (progress is kept)",
     examOnboardingTitle: "Please finish setup first",
     examOnboardingBody: "Complete /start in the bot to start the exam.",
@@ -285,6 +288,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examFramingRules:
       "• 33 вопроса\n• 60 минут\n• 17 для сдачи\n• Без обратной связи до конца\n• Вопросы только на немецком",
     examStartButton: "▶️ Начать",
+    examLastResultButton: "Последний результат",
     examExitButton: "Завершить (прогресс сохранится)",
     examOnboardingTitle: "Сначала завершите настройку",
     examOnboardingBody: "Чтобы начать экзамен, завершите команду /start в боте.",
@@ -359,6 +363,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examFramingRules:
       "• 33 soru\n• 60 dakika\n• Geçmek için 17\n• Sonuna kadar geri bildirim yok\n• Sorular yalnızca Almanca",
     examStartButton: "▶️ Başlat",
+    examLastResultButton: "Son sonucu göster",
     examExitButton: "Bitir (ilerleme korunur)",
     examOnboardingTitle: "Önce kurulumu tamamlayın",
     examOnboardingBody: "Sınavı başlatmak için bottaki /start komutunu tamamlayın.",

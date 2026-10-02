@@ -102,6 +102,79 @@ describe("ExamScreen", () => {
     expect(screen.getByText("Please finish setup first")).toBeInTheDocument();
   });
 
+  // --- last-result entry point (issue #26) -------------------------------
+
+  const lastResult: ExamResultPayload = {
+    finished: true,
+    score: 18,
+    passed: true,
+    pass_mark: 17,
+    question_count: 33,
+    weakest: [{ scope: "general", catalog_number: 5, topic: null }],
+  };
+
+  it("hides the last-result entry point when the user has never finished an exam", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+
+    expect(screen.queryByText("View last result")).not.toBeInTheDocument();
+  });
+
+  it("reopens the last finished exam's result from the framing screen without starting a new exam", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("View last result"));
+
+    expect(screen.getByTestId("exam-result")).toBeInTheDocument();
+    // No active payload was ever seen - the count comes from the result.
+    expect(screen.getByText("18/33")).toBeInTheDocument();
+    expect(screen.getByText("Pass mark: 17/33")).toBeInTheDocument();
+    expect(startExam).not.toHaveBeenCalled();
+    expect(fetchExamState).toHaveBeenCalledTimes(1);
+  });
+
+  it("reaches the review of the reopened last result", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
+    vi.mocked(fetchExamReview).mockResolvedValue({
+      items: [
+        {
+          question: { ...activeState().question, catalog_number: 5, text_de: "Missed question?" },
+          chosen_index: 1,
+          correct_index: 0,
+          explanation: null,
+        },
+      ],
+    });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("View last result"));
+    fireEvent.click(screen.getByText("Review mistakes"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-review")).toBeInTheDocument());
+    expect(screen.getByText("Missed question?")).toBeInTheDocument();
+    expect(startExam).not.toHaveBeenCalled();
+  });
+
+  it("still starts a fresh exam from the framing screen when a last result exists", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
+    vi.mocked(startExam).mockResolvedValue(activeState());
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: /start/i }));
+
+    expect(startExam).toHaveBeenCalledWith("x");
+    await waitFor(() => expect(screen.getByText("Question 1/33")).toBeInTheDocument());
+    expect(screen.queryByTestId("exam-result")).not.toBeInTheDocument();
+  });
+
   // --- Beenden control (issue #18) --------------------------------------
 
   it("has a Beenden control on the active exam that exits without any further API call", async () => {
@@ -146,6 +219,7 @@ describe("ExamScreen", () => {
       score: 20,
       passed: true,
       pass_mark: 17,
+      question_count: 33,
       weakest: [{ scope: "general", catalog_number: 12, topic: null }],
     };
     vi.mocked(submitExamAnswer).mockResolvedValue(result);
@@ -185,7 +259,7 @@ describe("ExamScreen", () => {
       .mockResolvedValueOnce(activeState())
       .mockResolvedValueOnce({
         active: false,
-        last_result: { finished: true, score: 18, passed: true, pass_mark: 17, weakest: [] },
+        last_result: { finished: true, score: 18, passed: true, pass_mark: 17, question_count: 33, weakest: [] },
       });
     vi.mocked(submitExamAnswer).mockRejectedValue(new ApiError(410, { detail: "exam expired" }));
 
@@ -205,6 +279,7 @@ describe("ExamScreen", () => {
       score: 10,
       passed: false,
       pass_mark: 17,
+      question_count: 33,
       weakest: [],
     });
     const onExit = vi.fn();
@@ -227,6 +302,7 @@ describe("ExamScreen", () => {
       score: 20,
       passed: true,
       pass_mark: 17,
+      question_count: 33,
       weakest: [{ scope: "general", catalog_number: 12, topic: null }],
     });
     vi.mocked(fetchExamReview).mockResolvedValue({
@@ -271,6 +347,7 @@ describe("ExamScreen", () => {
       score: 33,
       passed: true,
       pass_mark: 17,
+      question_count: 33,
       weakest: [],
     });
 
@@ -296,6 +373,7 @@ describe("ExamScreen", () => {
           score: 10,
           passed: false,
           pass_mark: 17,
+          question_count: 33,
           weakest: [{ scope: "general", catalog_number: 3, topic: null }],
         },
       });
@@ -339,7 +417,7 @@ describe("ExamScreen", () => {
       });
       const finished = {
         active: false as const,
-        last_result: { finished: true as const, score: 12, passed: false, pass_mark: 17, weakest: [] },
+        last_result: { finished: true as const, score: 12, passed: false, pass_mark: 17, question_count: 33, weakest: [] },
       };
 
       vi.mocked(fetchExamState)
