@@ -132,6 +132,50 @@ async def test_delete_me_yes_removes_all_user_rows(db_session, db_sessionmaker):
     await bot.session.close()
 
 
+async def test_delete_me_yes_removes_a_mini_app_only_user(db_session, db_sessionmaker):
+    # Review finding: the Mini App creates a bare row (no ui_lang); the
+    # known-user middleware treated it as unknown, so Yes deleted nothing.
+    user = User(tg_user_id=TG_USER_ID)
+    question = Question(
+        catalog_number=1,
+        scope="general",
+        text_de="Frage?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    db_session.add_all([user, question])
+    await db_session.commit()
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=0,
+            is_correct=True,
+        )
+    )
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t(None, "delete_confirm_prompt"),
+        ),
+    )
+
+    counts = await _count_all_user_rows(db_session)
+    assert counts["users"] == 0
+    assert counts["attempts"] == 0
+    await bot.session.close()
+
+
 async def test_delete_me_no_keeps_everything(db_session, db_sessionmaker):
     await _seed_user_with_all_row_types(db_session)
     bot = make_bot()

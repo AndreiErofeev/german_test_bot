@@ -5,6 +5,9 @@ one of them must not bring back a user row (``get_or_create_user`` in the
 handlers would) or serve a question; it only gets a "send /start" toast.
 The same holds for a bare row with no UI language yet (see below). The
 UI-language button is exempt: it is onboarding step 1, same as /start.
+So is the /delete_me Yes button: a Mini-App-only user has a bare row and
+must still be able to delete it (its handler copes with no row). The No
+button is not exempt: its handler would create a row.
 
 Registered as an outer middleware on the callback-query observer, so it
 runs after ``DbSessionMiddleware`` has put the ``session`` in ``data``.
@@ -23,6 +26,7 @@ from backend.core.i18n import UI_LANGS, t
 from backend.core.models import User
 
 ONBOARDING_ENTRY_PREFIX = "onb:ui:"
+DELETE_CONFIRM_YES = "delme:yes"
 
 
 class KnownUserMiddleware(BaseMiddleware):
@@ -32,7 +36,11 @@ class KnownUserMiddleware(BaseMiddleware):
         event: CallbackQuery,
         data: dict[str, Any],
     ) -> Any:
-        if not (event.data or "").startswith(ONBOARDING_ENTRY_PREFIX):
+        callback_data = event.data or ""
+        if not (
+            callback_data.startswith(ONBOARDING_ENTRY_PREFIX)
+            or callback_data == DELETE_CONFIRM_YES
+        ):
             # None for no row and for a bare row (no UI language yet): the
             # Mini App API creates a bare row on first contact, also after
             # /delete_me, and it must not revive old buttons either.
