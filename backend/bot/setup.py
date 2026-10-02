@@ -8,6 +8,8 @@ without crashing the app.
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.client.telegram import TelegramAPIServer
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, MenuButtonWebApp, WebAppInfo
 from aiogram.utils.token import TokenValidationError
@@ -35,10 +37,17 @@ def build_dispatcher(
     return dp
 
 
-def build_bot(token: str) -> Bot | None:
-    """Returns None (instead of raising) if the token is malformed."""
+def build_bot(token: str, api_base: str = "") -> Bot | None:
+    """Returns None (instead of raising) if the token is malformed.
+
+    `api_base` points the bot at another Bot API server (the local Telegram
+    emulator); empty means the real Telegram API.
+    """
+    session = AiohttpSession(api=TelegramAPIServer.from_base(api_base)) if api_base else None
     try:
-        return Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+        return Bot(
+            token=token, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+        )
     except TokenValidationError:
         return None
 

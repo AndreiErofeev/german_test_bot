@@ -27,4 +27,4 @@ Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuild
 
 ## Local dev after go-live
 
-One bot token cannot serve a webhook and polling at the same time. Put a separate dev bot's token in the local `.env` as `BOT_DEV_TOKEN` and run `scripts/dev-telegram.sh` (needs `cloudflared`). If a local token has a webhook set, the app logs an error and does not poll.
+One bot token cannot serve a webhook and polling at the same time. Put a separate dev bot's token in the local `.env` as `BOT_DEV_TOKEN` and run `scripts/dev-telegram.sh` (needs `cloudflared`). If a local token has a webhook set, the app logs an error and does not poll. To test without Telegram, run `scripts/dev-emulator.sh` (see HANDOFF.md).
