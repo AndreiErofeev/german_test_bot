@@ -10,7 +10,6 @@ from datetime import UTC, date, datetime, timedelta
 
 from backend.core.dashboard import (
     MAX_WEAKEST,
-    MIN_ATTEMPTS_FOR_WEAKEST,
     compute_streak,
 )
 from backend.core.dashboard import (
@@ -312,17 +311,30 @@ async def test_mastery_entry_with_no_attempts_is_zero_not_error(db_session):
 # --- weakest questions ---------------------------------------------------------------
 
 
-async def test_weakest_questions_excludes_below_min_attempts(db_session):
+async def test_weakest_questions_exclude_questions_never_answered_wrong(db_session):
     general = await _seed_questions(db_session, "general", 2)
     user = await _seed_user(db_session)
 
-    # Only 1 attempt: below MIN_ATTEMPTS_FOR_WEAKEST, must not appear.
-    assert MIN_ATTEMPTS_FOR_WEAKEST == 2
-    await _seed_attempt(db_session, user, general[0], is_correct=False, when=NOW)
+    # QA 2026-10-02 #2: always-correct questions are not "weak".
+    for q in general:
+        await _seed_attempt(db_session, user, q, is_correct=True, when=NOW)
+        await _seed_attempt(db_session, user, q, is_correct=True, when=NOW)
 
     dashboard = await _build_dashboard(db_session, user, now=NOW)
 
     assert dashboard.weakest_questions == []
+
+
+async def test_weakest_questions_include_a_single_miss(db_session):
+    general = await _seed_questions(db_session, "general", 2)
+    user = await _seed_user(db_session)
+
+    await _seed_attempt(db_session, user, general[0], is_correct=True, when=NOW)
+    await _seed_attempt(db_session, user, general[1], is_correct=False, when=NOW)
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert [w.catalog_number for w in dashboard.weakest_questions] == [2]
 
 
 async def test_weakest_questions_ordered_by_accuracy_then_lapses(db_session):

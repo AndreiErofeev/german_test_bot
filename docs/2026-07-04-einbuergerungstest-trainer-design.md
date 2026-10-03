@@ -112,7 +112,7 @@ Support:
 
 ### Bot
 - `/start`: three inline-button steps (UI language → translation language → Bundesland) → first question.
-- Practice message: German text; translation inside an expandable blockquote; options numbered in body; buttons `[1][2][3][4]` / `[💡 Explain] [⏹ Stop]`. Image questions send the photo.
+- Practice message: German text; translation inside an expandable blockquote; options numbered in body; buttons `[1][2][3][4]` / `[⏹ Stop]`. No explanation before the answer; it comes as 💡 Why? after the answer. Image questions send the photo.
 - On answer: message edits in place (✅/❌, correct option marked), SRS updated → `[💡 Why?] [➡️ Next]`. "Why?" = pre-generated explanation in the user's language (v1.5 adds "Ask follow-up").
 - `/exam`: 33 questions, 60-min timer, feedback only at the end → result card (score, pass/fail, weakest topics, share button — sharing into group chats is the growth loop).
 - `/stats`: compact text + "Open dashboard" → Mini App.

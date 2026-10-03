@@ -32,8 +32,9 @@ EXAM_DURATION = timedelta(minutes=60)
 MAX_MISSED_LISTED = 10
 
 # Weak-area listing (F6 short-term): truncate the missed question's stem to
-# roughly this many characters before appending the scope+number suffix.
-WEAK_AREA_TEXT_LIMIT = 60
+# at most this many characters, at a word boundary, before appending the
+# scope+number suffix (QA 2026-10-02 #9: 60 cut too much).
+WEAK_AREA_TEXT_LIMIT = 100
 
 SPONSOR_LINE = "🔸 Gesponsert von: [Platzhalter]"
 
@@ -44,6 +45,9 @@ class MissedQuestion:
     catalog_number: int
     topic: str | None
     text: str = ""
+    # The correct option, shown after a sentence-completion stem ("In
+    # Deutschland …"), which alone does not tell the topic (QA 2026-10-02 #9).
+    answer: str = ""
 
 
 @dataclass(frozen=True)
@@ -216,6 +220,7 @@ async def finalize_exam(
                     catalog_number=question.catalog_number,
                     topic=question.topic,
                     text=question.text_de,
+                    answer=question.options[question.correct_index],
                 )
             )
 
@@ -269,23 +274,48 @@ async def get_missed_review_questions(
 def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
     if len(text) <= limit:
         return text
-    return text[: limit - 1].rstrip() + "…"
+    cut = text[:limit]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip() + "…"
 
 
-def _format_missed_question(missed: MissedQuestion) -> str:
+def _completion_text(stem: str, answer: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
+    """A sentence-completion stem ("In Deutschland …") plus its answer. Only
+    the stem is cut, at a word boundary, so the answer always survives and
+    the stem keeps a single trailing ellipsis.
+    """
+    budget = limit - len(answer) - 1
+    if len(stem) > budget:
+        body = stem.removesuffix("…").removesuffix("...").rstrip()
+        cut = body[: max(budget - 1, 0)]
+        if " " in cut:
+            cut = cut[: cut.rindex(" ")]
+        stem = cut.rstrip() + "…"
+    return f"{stem} {answer}"
+
+
+def _format_missed_question(missed: MissedQuestion, ui_lang: str | None) -> str:
     """A single weak-area listing line: the missed question's (truncated,
     HTML-escaped — this feeds the HTML-parse-mode result card) stem, with
     scope+catalog number as a suffix so the question is still identifiable.
     Truncation happens before escaping so a cut mid-entity can't happen.
+    The scope "general" is localized; a Bundesland code stays as is.
     """
-    suffix = f"{missed.scope} #{missed.catalog_number}"
-    truncated = _truncate_question_text(missed.text)
+    scope = t(ui_lang, "scope_general") if missed.scope == "general" else missed.scope
+    suffix = f"{scope} #{missed.catalog_number}"
+    if missed.text.endswith(("…", "...")) and missed.answer:
+        truncated = _completion_text(missed.text, missed.answer)
+    else:
+        truncated = _truncate_question_text(missed.text)
     if not truncated:
         return f"• {suffix}"
     return f"• {html.escape(truncated)} ({suffix})"
 
 
-def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[str]:
+def _weak_area_lines(
+    missed: list[MissedQuestion], not_listed: int, ui_lang: str | None
+) -> list[str]:
     if not missed:
         return []
     topics = [m.topic for m in missed if m.topic]
@@ -297,7 +327,10 @@ def _weak_area_lines(missed: list[MissedQuestion], ui_lang: str | None) -> list[
         return ["", t(ui_lang, "exam_weak_topics_header"), summary]
     # No topic taxonomy in the catalog today (Question.topic is null for all
     # 460 questions) — fall back to listing the missed questions themselves.
-    listing = [_format_missed_question(m) for m in missed]
+    listing = [_format_missed_question(m, ui_lang) for m in missed]
+    if not_listed > 0:
+        # QA 2026-10-02 #8: say that the list is capped.
+        listing.append(t(ui_lang, "exam_missed_more").format(count=not_listed))
     return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 
@@ -311,7 +344,9 @@ def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: boo
         t(ui_lang, "exam_score_line").format(score=result.score, total=EXAM_QUESTION_COUNT),
         t(ui_lang, "exam_passed") if result.passed else t(ui_lang, "exam_failed"),
     ]
-    lines.extend(_weak_area_lines(result.missed, ui_lang))
+    # Every question not scored correct is missed; `missed` is capped.
+    not_listed = EXAM_QUESTION_COUNT - result.score - len(result.missed)
+    lines.extend(_weak_area_lines(result.missed, not_listed, ui_lang))
     if ads_enabled:
         lines.append("")
         lines.append(SPONSOR_LINE)

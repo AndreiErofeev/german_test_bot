@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMarks, unmarkQuestion } from "../api";
-import { stringsFor } from "../i18n";
+import { scopeLabel, stringsFor } from "../i18n";
 import type { MarkedQuestion } from "../types";
 
 type LoadState =
@@ -71,7 +71,7 @@ export function MarkedScreen({
           {state.marks.map((mark) => (
             <li className="marked-screen__item" key={mark.question_id}>
               <span className="marked-screen__text">
-                {mark.scope} #{mark.catalog_number} — {mark.text_de}
+                {scopeLabel(mark.scope, strings)} #{mark.catalog_number} — {mark.text_de}
               </span>
               <button
                 className="btn btn--text"

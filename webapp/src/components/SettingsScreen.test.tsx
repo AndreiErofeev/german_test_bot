@@ -46,11 +46,31 @@ describe("SettingsScreen", () => {
     expect(fetchSettings).toHaveBeenCalledWith("init-data");
     expect(screen.getByLabelText("Language")).toHaveValue("en");
     expect(screen.getByLabelText("Translation language")).toHaveValue("none");
-    expect(screen.getByLabelText("Show translation on questions")).toBeChecked();
+    // translation language "none": nothing to show, so the toggle is off and disabled
+    expect(screen.getByLabelText("Show translation on questions")).not.toBeChecked();
+    expect(screen.getByLabelText("Show translation on questions")).toBeDisabled();
     expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
     expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("off");
     expect(screen.getByLabelText("Automatically mark wrong answers")).toBeChecked();
     expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked();
+  });
+
+  it("enables the show-translation toggle once a real translation language is set", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, translation_lang: "ru" });
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={noop}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+
+    const toggle = await screen.findByLabelText("Show translation on questions");
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeEnabled();
   });
 
   it("shows an error notice when the initial fetch fails", async () => {
@@ -288,6 +308,29 @@ describe("SettingsScreen", () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
+  it("calls onExit when the Done button at the bottom is clicked", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onExit = vi.fn();
+
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onExit={onExit}
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+      />,
+    );
+    const done = await screen.findByRole("button", { name: "Done" });
+    // it is the screen's last control
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toBe(done);
+
+    fireEvent.click(done);
+
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
   it("renders localized strings for a non-English uiLang", async () => {
     vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, ui_lang: "de" });
 
@@ -304,5 +347,6 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(screen.getByText("Einstellungen")).toBeInTheDocument());
     expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
     expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
   });
 });

@@ -178,7 +178,13 @@ def load_explanations() -> list[dict]:
 
 
 def image_ids(questions: list[dict]) -> set[tuple[str, int]]:
-    return {(q["scope"], q["catalog_number"]) for q in questions if q.get("image")}
+    """Questions answered by picking an image: the options are the placeholder
+    digits 1-4. A stem image with text answers is a normal question."""
+    return {
+        (q["scope"], q["catalog_number"])
+        for q in questions
+        if q.get("image") and q["options"] == ["1", "2", "3", "4"]
+    }
 
 
 def _slices(n: int, parts: int) -> list[tuple[int, int]]:

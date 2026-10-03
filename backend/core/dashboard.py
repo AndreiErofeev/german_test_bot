@@ -23,10 +23,8 @@ from backend.core.readiness import compute_readiness
 # N attempts, any mode.
 RECENT_ATTEMPTS_WINDOW = 50
 
-# Weakest-questions list: pool questions needing at least this many attempts
-# to be judged (a single wrong guess shouldn't brand a question "weak"),
-# capped to this many entries.
-MIN_ATTEMPTS_FOR_WEAKEST = 2
+# Weakest-questions list: pool questions the user answered wrong at least
+# once (QA 2026-10-02 #2), capped to this many entries.
 MAX_WEAKEST = 5
 
 TEXT_TRUNCATE = 80
@@ -215,7 +213,7 @@ async def build_dashboard(
             .join(Attempt, (Attempt.question_id == Question.id) & (Attempt.user_id == user.id))
             .where(Question.id.in_(pool_ids))
             .group_by(Question.id)
-            .having(func.count(Attempt.id) >= MIN_ATTEMPTS_FOR_WEAKEST)
+            .having(func.coalesce(func.sum(correct_case), 0) < func.count(Attempt.id))
         )
         weak_rows = (await session.execute(weak_stmt)).all()
         ranked = sorted(

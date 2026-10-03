@@ -16,7 +16,13 @@ from pathlib import Path
 import pytest
 
 from pipelines.merge_swarm import LANGS, TRANSLATION_LANGS, injection_matches, script_problems
-from pipelines.rework_hints import ANCHOR_MARKER, HINT_LANGS, IMAGE_NUMBER_REF, image_ids
+from pipelines.rework_hints import (
+    ANCHOR_MARKER,
+    HINT_LANGS,
+    IMAGE_NUMBER_REF,
+    IMAGE_TEMPLATE,
+    image_ids,
+)
 
 CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
 QUESTIONS_PATH = CONTENT_DIR / "questions.json"
@@ -247,3 +253,24 @@ def test_non_image_hints_carry_german_anchor(
     assert missing == [], (
         f"{len(missing)} hint(s) without a {ANCHOR_MARKER} anchor, e.g. {missing[:10]}"
     )
+
+
+def test_picture_template_only_on_placeholder_option_questions(
+    explanations: list[dict], questions: list[dict]
+):
+    """The "memorize the image" template fits only questions whose options are
+    the placeholder digits 1-4 (the answer is an image). A question with a stem
+    image but text answers needs a real explanation (QA 2026-10-02 #10)."""
+    placeholder = {
+        (q["scope"], q["catalog_number"])
+        for q in questions
+        if q["options"] == ["1", "2", "3", "4"]
+    }
+    wrong = sorted(
+        f"{e['scope']}#{e['catalog_number']} [{e['lang']}] {field}"
+        for e in explanations
+        for field in ("why", "hint")
+        if e[field] == IMAGE_TEMPLATE[e["lang"]][field]
+        and (e["scope"], e["catalog_number"]) not in placeholder
+    )
+    assert wrong == [], wrong

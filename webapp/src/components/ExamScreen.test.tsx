@@ -253,7 +253,36 @@ describe("ExamScreen", () => {
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(screen.getByText("20/33")).toBeInTheDocument();
     expect(screen.getByText("✅ Passed")).toBeInTheDocument();
-    expect(screen.getByText("general #12")).toBeInTheDocument();
+    expect(screen.getByText("General #12")).toBeInTheDocument(); // QA #19: localized scope
+  });
+
+  it.each([
+    ["en", "+6 more"],
+    ["ru", "+ещё 6"], // same wording as the bot's result card
+  ])("says how many missed questions the capped result list leaves out (%s)", async (uiLang, more) => {
+    // QA 2026-10-02 #8: 16 wrong, 10 listed, no "+6 more".
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+    const result: ExamResultPayload = {
+      finished: true,
+      score: 17,
+      passed: true,
+      pass_mark: 17,
+      question_count: 33,
+      weakest: Array.from({ length: 10 }, (_, i) => ({
+        scope: "general",
+        catalog_number: i + 1,
+        topic: null,
+      })),
+    };
+    vi.mocked(submitExamAnswer).mockResolvedValue(result);
+
+    render(<ExamScreen initData="x" uiLang={uiLang} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("A")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("A"));
+
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(screen.getByText(more)).toBeInTheDocument();
   });
 
   it("resyncs via GET /state on a 409 index-mismatch and renders the corrected question", async () => {

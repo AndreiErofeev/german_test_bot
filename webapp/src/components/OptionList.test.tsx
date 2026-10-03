@@ -125,4 +125,26 @@ describe("OptionList", () => {
       expect(button.querySelector(".option-button__translation")).not.toBeInTheDocument();
     }
   });
+
+  it("skips a translation line that only repeats the option (e.g. a year)", () => {
+    // QA 2026-10-02 #18: "1949 / 1949"
+    render(
+      <OptionList
+        options={[
+          { index: 0, text: "1949" },
+          { index: 1, text: "Bonn" },
+        ]}
+        translations={[
+          { index: 0, text: "1949" },
+          { index: 1, text: "Бонн" },
+        ]}
+        disabled={false}
+        onSelect={() => {}}
+      />,
+    );
+
+    const [year, city] = screen.getAllByRole("button");
+    expect(year.querySelector(".option-button__translation")).not.toBeInTheDocument();
+    expect(city.querySelector(".option-button__translation")).toHaveTextContent("Бонн");
+  });
 });
