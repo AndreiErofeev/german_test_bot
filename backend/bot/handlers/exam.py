@@ -19,6 +19,7 @@ import logging
 from datetime import UTC, datetime
 
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -57,11 +58,6 @@ from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
 
-# Review pagination (issue #22) is capped to the first N missed questions in
-# the bot (the Mini App shows them all - no such limit there); noted in the
-# progress copy when the cap actually truncates the list.
-BOT_REVIEW_CAP = 15
-
 # Keeps a strong reference to scheduled timeout tasks so they aren't
 # garbage-collected mid-flight (asyncio only holds a weak one itself).
 _TIMEOUT_TASKS: set[asyncio.Task] = set()
@@ -86,19 +82,55 @@ async def _send_exam_question(
     """
     question = await session.get(Question, exam_session.question_ids[index])
     perm = generate_perm(question.options)
-    progress = f"Frage {index + 1}/{EXAM_QUESTION_COUNT}"
+    progress = t(ui_lang, "exam_question_progress").format(
+        index=index + 1, total=EXAM_QUESTION_COUNT
+    )
     text = f"{progress}\n\n{format_question_text(question, perm)}"
     keyboard = exam_answer_keyboard(exam_session.id, index, ui_lang, perm)
 
     if question.image_path:
         photo = FSInputFile(CONTENT_DIR / question.image_path)
         if len(text) <= TELEGRAM_CAPTION_LIMIT:
-            await target.answer_photo(photo, caption=text, reply_markup=keyboard)
+            sent = await target.answer_photo(photo, caption=text, reply_markup=keyboard)
         else:
             await target.answer_photo(photo)
-            await target.answer(text, reply_markup=keyboard)
+            sent = await target.answer(text, reply_markup=keyboard)
     else:
-        await target.answer(text, reply_markup=keyboard)
+        sent = await target.answer(text, reply_markup=keyboard)
+    exam_session.question_message_id = sent.message_id
+    await session.commit()
+
+
+async def _clear_question_buttons(bot: Bot, chat_id: int, message_id: int | None) -> None:
+    """Best effort: remove an exam question message's buttons. The message
+    may already have no buttons or be deleted.
+    """
+    if message_id is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(
+            chat_id=chat_id, message_id=message_id, reply_markup=EMPTY_KEYBOARD
+        )
+    except TelegramBadRequest:
+        pass
+
+
+async def _resend_current_question(
+    target: Message,
+    session: AsyncSession,
+    bot: Bot,
+    chat_id: int,
+    exam_session: ExamSession,
+    ui_lang: str | None,
+) -> None:
+    """Resume: send the first unanswered question again, after removing the
+    buttons of the previous copy, so only one copy is live (QA 2026-10-02
+    #6c).
+    """
+    await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
+    await _send_exam_question(
+        target, session, exam_session, first_unanswered_index(exam_session), ui_lang
+    )
 
 
 async def _send_result_card(
@@ -121,6 +153,16 @@ async def _finalize_and_send_result(
     now: datetime,
     ui_lang: str | None,
 ) -> None:
+    """Bot-side finish (timer, expiry on a tap or /exam, last answer). The
+    row lock lets only one of several racing finishers send the result card.
+    The live question loses its buttons before the finish commits, so a
+    later tap on it can't reach the "finished elsewhere" branch and send the
+    card a second time.
+    """
+    await session.refresh(exam_session, with_for_update=True)
+    if exam_session.finished_at is not None:
+        return
+    await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
     result = await finalize_exam(session, exam_session, now)
     await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
 
@@ -153,9 +195,8 @@ async def _send_review_question(
     exam_session_id: int,
     ui_lang: str | None,
     user: User,
-    total_missed: int,
 ) -> None:
-    """Render review page `page` of `missed` (already capped) as its own
+    """Render review page `page` of `missed` as its own
     message: progress line, the question + revealed options, then the
     pre-generated explanation (issue #8) in the user's explanation language -
     same 💡/🧠 format as practice's `handle_why`. The last page carries no
@@ -165,12 +206,7 @@ async def _send_review_question(
     question = review.question
     explanation = await get_explanation(session, question.id, explanation_lang(user))
 
-    lines = [t(ui_lang, "exam_review_progress").format(index=page + 1, total=len(missed))]
-    if page == 0 and total_missed > len(missed):
-        lines.append(
-            t(ui_lang, "exam_review_capped_note").format(shown=len(missed), total=total_missed)
-        )
-    lines.append("")
+    lines = [t(ui_lang, "exam_review_progress").format(index=page + 1, total=len(missed)), ""]
     lines.append(_format_review_question(review))
     if explanation is not None:
         lines.append("")
@@ -254,9 +290,7 @@ async def _resume_or_start_exam(
         if needs_finalize(existing, now):
             await _finalize_and_send_result(bot, chat_id, session, existing, now, user.ui_lang)
         else:
-            await _send_exam_question(
-                target, session, existing, first_unanswered_index(existing), user.ui_lang
-            )
+            await _resend_current_question(target, session, bot, chat_id, existing, user.ui_lang)
         return
 
     question_ids = await draw_exam_questions(session, user.bundesland)
@@ -289,8 +323,8 @@ async def handle_exam_command(message: Message, session: AsyncSession, bot: Bot)
                 bot, message.chat.id, session, existing, now, user.ui_lang
             )
         else:
-            await _send_exam_question(
-                message, session, existing, first_unanswered_index(existing), user.ui_lang
+            await _resend_current_question(
+                message, session, bot, message.chat.id, existing, user.ui_lang
             )
         return
 
@@ -344,15 +378,15 @@ async def handle_exam_start_cancel(callback: CallbackQuery, session: AsyncSessio
 async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
     _, session_id_str, index_str, opt_str = callback.data.split(":")
     exam_session = await session.get(ExamSession, int(session_id_str))
-    if exam_session is None or exam_session.finished_at is not None:
+    if exam_session is None:
         await callback.answer()
         return
 
     # Ownership check: the answer/Attempt writes below are keyed off
     # exam_session.user_id (the owner), so a forged/guessed session_id from a
     # different user could otherwise write into — and even finalize —
-    # someone else's exam. Reject a non-owner as a no-op, mirroring the
-    # already-finished branch (still ack, record nothing, advance nothing).
+    # someone else's exam. Reject a non-owner as a no-op (still ack, record
+    # nothing, advance nothing).
     user = await get_or_create_user(session, callback.from_user.id)
     if user.id != exam_session.user_id:
         await callback.answer()
@@ -362,8 +396,27 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     opt = int(opt_str)
     ui_lang = user.ui_lang
 
+    # Finished elsewhere (e.g. in the Mini App, QA 2026-10-02 #6b): say so
+    # and show the result. Clearing the keyboard is the test-and-set, so a
+    # duplicate tap does not send the result twice.
+    if exam_session.finished_at is not None:
+        cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
+        if cleared:
+            await callback.answer(t(ui_lang, "exam_already_finished"))
+            result = await finalize_exam(session, exam_session, exam_session.finished_at)
+            await _send_result_card(
+                bot, callback.message.chat.id, result, ui_lang, exam_session.id
+            )
+        else:
+            await callback.answer()
+        return
+
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):
+        # A stale copy may differ from the stored live question; clear both.
+        await _clear_question_buttons(
+            bot, callback.message.chat.id, callback.message.message_id
+        )
         await _finalize_and_send_result(
             bot, callback.message.chat.id, session, exam_session, now, ui_lang
         )
@@ -391,6 +444,10 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
                 await _send_exam_question(
                     callback.message, session, exam_session, index + 1, ui_lang
                 )
+        else:
+            # Answered elsewhere already (QA 2026-10-02 #6a).
+            await callback.answer(t(ui_lang, "exam_question_stale"))
+            return
     await callback.answer()
 
 
@@ -439,18 +496,11 @@ async def handle_exam_review(callback: CallbackQuery, session: AsyncSession) -> 
     keyboard = _markup_without_review_buttons(callback.message.reply_markup)
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=keyboard))
     if cleared:
-        all_missed = await get_missed_review_questions(session, exam_session)
-        capped = all_missed[:BOT_REVIEW_CAP]
-        if 0 <= page < len(capped):
+        # Uncapped: every mistake is reachable, one page per tap (QA #8).
+        missed = await get_missed_review_questions(session, exam_session)
+        if 0 <= page < len(missed):
             await _send_review_question(
-                callback.message,
-                session,
-                capped,
-                page,
-                exam_session.id,
-                user.ui_lang,
-                user,
-                len(all_missed),
+                callback.message, session, missed, page, exam_session.id, user.ui_lang, user
             )
     await callback.answer()
 

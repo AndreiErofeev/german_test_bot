@@ -30,28 +30,33 @@ EMPTY_KEYBOARD = InlineKeyboardMarkup(inline_keyboard=[])
 TRANSLATION_LANG_CODES = ["en", "ru", "tr"]
 
 
-def ui_lang_keyboard() -> InlineKeyboardMarkup:
+# Callback prefix for the language/Bundesland keyboards: "onb" = onboarding
+# (ends by serving a question), "set" = /language or /land (QA 2026-10-02
+# #5: change only that setting, no question).
+def ui_lang_keyboard(prefix: str = "onb") -> InlineKeyboardMarkup:
     buttons = [
-        InlineKeyboardButton(text=label, callback_data=f"onb:ui:{code}")
+        InlineKeyboardButton(text=label, callback_data=f"{prefix}:ui:{code}")
         for code, label in UI_LANG_LABELS.items()
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def translation_lang_keyboard(ui_lang: str) -> InlineKeyboardMarkup:
+def translation_lang_keyboard(ui_lang: str, prefix: str = "onb") -> InlineKeyboardMarkup:
     buttons = [
-        InlineKeyboardButton(text=UI_LANG_LABELS[code], callback_data=f"onb:tr:{code}")
+        InlineKeyboardButton(text=UI_LANG_LABELS[code], callback_data=f"{prefix}:tr:{code}")
         for code in TRANSLATION_LANG_CODES
     ]
-    none_button = InlineKeyboardButton(text=t(ui_lang, "none"), callback_data="onb:tr:none")
+    none_button = InlineKeyboardButton(
+        text=t(ui_lang, "none"), callback_data=f"{prefix}:tr:none"
+    )
     return InlineKeyboardMarkup(inline_keyboard=[buttons, [none_button]])
 
 
-def bundesland_keyboard() -> InlineKeyboardMarkup:
+def bundesland_keyboard(prefix: str = "onb") -> InlineKeyboardMarkup:
     codes = list(BUNDESLAENDER.keys())
     buttons = [
-        InlineKeyboardButton(text=BUNDESLAENDER[code][0], callback_data=f"onb:bl:{code}")
+        InlineKeyboardButton(text=BUNDESLAENDER[code][0], callback_data=f"{prefix}:bl:{code}")
         for code in codes
     ]
     rows = [buttons[i : i + 4] for i in range(0, len(buttons), 4)]

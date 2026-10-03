@@ -107,7 +107,9 @@ async def test_browse_returns_question_at_position_with_pool_total(
     await _seed_question(db_session, catalog_number=2, scope="general", text_de="Zweite Frage?")
     await _seed_question(db_session, catalog_number=1, scope="BY", text_de="BY Frage?")
     await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
-    monkeypatch.setattr("backend.api.routes.browse.generate_perm", lambda options: "3210")
+    monkeypatch.setattr(
+        "backend.api.routes.browse.generate_perm", lambda options, rng=None: "3210"
+    )
 
     init_data = build_init_data(user_id=AUTH_TG_ID)
     response = await client.get(
@@ -162,6 +164,23 @@ async def test_browse_two_identical_calls_agree(
     r2 = await client.get("/api/questions/browse?index=3", headers=headers)
 
     assert r1.json()["question_id"] == r2.json()["question_id"]
+
+
+async def test_browse_keeps_the_option_order_on_revisit(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # QA 2026-10-02 #17: Next then Previous must not reshuffle the options.
+    _override_session(app, db_sessionmaker)
+    await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID, bundesland=None)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    orders = set()
+    for _ in range(5):
+        response = await client.get("/api/questions/browse?index=1", headers=headers)
+        orders.add(tuple(o["index"] for o in response.json()["options"]))
+
+    assert len(orders) == 1
 
 
 # --- pool scoping --------------------------------------------------------------
@@ -478,7 +497,9 @@ async def test_browse_includes_translation_when_enabled(
     await _seed_user(
         db_session, AUTH_TG_ID, bundesland=None, show_translations=True, translation_lang="ru"
     )
-    monkeypatch.setattr("backend.api.routes.browse.generate_perm", lambda options: "1032")
+    monkeypatch.setattr(
+        "backend.api.routes.browse.generate_perm", lambda options, rng=None: "1032"
+    )
 
     init_data = build_init_data(user_id=AUTH_TG_ID)
     response = await client.get(

@@ -41,6 +41,7 @@ describe("Dashboard", () => {
     expect(screen.getByText("Overall")).toBeInTheDocument(); // topic=null fallback
     expect(screen.getByText("18/310")).toBeInTheDocument();
     expect(screen.getByText("Was ist das?")).toBeInTheDocument();
+    expect(screen.getByText("General #5")).toBeInTheDocument(); // QA #19: localized scope
     expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
   });
 

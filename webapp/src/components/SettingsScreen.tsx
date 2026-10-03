@@ -97,6 +97,11 @@ export function SettingsScreen({
   }
 
   const data = state.data;
+  // With translation language "none" there is nothing to show, so the toggle
+  // reads off and is disabled (the stored flag is kept for a later pick).
+  const hasTranslationLang = (TRANSLATION_LANG_CODES as readonly string[]).includes(
+    data.translation_lang ?? "",
+  );
 
   return (
     <div className="settings-screen">
@@ -146,7 +151,8 @@ export function SettingsScreen({
         <span>{strings.settingsShowTranslationsLabel}</span>
         <input
           type="checkbox"
-          checked={data.show_translations}
+          checked={hasTranslationLang && data.show_translations}
+          disabled={!hasTranslationLang}
           onChange={(event) => save({ show_translations: event.target.checked })}
         />
       </label>
@@ -216,6 +222,11 @@ export function SettingsScreen({
 
       <button className="btn btn--text" onClick={onOpenFeedback} data-testid="feedback-link">
         {strings.feedbackLinkLabel}
+      </button>
+
+      {/* Settings save on change; Done just leaves, same as the top back link. */}
+      <button className="btn btn--primary" onClick={onExit}>
+        {strings.settingsDoneButton}
       </button>
     </div>
   );

@@ -48,6 +48,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "choose_bundesland": "In welchem Bundesland lebst du?",
         "none": "Keine",
         "setup_done": "✅ Eingerichtet! Los geht's:",
+        "settings_saved": "✅ Gespeichert.",
         "welcome_back": "Willkommen zurück! Weiter üben oder Einrichtung neu starten?",
         "continue_practicing": "▶️ Weiter üben",
         "redo_setup": "🔁 Neu einrichten",
@@ -59,12 +60,12 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Übersetzungen: an",
         "translations_off": "Übersetzungen: aus",
         "translations_no_lang": (
-            "Du hast noch keine Übersetzungssprache gewählt – sende /start, um eine zu wählen."
+            "Du hast noch keine Übersetzungssprache gewählt – sende /language, um eine zu wählen."
         ),
         "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
         "feedback_thanks": "Danke! Ich lese alles.",
         "stats_text": "📊 Bereitschaft: {readiness}%\n🔥 Serie: {streak} Tage\n📚 Fällig: {due}",
-        "open_dashboard": "📊 Dashboard öffnen",
+        "open_dashboard": "📊 Übersicht öffnen",
         "delete_confirm_prompt": (
             "⚠️ Wirklich alle deine Daten unwiderruflich löschen "
             "(Fortschritt, Statistiken, Einstellungen)?"
@@ -99,6 +100,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Nicht bestanden",
         "exam_weak_topics_header": "Schwächste Themen:",
         "exam_missed_questions_header": "Verpasste Fragen:",
+        "exam_missed_more": "+{count} weitere",
         "no_more_questions": (
             "🎉 Du hast alle verfügbaren Fragen durchgearbeitet! "
             "Mach doch eine Prüfung: /exam"
@@ -106,7 +108,8 @@ _STRINGS: dict[str, dict[str, str]] = {
         "needs_onboarding": "Bitte zuerst /start abschließen.",
         "answer_correct": "✅ Richtig!",
         "answer_wrong": "❌ Falsch",
-        "practice_orientation": "Tippe 1–4 zum Antworten · 💡 erklärt die Antwort",
+        "practice_orientation": "Tippe 1–4 zum Antworten · danach erklärt 💡 Warum? die Antwort",
+        "question_stale": "Diese Frage ist nicht mehr aktiv. Sende /start, um weiterzumachen.",
         "exam_framing_intro": (
             "📝 Prüfungssimulation\n\n"
             "• 33 Fragen\n"
@@ -119,9 +122,12 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_start_button": "▶️ Start",
         "exam_cancel_button": "❌ Abbrechen",
         "exam_cancelled": "Abgebrochen.",
-        "exam_review_button": "🔍 Fehler ansehen",
+        "exam_question_stale": "Diese Frage ist schon beantwortet. Sende /exam, um weiterzumachen.",
+        "exam_already_finished": "Diese Prüfung ist schon beendet.",
+        "scope_general": "Allgemein",
+        "exam_question_progress": "Frage {index}/{total}",
+        "exam_review_button": "🔍 Fehler durchsehen",
         "exam_review_progress": "Verpasste Frage {index}/{total}",
-        "exam_review_capped_note": "Zeige die ersten {shown} von {total} verpassten Fragen.",
         "exam_review_done": "Das war's – weiter üben lohnt sich, dranbleiben! 💪",
     },
     "en": {
@@ -129,6 +135,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "choose_bundesland": "Which federal state (Bundesland) do you live in?",
         "none": "None",
         "setup_done": "✅ All set! Here we go:",
+        "settings_saved": "✅ Saved.",
         "welcome_back": "Welcome back! Continue practicing or redo setup?",
         "continue_practicing": "▶️ Continue practicing",
         "redo_setup": "🔁 Redo setup",
@@ -140,7 +147,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Translations: on",
         "translations_off": "Translations: off",
         "translations_no_lang": (
-            "You haven't picked a translation language yet – send /start to choose one."
+            "You haven't picked a translation language yet – send /language to choose one."
         ),
         "feedback_prompt": "What would you like to tell us? Reply to this message.",
         "feedback_thanks": "Thanks! I read everything.",
@@ -180,13 +187,15 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Not passed",
         "exam_weak_topics_header": "Weakest topics:",
         "exam_missed_questions_header": "Missed questions:",
+        "exam_missed_more": "+{count} more",
         "no_more_questions": (
             "🎉 You've worked through all available questions! Try an exam: /exam"
         ),
         "needs_onboarding": "Please finish /start first.",
         "answer_correct": "✅ Correct!",
         "answer_wrong": "❌ Wrong",
-        "practice_orientation": "Tap 1–4 to answer · 💡 explains the answer",
+        "practice_orientation": "Tap 1–4 to answer · then 💡 Why? explains the answer",
+        "question_stale": "This question is no longer active. Send /start to continue.",
         "exam_framing_intro": (
             "📝 Exam simulation\n\n"
             "• 33 questions\n"
@@ -199,9 +208,12 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_start_button": "▶️ Start",
         "exam_cancel_button": "❌ Cancel",
         "exam_cancelled": "Cancelled.",
+        "exam_question_stale": "This question is already answered. Send /exam to continue.",
+        "exam_already_finished": "This exam is already finished.",
+        "scope_general": "General",
+        "exam_question_progress": "Question {index}/{total}",
         "exam_review_button": "🔍 Review mistakes",
         "exam_review_progress": "Missed question {index}/{total}",
-        "exam_review_capped_note": "Showing the first {shown} of {total} missed questions.",
         "exam_review_done": "That's it – keep practicing, you've got this! 💪",
     },
     "ru": {
@@ -209,6 +221,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "choose_bundesland": "В какой федеральной земле вы живёте?",
         "none": "Нет",
         "setup_done": "✅ Готово! Начинаем:",
+        "settings_saved": "✅ Сохранено.",
         "welcome_back": "С возвращением! Продолжить практику или настроить заново?",
         "continue_practicing": "▶️ Продолжить практику",
         "redo_setup": "🔁 Настроить заново",
@@ -220,7 +233,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Перевод: включён",
         "translations_off": "Перевод: выключен",
         "translations_no_lang": (
-            "Вы ещё не выбрали язык перевода — отправьте /start, чтобы выбрать."
+            "Вы ещё не выбрали язык перевода — отправьте /language, чтобы выбрать."
         ),
         "feedback_prompt": "Что бы вы хотели нам сообщить? Ответьте на это сообщение.",
         "feedback_thanks": "Спасибо! Я читаю всё.",
@@ -264,13 +277,15 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Не сдано",
         "exam_weak_topics_header": "Слабые темы:",
         "exam_missed_questions_header": "Вопросы с ошибками:",
+        "exam_missed_more": "+ещё {count}",
         "no_more_questions": (
             "🎉 Вы прошли все доступные вопросы! Попробуйте пробный экзамен: /exam"
         ),
         "needs_onboarding": "Сначала завершите настройку через /start.",
         "answer_correct": "✅ Правильно!",
         "answer_wrong": "❌ Неправильно",
-        "practice_orientation": "Нажмите 1–4, чтобы ответить · 💡 объясняет ответ",
+        "practice_orientation": "Нажмите 1–4, чтобы ответить · затем 💡 Почему? объяснит ответ",
+        "question_stale": "Этот вопрос уже не активен. Отправьте /start, чтобы продолжить.",
         "exam_framing_intro": (
             "📝 Пробный экзамен\n\n"
             "• 33 вопроса\n"
@@ -283,9 +298,12 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_start_button": "▶️ Начать",
         "exam_cancel_button": "❌ Отмена",
         "exam_cancelled": "Отменено.",
+        "exam_question_stale": "На этот вопрос уже есть ответ. Отправьте /exam, чтобы продолжить.",
+        "exam_already_finished": "Этот экзамен уже завершён.",
+        "scope_general": "Общий",
+        "exam_question_progress": "Вопрос {index}/{total}",
         "exam_review_button": "🔍 Разбор ошибок",
         "exam_review_progress": "Вопрос с ошибкой {index}/{total}",
-        "exam_review_capped_note": "Показаны первые {shown} из {total} вопросов с ошибками.",
         "exam_review_done": "Это всё — продолжайте заниматься, у вас всё получится! 💪",
     },
     "tr": {
@@ -293,6 +311,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "choose_bundesland": "Hangi eyalette (Bundesland) yaşıyorsunuz?",
         "none": "Yok",
         "setup_done": "✅ Hazır! Başlayalım:",
+        "settings_saved": "✅ Kaydedildi.",
         "welcome_back": "Tekrar hoş geldiniz! Alıştırmaya devam mı, kurulumu baştan mı yapalım?",
         "continue_practicing": "▶️ Alıştırmaya devam et",
         "redo_setup": "🔁 Kurulumu yenile",
@@ -304,7 +323,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "translations_on": "Çeviriler: açık",
         "translations_off": "Çeviriler: kapalı",
         "translations_no_lang": (
-            "Henüz bir çeviri dili seçmediniz – seçmek için /start gönderin."
+            "Henüz bir çeviri dili seçmediniz – seçmek için /language gönderin."
         ),
         "feedback_prompt": "Bize ne iletmek istersiniz? Bu mesaja yanıt verin.",
         "feedback_thanks": "Teşekkürler! Her şeyi okuyorum.",
@@ -351,13 +370,15 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_failed": "❌ Geçemedi",
         "exam_weak_topics_header": "En zayıf konular:",
         "exam_missed_questions_header": "Yanlış cevaplanan sorular:",
+        "exam_missed_more": "+{count} soru daha",
         "no_more_questions": (
             "🎉 Mevcut tüm soruları tamamladınız! Bir deneme sınavı yapın: /exam"
         ),
         "needs_onboarding": "Lütfen önce /start ile kurulumu tamamlayın.",
         "answer_correct": "✅ Doğru!",
         "answer_wrong": "❌ Yanlış",
-        "practice_orientation": "Cevaplamak için 1–4'e dokunun · 💡 cevabı açıklar",
+        "practice_orientation": "Cevaplamak için 1–4'e dokunun · ardından 💡 Neden? cevabı açıklar",
+        "question_stale": "Bu soru artık etkin değil. Devam etmek için /start gönderin.",
         "exam_framing_intro": (
             "📝 Deneme sınavı\n\n"
             "• 33 soru\n"
@@ -370,11 +391,12 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_start_button": "▶️ Başlat",
         "exam_cancel_button": "❌ İptal",
         "exam_cancelled": "İptal edildi.",
+        "exam_question_stale": "Bu soru zaten cevaplandı. Devam etmek için /exam gönderin.",
+        "exam_already_finished": "Bu sınav zaten bitti.",
+        "scope_general": "Genel",
+        "exam_question_progress": "Soru {index}/{total}",
         "exam_review_button": "🔍 Hataları inceleyin",
         "exam_review_progress": "Yanlış soru {index}/{total}",
-        "exam_review_capped_note": (
-            "Yanlış cevaplanan {total} sorudan ilk {shown} tanesi gösteriliyor."
-        ),
         "exam_review_done": "Hepsi bu – çalışmaya devam edin, başaracaksınız! 💪",
     },
 }

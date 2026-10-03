@@ -1,6 +1,8 @@
 import type { Strings } from "../i18n";
 import type { MasteryEntry } from "../types";
 
+// Ticket #28: the bar shows the same metric as the label (questions seen
+// out of the pool), not accuracy.
 export function MasteryBars({
   mastery,
   strings,
@@ -22,7 +24,7 @@ export function MasteryBars({
           <div className="mastery__bar-track">
             <div
               className="mastery__bar-fill"
-              style={{ width: `${Math.round(entry.mastery * 100)}%` }}
+              style={{ width: `${Math.round((entry.attempted / entry.total) * 100)}%` }}
             />
           </div>
         </div>

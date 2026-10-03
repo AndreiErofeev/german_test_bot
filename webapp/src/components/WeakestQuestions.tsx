@@ -1,4 +1,4 @@
-import type { Strings } from "../i18n";
+import { scopeLabel, type Strings } from "../i18n";
 import type { WeakQuestion } from "../types";
 
 export function WeakestQuestions({
@@ -18,7 +18,7 @@ export function WeakestQuestions({
           {questions.map((q) => (
             <li className="weakest__item" key={`${q.scope}-${q.catalog_number}`}>
               <span className="weakest__number">
-                {q.scope} #{q.catalog_number}
+                {scopeLabel(q.scope, strings)} #{q.catalog_number}
               </span>
               <span className="weakest__text">{q.text_de}</span>
             </li>

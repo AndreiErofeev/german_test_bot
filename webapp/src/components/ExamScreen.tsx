@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
-import { stringsFor } from "../i18n";
+import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
 import { ExamProgress } from "./ExamProgress";
 import { ExamReview } from "./ExamReview";
@@ -226,6 +226,8 @@ export function ExamScreen({
       return <ExamReview initData={initData} uiLang={uiLang} onExit={onExit} />;
     }
 
+    // `weakest` is capped server-side; every question not scored is missed.
+    const notListed = result.question_count - result.score - result.weakest.length;
     return (
       <div className="exam-result" data-testid="exam-result">
         <p className="notice__title">{strings.examResultTitle}</p>
@@ -246,9 +248,12 @@ export function ExamScreen({
             <ul className="weakest__list">
               {result.weakest.map((item) => (
                 <li className="weakest__item" key={`${item.scope}-${item.catalog_number}`}>
-                  {item.topic ?? `${item.scope} #${item.catalog_number}`}
+                  {item.topic ?? `${scopeLabel(item.scope, strings)} #${item.catalog_number}`}
                 </li>
               ))}
+              {notListed > 0 && (
+                <li className="weakest__item">{strings.examMissedMoreFormat.replace("{count}", String(notListed))}</li>
+              )}
             </ul>
           )}
         </section>

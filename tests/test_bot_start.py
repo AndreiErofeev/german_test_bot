@@ -11,6 +11,7 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
+from backend.core.exam import EXAM_GENERAL_COUNT, EXAM_STATE_COUNT
 from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANGS, t
 from backend.core.models import Question, User
 from tests.telegram_fakes import callback_update, make_bot, start_update
@@ -276,4 +277,43 @@ async def test_continue_practicing_sends_a_question_without_touching_setup(
     refreshed = await _get_user(db_session, 42)
     assert refreshed.ui_lang == "de"
     assert refreshed.bundesland == "BY"
+    await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "onb:ui:en",
+        "onb:tr:ru",
+        "set:ui:en",
+        "set:tr:ru",
+        "set:bl:BE",
+        "rem:set:8",
+        "next",
+        "examstart:go",
+    ],
+)
+async def test_double_tap_on_an_editing_button_is_absorbed_and_answered(
+    db_session, db_sessionmaker, data
+):
+    """QA 2026-10-02 #14: the second tap's edit is a no-op that Telegram
+    rejects with "message is not modified"; try_edit must absorb it, and
+    both taps must still get their callback answered."""
+    # a full exam pool, so "next" and "examstart:go" have questions to serve
+    for n in range(1, EXAM_GENERAL_COUNT + 1):
+        await _seed_question(db_session, catalog_number=n)
+    for n in range(1, EXAM_STATE_COUNT + 1):
+        await _seed_question(db_session, catalog_number=n, scope="BY")
+    db_session.add(User(tg_user_id=42, ui_lang="en", translation_lang="none", bundesland="BY"))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    for update_id in (1, 2):
+        await dp.feed_update(
+            bot, callback_update(update_id=update_id, chat_id=42, message_id=10, data=data)
+        )
+
+    acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert len(acks) == 2
     await bot.session.close()

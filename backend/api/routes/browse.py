@@ -39,6 +39,8 @@ Response JSON:
 
 from __future__ import annotations
 
+import random
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,7 +79,9 @@ async def browse_question(
                 QuestionTranslation.lang == user.translation_lang,
             )
         )
-    perm = generate_perm(question.options)
+    # Stable per user and question, so paging back does not reshuffle the
+    # options (QA 2026-10-02 #17). Practice still shuffles per presentation.
+    perm = generate_perm(question.options, random.Random(f"{user.id}:{question.id}"))
     marked = await is_marked(session, user.id, question.id)
 
     last_attempt = await session.scalar(

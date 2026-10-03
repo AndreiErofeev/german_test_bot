@@ -46,7 +46,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
@@ -133,6 +133,14 @@ async def submit_practice_answer(
         raise HTTPException(status_code=404, detail="question not found")
 
     is_correct = body.chosen_index == question.correct_index
+    # The open bot question goes stale, so the same served question cannot
+    # also be answered there (QA 2026-10-02 #3). Conditional on the value read
+    # at request start, so a bot question sent meanwhile stays live.
+    await session.execute(
+        update(User)
+        .where(User.id == user.id, User.practice_message_id == user.practice_message_id)
+        .values(practice_message_id=None)
+    )
     session.add(
         Attempt(
             user_id=user.id,
