@@ -123,7 +123,7 @@ async def test_land_choice_after_command_updates_bundesland(db_session, db_sessi
 
 
 async def test_language_command_works_for_fresh_user(db_session, db_sessionmaker):
-    """/language before /start: "finish /start", no row created (GitHub #19 B2)."""
+    """/language before /start: "finish /start", no row created."""
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 

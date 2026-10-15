@@ -19,7 +19,13 @@ from backend.core.db import get_session
 from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, t
 from backend.core.models import Attempt, ExamSession, Feedback, Question, SrsState, User
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
-from tests.telegram_fakes import callback_update, make_bot, message_update, start_update
+from tests.telegram_fakes import (
+    FAKE_BOT_USERNAME,
+    callback_update,
+    make_bot,
+    message_update,
+    start_update,
+)
 
 TG_USER_ID = 4242
 
@@ -367,7 +373,7 @@ async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
     get_settings.cache_clear()
 
 
-# GitHub #19 B2: commands answer "finish /start" for a user with no row or no
+# Commands answer "finish /start" for a user with no row or no
 # UI language, and create no data.
 GATED_COMMANDS = ["stats", "translations", "reminder", "land", "language", "exam", "feedback"]
 
@@ -441,4 +447,60 @@ async def test_delete_me_still_works_for_a_bare_row_user(db_session, db_sessionm
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert [c.text for c in sent] == [t(None, "delete_confirm_prompt")]
+    await bot.session.close()
+
+
+async def test_command_addressed_to_another_bot_is_left_alone(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/stats@SomeOtherBot")
+    )
+
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await bot.session.close()
+
+
+async def test_command_addressed_to_this_bot_is_gated_case_insensitively(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text=f"/stats@{FAKE_BOT_USERNAME.upper()}"
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t(None, "needs_onboarding")]
+    await bot.session.close()
+
+
+async def test_wrong_case_command_is_not_gated(db_sessionmaker):
+    """The Command filter is case-sensitive: "/Stats" is no command of ours."""
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/Stats"))
+
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await bot.session.close()
+
+
+async def test_gate_does_not_answer_in_group_chats(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text="/stats", chat_type="supergroup"
+        ),
+    )
+
+    assert t(None, "needs_onboarding") not in [
+        c.text for c in bot.session.calls if isinstance(c, SendMessage)
+    ]
     await bot.session.close()

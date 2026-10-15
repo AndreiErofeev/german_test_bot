@@ -1,4 +1,10 @@
-"""Blocks inline-button taps from users with no row (QA 2026-10-02 #4).
+"""Blocks inline-button taps and commands from users with no UI language.
+
+Two outer middlewares: ``KnownUserMiddleware`` for callback queries (below)
+and ``KnownUserMessageMiddleware`` for gated commands and /feedback replies
+in private chats, which answer "finish /start" and create no data.
+
+Callback queries (QA 2026-10-02 #4):
 
 After ``/delete_me`` the user's old messages keep their buttons. A tap on
 one of them must not bring back a user row (``get_or_create_user`` in the
@@ -18,11 +24,14 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from aiogram import BaseMiddleware
+from aiogram import BaseMiddleware, Bot
+from aiogram.filters import Command
+from aiogram.filters.command import CommandException
 from aiogram.types import CallbackQuery, Message
 from aiogram.types import User as TgUser
 from sqlalchemy import select
 
+from backend.bot.handlers.feedback import is_feedback_reply
 from backend.core.i18n import UI_LANGS, t
 from backend.core.models import User
 
@@ -30,12 +39,15 @@ ONBOARDING_ENTRY_PREFIX = "onb:ui:"
 DELETE_CONFIRM_YES = "delme:yes"
 
 
-# Commands that need an onboarded-enough user (GitHub #19 B2). /start,
+# Commands that need a user with a UI language. /start,
 # /help, /delete_me (a Mini-App-only user must be able to delete) and the
 # debug command are not gated.
 GATED_COMMANDS = frozenset(
     {"stats", "translations", "reminder", "land", "language", "exam", "feedback"}
 )
+
+
+_GATED_FILTER = Command(*sorted(GATED_COMMANDS))
 
 
 async def _ui_lang_or_none(data: dict[str, Any], tg_user_id: int) -> str | None:
@@ -62,15 +74,28 @@ class KnownUserMessageMiddleware(BaseMiddleware):
         event: Message,
         data: dict[str, Any],
     ) -> Any:
-        text = event.text or ""
-        if text.startswith("/") and event.from_user is not None:
-            command = text.split(maxsplit=1)[0][1:].split("@")[0].lower()
-            if command in GATED_COMMANDS and (
-                await _ui_lang_or_none(data, event.from_user.id) is None
-            ):
-                await event.answer(_needs_onboarding_text(event.from_user))
-                return None
+        if (
+            event.chat.type == "private"
+            and event.from_user is not None
+            and await self._is_gated(event, data["bot"])
+            and await _ui_lang_or_none(data, event.from_user.id) is None
+        ):
+            await event.answer(_needs_onboarding_text(event.from_user))
+            return None
         return await handler(event, data)
+
+    @staticmethod
+    async def _is_gated(event: Message, bot: Bot) -> bool:
+        if is_feedback_reply(event):
+            return True
+        if not (event.text or "").startswith("/"):
+            return False
+        try:
+            # The handlers' own Command filter: same case and @mention rules.
+            await _GATED_FILTER.parse_command(event.text, bot)
+        except CommandException:
+            return False
+        return True
 
 
 class KnownUserMiddleware(BaseMiddleware):

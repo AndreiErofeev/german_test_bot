@@ -173,7 +173,7 @@ async def test_stats_without_webapp_url_has_no_button(db_session, db_sessionmake
 
 
 async def test_stats_for_a_fresh_user_says_finish_start(db_sessionmaker, no_webapp_url):
-    """A user with no UI language gets "finish /start" (GitHub #19 B2)."""
+    """A user with no UI language gets "finish /start"."""
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
