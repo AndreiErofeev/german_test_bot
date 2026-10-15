@@ -1,7 +1,7 @@
 # Einbürgerungstest Trainer — Design
 
 **Date:** 2026-07-04
-**Status:** Approved (brainstorming complete)
+**Status:** Approved 2026-07-04. v1 is built and live since 2026-10-02 (@GermanoidBot). v1.5 and v2 are not started.
 
 ## 1. Product summary
 
@@ -24,7 +24,7 @@ A trainer for the German naturalization test (Einbürgerungstest), delivered as 
 | Backend | Python: aiogram (bot) + FastAPI (API), single service | User preference; bot webhook and REST API are routes on one app sharing the quiz engine |
 | Frontend | React + Vite, one bundle for Mini App and standalone web | One codebase, two channels |
 | Database | Postgres (in Docker on the app box for v1) | Evolving analytical queries (SRS due-lists, per-question difficulty, readiness score) are SQL-natural; DynamoDB was considered and rejected — access-pattern lock-in, AWS lock-in, no cost advantage at this scale. Move to RDS only when revenue justifies |
-| Hosting | AWS Lightsail 2GB, Docker Compose (app + Postgres + Caddy) | ~$10–12/mo all-in; Telegram webhook load is trivial (even 1k DAU ≈ 0.4 req/s avg); upgrade path: RDS + bigger instance, nothing architectural |
+| Hosting | Owner's VPS, Docker Compose (app + Postgres + Caddy); HTTPS on :8443 because another service owns :443 | Changed from AWS Lightsail on 2026-10-02 (owner decision). Telegram webhook load is trivial (even 1k DAU ≈ 0.4 req/s avg); upgrade path: managed Postgres + bigger box, nothing architectural |
 | LLM access | OpenRouter (prepaid credits = hard cost ceiling) | Model-agnostic; per-language routing; cross-family fallback via native `models` array |
 | Live-chat models | Config map per language. v1 default for ALL languages: `google/gemma-4-31b-it:free` ($0, 140+ languages, 262K ctx). Paid candidates stay in config as upgrades: `deepseek/deepseek-v4-flash` ($0.09/$0.18 per 1M) for DE/EN/RU; `google/gemini-3.1-flash-lite` ($0.25/$1.50) for TR (and later AR) | Free model = zero cost while the tutor is a 5-message trial feature. Caveat: OpenRouter free variants have platform rate limits (~tens of req/min, daily cap tied to credit balance) — acceptable at trial-tier volume, swap to paid via config when it pinches. Cross-family fallback beats intra-family because family-level language weaknesses correlate. Week-1 eval (20 questions × candidate models × language, judge + native speaker) picks upgrade routing |
 | Pre-generation | Parallel Claude Haiku sub-agents, one per (language × ~50-question chunk), producing translation + explanation together per question (~30 chunks) | Chunking keeps each agent's context small; quality is enforced by CI content validation (full coverage, valid IDs) + owner spot-check of a Russian sample. The 1,840 texts are served forever, so validation gates merge |
@@ -74,11 +74,18 @@ german_test_bot/
 - **One process** (uvicorn): FastAPI app with the aiogram webhook mounted at `/tg/webhook` (secret token checked) and REST under `/api/`. Bot and Mini App call the same `core/` functions — identical behavior across surfaces.
 - **Dev mode:** bot runs long-polling locally (no public URL); prod uses webhook. Same handlers.
 - **Auth:** Mini App — Telegram `initData` HMAC validation. Standalone web — Telegram Login widget (links the same account); email magic link only if later needed.
-- **Content pipeline:** ingest official catalog (BAMF's published question PDF preferred; the ORDS portal as fallback source), including images → validated JSON committed to `content/` (catalog updates become reviewable diffs, tracked by `catalog_version`) → loaded into Postgres on deploy.
+- **Content pipeline:** ingest official catalog (BAMF's published question PDF preferred; the ORDS portal as fallback source), including images → validated JSON committed to `content/` (catalog updates become reviewable diffs, tracked by `catalog_version`) → loaded into Postgres by a manual seed step (`deploy/README.md`).
 - **LLM client:** OpenRouter; per-language model map + fallback array in config; 10s timeout; per-user daily quota and global prepaid ceiling enforced server-side.
-- **Deploy:** Docker Compose on Lightsail (app, Postgres, Caddy for TLS + static webapp). Nightly `pg_dump` to S3.
+- **Deploy:** Docker Compose on the owner's VPS (app, Postgres, Caddy for TLS on :8443 + the built Mini App). Nightly `pg_dump`, kept locally for 14 days; an S3 copy is a follow-up. Runbook: `deploy/README.md`.
 
 ## 5. Data model (Postgres)
+
+> **Note (2026-10-15):** `backend/core/models.py` is the source of truth. v1 differs from this section:
+> - `questions.correct_index` (not `correct_option`). `topic` is null for all questions (GitHub issue #15).
+> - `explanations` has `why` + `hint`, and no `model` / `catalog_version` (no source data; `catalog_version` is on `questions`).
+> - `srs_state` has `reps` + `last_reviewed_at` (not `correct_streak` / `lapses`).
+> - Added later: `question_marks` (0011); `users.show_translations` (0007), `reminder_last_sent_on` (0009), `reminder_offered_at` (0010), `auto_mark_wrong` + `auto_unmark_correct` (0011), `practice_message_id` (0012); `exam_sessions.question_message_id` (0013).
+> - `tutor_messages` and `payments` are not built (v1.5).
 
 Content:
 - `questions` — catalog number, scope (`general` | Bundesland code), text_de, options JSONB (4), correct_option, topic, image_path, catalog_version.
@@ -114,17 +121,19 @@ Support:
 - `/start`: three inline-button steps (UI language → translation language → Bundesland) → first question.
 - Practice message: German text; translation inside an expandable blockquote; options numbered in body; buttons `[1][2][3][4]` / `[⏹ Stop]`. No explanation before the answer; it comes as 💡 Why? after the answer. Image questions send the photo.
 - On answer: message edits in place (✅/❌, correct option marked), SRS updated → `[💡 Why?] [➡️ Next]`. "Why?" = pre-generated explanation in the user's language (v1.5 adds "Ask follow-up").
-- `/exam`: 33 questions, 60-min timer, feedback only at the end → result card (score, pass/fail, weakest topics, share button — sharing into group chats is the growth loop).
+- `/exam`: 33 questions, 60-min timer, feedback only at the end → result card (score, pass/fail, missed questions (weakest topics once topics exist, #15), share button — sharing into group chats is the growth loop).
 - `/stats`: compact text + "Open dashboard" → Mini App.
 - Daily reminder (opt-in), batched under Telegram's ~30 msg/s broadcast limit with jitter.
 - `/feedback`: prompts for a message (ForceReply) → saved to `feedback` table + posted to the private admin group (format in §5); user gets a "thanks, I read everything" confirmation.
-- `/language`, `/land`, `/premium`, `/delete_me`.
+- `/language`, `/land`, `/translations` (translation on/off), `/help`, `/delete_me`. `/premium` comes with v1.5 (not built).
 - Ad slot (flagged off in v1): optional sponsor line appended to exam result cards.
 
 ### Mini App / web
 - Dashboard: readiness score (estimated pass probability), streak, due count, per-topic mastery bars, weakest questions.
 - Practice/exam over REST: images, progress bar, exam timer.
-- Settings: languages, Bundesland, reminder, premium/paywall, feedback form (POST `/api/feedback`).
+- Browse: page through the full question pool with position and saved answer state.
+- Marked questions: manual marks, plus settings to auto-mark wrong answers and auto-unmark correct ones.
+- Settings: languages, Bundesland, reminder, premium/paywall (v1.5, not built), feedback form (POST `/api/feedback`).
 - Ad slots (flagged off in v1): banner container on dashboard bottom + between practice sessions; renders nothing while `ads_enabled=false`.
 - Standalone site adds: landing page, Telegram Login, Stripe checkout.
 
@@ -159,8 +168,8 @@ Model eval (week 1): 20 sample questions × candidate models (deepseek-v4-flash,
 
 | Item | Cost |
 |---|---|
-| Lightsail 2GB + Route 53 | ~$11 |
-| Domain | ~$12/yr |
+| Hosting | owner's existing VPS (shared with other services) |
+| Domain | $0 for now (free wildcard-DNS host name); own domain later |
 | LLM live tutor | $0 (free model at trial-tier volume); ~$1–15 per 10k queries if/when routed to paid models |
 | One-time: translations + explanations | $0 API cost (chunked Haiku sub-agents on the Claude Code plan) |
 
@@ -169,7 +178,7 @@ Model eval (week 1): 20 sample questions × candidate models (deepseek-v4-flash,
 - **LLM:** timeout 10s → fallback model (cross-family) → pre-generated explanation. Quota checks server-side before every call.
 - **Telegram:** aiogram flood-control handling (429 `retry_after`); webhook retries by Telegram cover downtime; reminders batched + jittered.
 - **Payments:** idempotent webhooks via stored external event IDs; Stars `pre_checkout` answered < 10s.
-- **Data:** nightly `pg_dump` → S3; content is reproducible from `content/` in git.
+- **Data:** nightly `pg_dump`, kept locally for 14 days (S3 copy is a follow-up); content is reproducible from `content/` in git.
 
 ## 10. Testing
 
@@ -190,7 +199,7 @@ Model eval (week 1): 20 sample questions × candidate models (deepseek-v4-flash,
 
 ## 12. Open questions (deferred, non-blocking)
 
-- Product name and bot handle.
+- Product name. (Bot handle resolved: @GermanoidBot.)
 - Exact premium price point (~€4/mo hypothesis; validate against Stars pricing tiers).
 - Whether the week-1 model eval changes the default TR routing.
 - When to add AR/UK (trigger: user requests or community traction).

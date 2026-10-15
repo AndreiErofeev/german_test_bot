@@ -1,14 +1,14 @@
 """Rework hints in content/explanations.json (issue #4 owner-review follow-up).
 
-See docs/2026-07-08-hint-rework-design.md. Two independent, in-place edits —
+See content/README.md, "Hints". Two independent, in-place edits —
 translations.json, non-image `why` texts, and `de` non-image hints are never
 touched:
 
-  1. Image questions (43): overwrite `why` + `hint` in all four languages with
+  1. Image questions (36): overwrite `why` + `hint` in all four languages with
      a fixed per-language template. Removes the option-number bug (the option
      order can be shuffled, so "the answer is 4" is wrong) and any invented
      heraldry (the workers never saw the images).
-  2. Non-image questions (417): overwrite the en/ru/tr `hint` with a layered,
+  2. Non-image questions (424): overwrite the en/ru/tr `hint` with a layered,
      German-anchored hint produced by the Haiku hint swarm — the reviewed
      target-language meaning kept, plus a short German trigger -> answer anchor.
 
