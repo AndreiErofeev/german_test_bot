@@ -17,16 +17,13 @@ eligibility query, and message rendering it needs.
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, time
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.dashboard import build_dashboard
+from backend.core.dashboard import BERLIN_TZ, build_dashboard
 from backend.core.i18n import t
 from backend.core.models import User
-
-BERLIN_TZ = ZoneInfo("Europe/Berlin")
 
 # Fixed on-the-hour choices offered by /reminder (controller resolution #4:
 # no free-text time parsing).
