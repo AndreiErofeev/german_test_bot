@@ -1448,3 +1448,66 @@ async def test_exam_answer_from_a_non_owner_is_a_no_op(db_session, db_sessionmak
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 1
     await bot.session.close()
+
+
+# --- GitHub #19 B1: no edit of a message whose buttons are already gone -------
+
+
+async def test_tap_on_a_question_answered_elsewhere_then_exam_makes_no_pointless_edit(
+    db_session, db_sessionmaker
+):
+    # B1(a): Q1 answered in the Mini App, tap in the bot strips its buttons,
+    # then /exam must not try to strip them again.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"0": 0})
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:1", text="..."
+        ),
+    )
+    await dp.feed_update(bot, message_update(update_id=2, chat_id=42, text="/exam"))
+
+    assert bot.session.not_modified == []
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert sent[-1].text.startswith("Frage 2/33")
+    await bot.session.close()
+
+
+async def test_answering_the_last_exam_question_makes_no_pointless_edit(
+    db_session, db_sessionmaker
+):
+    # B1(b): the answer edit already removed the buttons; the finish must not
+    # clear them a second time.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}:0",
+            text="...",
+        ),
+    )
+
+    assert bot.session.not_modified == []
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+    await bot.session.close()

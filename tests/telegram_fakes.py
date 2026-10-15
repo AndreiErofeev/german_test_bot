@@ -74,6 +74,9 @@ class RecordingSession(BaseSession):
         self.blocked_chat_ids: set[int] = set()
         # The webhook URL getWebhookInfo reports (issue #2); "" = none set.
         self.webhook_url = ""
+        # Edits the fake rejected with "message is not modified", so a test
+        # can assert the bot never makes a pointless edit (GitHub #19 B1).
+        self.not_modified: list[TelegramMethod] = []
 
     async def close(self) -> None:
         pass
@@ -98,6 +101,7 @@ class RecordingSession(BaseSession):
         if known is not None:
             same_content = (not content_known) or known["content"] == content
             if same_content and known["markup"] == _markup_key(markup):
+                self.not_modified.append(method)
                 raise TelegramBadRequest(method=method, message=NOT_MODIFIED)
         new_content = content if content_known else (known or {}).get("content")
         self._messages[key] = {"content": new_content, "markup": _markup_key(markup)}
