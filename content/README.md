@@ -2,8 +2,8 @@
 
 Versioned, validated question data for the Einbürgerungstest trainer. Everything
 here is generated from official BAMF sources by `pipelines/` and committed so
-that catalog updates are reviewable diffs. CI validates `questions.json`
-(`tests/test_content.py`); it never contacts BAMF.
+that catalog updates are reviewable diffs. The tests validate `questions.json`
+(`tests/test_content.py`); they never contact BAMF.
 
 ## Source & provenance
 
@@ -61,8 +61,8 @@ This is an *identity* guarantee (right answer attached to the right question),
 not a claim that option wording is identical across the two sources — option
 text is served verbatim from the portal, the source that marks the answer.
 Violations are enforced, not advisory: `pipelines/ingest.py` exits non-zero and
-refuses to write `questions.json`, and CI re-runs the same checks against the
-committed PDF and JSON on every change (`tests/test_cross_check.py`, offline).
+refuses to write `questions.json`, and the tests re-run the same checks against
+the committed PDF and JSON (`tests/test_cross_check.py`, offline).
 
 Image-based questions are detected by the height of the portal's composite stem
 image: text stems render as a short strip, picture questions are tall.
@@ -177,7 +177,7 @@ Coverage: 460 questions × 4 languages = 1,840 records.
 Bundesland scopes alphabetically by code, then `catalog_number`) and writes
 them to `.superpowers/sdd/swarm/inputs/` (gitignored staging, not part of the
 repository). A swarm of parallel Haiku sub-agents — one per (chunk ×
-language), following `.superpowers/sdd/swarm/PROMPT_TEMPLATE.md` — each write
+language), following `pipelines/prompts/content_swarm.md` — each write
 one staging output file to `.superpowers/sdd/swarm/outputs/`.
 `pipelines/merge_swarm.py` then validates every staging output (exact ID
 coverage of its own chunk, 4 options per translation, non-empty `why`/`hint`,
@@ -187,9 +187,8 @@ deterministically by `(scope, catalog_number, lang)`. Any validation problem
 stops the merge and nothing is written — the tool lists every problem with
 its chunk and question identifiers.
 
-CI (`tests/test_generated_content.py`) re-validates the committed
-`translations.json`/`explanations.json` on every change; it skips cleanly
-(with a clear reason) until both files exist.
+`tests/test_generated_content.py` re-validates the committed
+`translations.json` and `explanations.json`.
 
 Regenerate:
 
@@ -199,3 +198,39 @@ python -m pipelines.swarm_chunks           # (re)write the 10 staging input chun
 python -m pipelines.merge_swarm            # full validate + merge (all 10 chunks x 4 langs)
 python -m pipelines.merge_swarm --partial  # validate whatever exists so far; never merges
 ```
+
+## Hints
+
+The `hint` field in `explanations.json` was reworked after the owner's Russian
+review (2026-07-08, `pipelines/rework_hints.py`):
+
+- **en/ru/tr hints of non-image questions:**
+  `<meaning in the target language>. DE: <German trigger> → <German answer>.`
+  At most 2 sentences. The German words are copied from `text_de` and the
+  correct option, not invented. Reason: the exam is German only, so a learner
+  who reads the translation needs a German hook.
+- **de hints of non-image questions:** not changed.
+- **Image questions with options "1"–"4" (36):** `why` and `hint` in all four
+  languages come from a fixed per-language template. No option number (the
+  option order can be shuffled) and no invented visual detail (the workers
+  never saw the images).
+- The other 7 image questions have text options and get normal explanations,
+  so 424 questions get swarm hints.
+
+Regenerate:
+
+```bash
+python -m pipelines.rework_hints chunks   # write the swarm inputs to .superpowers/sdd/hints/inputs/
+# … dispatch Haiku workers with pipelines/prompts/hint_rework.md; they write .superpowers/sdd/hints/outputs/ …
+python -m pipelines.rework_hints merge    # validate + rewrite explanations.json
+```
+
+`merge` refuses to write on any coverage, injection or option-number problem.
+`tests/test_generated_content.py` checks that no image-question text names an
+option number and that each reworked hint has a `DE:` anchor.
+
+## Sign-offs
+
+Answers checked 25/25 against the BAMF portal on 2026-07-06. The owner signed
+off a Russian sample on 2026-07-09. The sign-off sheets are in git history
+(`docs/answer-spot-check.md`, `docs/russian-content-spot-check.md`).
