@@ -215,7 +215,7 @@ def test_civic_phrases_are_not_flagged(text: str):
     assert injection_matches("civic", [text]) == [], f"false positive on: {text!r}"
 
 
-# --- hint rework (issue #4, docs/2026-07-08-hint-rework-design.md) -----------
+# --- hint rework (issue #4, content/README.md "Hints") -----------------------
 
 
 def test_image_questions_have_no_option_number_reference(

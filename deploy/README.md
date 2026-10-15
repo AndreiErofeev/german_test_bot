@@ -25,6 +25,19 @@ Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuild
 - The bot answers `/start`. On startup the app registers the webhook (`WEBHOOK_URL`) with `WEBHOOK_SECRET`.
 - Backups: `/var/backups/german_test_bot/*.dump` (14 days). Restore: `pg_restore --clean -U app -d german_test_bot` inside the `db` container.
 
+## Security
+
+- Postgres is not published outside the Docker network.
+- `POSTGRES_PASSWORD` is required, and `WEBHOOK_SECRET` must be random: prod refuses to start with the shipped default secret. `setup-server.sh` generates both.
+- The app container runs as a non-root user. `.dockerignore` keeps `.env` files out of the images.
+- Caddy sends HSTS and `X-Content-Type-Options: nosniff`.
+- Checked from outside on 2026-10-02: valid Let's Encrypt certificate; HTTP redirects to HTTPS on 8443; `/api` and `/tg/webhook` return 401 without auth; ports 5432, 8000 and 2019 are closed; the webhook is registered with no delivery errors; the menu button opens the Mini App; the nightly backup ran and `pg_restore --list` reads it.
+
+## Open follow-ups
+
+- S3 offsite copy of the dumps.
+- Server hardening, owner-gated (it affects SSH access and the VPNs on the box): SSH key-only root login, reboot into the installed kernel, host firewall.
+
 ## Local dev after go-live
 
-One bot token cannot serve a webhook and polling at the same time. Use a separate dev bot token locally. If the local token has a webhook set, the app logs an error and does not poll.
+One bot token cannot serve a webhook and polling at the same time. Use a separate dev bot token locally. If the local token has a webhook set, the app logs an error and does not poll. On `development`, `scripts/README.md` explains local runs against Telegram or the emulator.
