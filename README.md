@@ -1,5 +1,7 @@
 # Einbürgerungstest Trainer
 
+[![CI](https://github.com/AndreiErofeev/german_test_bot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AndreiErofeev/german_test_bot/actions/workflows/ci.yml)
+
 A Telegram bot and Telegram Mini App that help people prepare for the German
 naturalization test ("Einbürgerungstest"): all 460 official BAMF questions,
 EN/RU/TR translations, pre-generated explanations, spaced repetition, exam
@@ -82,4 +84,5 @@ rows. Seed again before a live test.
 - The e2e run needs Docker Postgres and `npx playwright install chromium`
   (again after a Playwright upgrade). It seeds the database itself and resets
   only its own test user.
-- CI is parked (GitHub issue #14).
+- CI (`.github/workflows/ci.yml`) runs the same checks on every branch push:
+  ruff, Alembic, pytest on Postgres 16, vitest, `npm run build`.
