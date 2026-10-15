@@ -225,6 +225,7 @@ def message_update(
     first_name: str = "Test",
     username: str | None = None,
     reply_to_message: dict | None = None,
+    language_code: str | None = None,
 ) -> Update:
     """A plain text message Update (e.g. a `/command arg` invocation), or a
     reply to a previous message when `reply_to_message` is given (issue #12:
@@ -233,6 +234,8 @@ def message_update(
     from_user: dict = {"id": chat_id, "is_bot": False, "first_name": first_name}
     if username is not None:
         from_user["username"] = username
+    if language_code is not None:
+        from_user["language_code"] = language_code
     message: dict = {
         "message_id": message_id,
         "date": 0,
@@ -267,6 +270,7 @@ def callback_update(
     text: str | None = None,
     caption: str | None = None,
     reply_markup: dict | None = None,
+    language_code: str | None = None,
 ) -> Update:
     """Build a CallbackQuery update as if the user tapped an inline button on
     a message we previously sent (photo=True mirrors a sendPhoto message).
@@ -290,12 +294,15 @@ def callback_update(
     else:
         message["text"] = text if text is not None else ""
 
+    from_user: dict = {"id": chat_id, "is_bot": False, "first_name": "Test"}
+    if language_code is not None:
+        from_user["language_code"] = language_code
     return Update.model_validate(
         {
             "update_id": update_id,
             "callback_query": {
                 "id": str(update_id),
-                "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
+                "from": from_user,
                 "message": message,
                 "chat_instance": "test-chat-instance",
                 "data": data,

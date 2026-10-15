@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
@@ -364,3 +365,80 @@ async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
     assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
     await bot.session.close()
     get_settings.cache_clear()
+
+
+# GitHub #19 B2: commands answer "finish /start" for a user with no row or no
+# UI language, and create no data.
+GATED_COMMANDS = ["stats", "translations", "reminder", "land", "language", "exam", "feedback"]
+
+
+@pytest.mark.parametrize("command", GATED_COMMANDS)
+@pytest.mark.parametrize("bare_row", [False, True], ids=["no_row", "bare_row"])
+async def test_command_for_a_user_without_ui_language_says_finish_start(
+    db_session, db_sessionmaker, command, bare_row
+):
+    if bare_row:
+        db_session.add(User(tg_user_id=TG_USER_ID))
+        await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text=f"/{command}", language_code="ru"
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t("ru", "needs_onboarding")]
+    assert sent[0].reply_markup is None
+    users = (await db_session.execute(select(User))).scalars().all()
+    assert len(users) == (1 if bare_row else 0)
+    if bare_row:
+        assert (users[0].ui_lang, users[0].translation_lang, users[0].bundesland) == (
+            None,
+            None,
+            None,
+        )
+        assert users[0].show_translations is True  # /translations did not toggle
+    await bot.session.close()
+
+
+async def test_command_toast_and_message_use_the_same_language_for_a_deleted_user(
+    db_session, db_sessionmaker
+):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/stats", language_code="tr"),
+    )
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2, chat_id=TG_USER_ID, message_id=60, data="next", text="x",
+            language_code="tr",
+        ),
+    )
+
+    message = [c for c in bot.session.calls if isinstance(c, SendMessage)][0]
+    toast = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][0]
+    assert message.text == toast.text == t("tr", "needs_onboarding")
+    await bot.session.close()
+
+
+async def test_delete_me_still_works_for_a_bare_row_user(db_session, db_sessionmaker):
+    db_session.add(User(tg_user_id=TG_USER_ID))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t(None, "delete_confirm_prompt")]
+    await bot.session.close()

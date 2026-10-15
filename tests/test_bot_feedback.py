@@ -11,7 +11,6 @@ import logging
 
 import pytest
 from aiogram.methods import SendMessage
-from aiogram.types import ForceReply
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
@@ -41,7 +40,7 @@ def feedback_chat_id(monkeypatch):
     get_settings.cache_clear()
 
 
-async def test_feedback_command_sends_localized_force_reply_prompt(db_sessionmaker):
+async def test_feedback_command_for_a_fresh_user_says_finish_start(db_sessionmaker):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
@@ -49,8 +48,9 @@ async def test_feedback_command_sends_localized_force_reply_prompt(db_sessionmak
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text == t("de", "feedback_prompt")  # fresh user -> German fallback
-    assert isinstance(sent[0].reply_markup, ForceReply)
+    # fresh user (no UI language): "finish /start" (GitHub #19 B2), no prompt
+    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].reply_markup is None
     await bot.session.close()
 
 
