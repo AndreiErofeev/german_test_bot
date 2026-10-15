@@ -282,16 +282,17 @@ def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str
 
 def _completion_text(stem: str, answer: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
     """A sentence-completion stem ("In Deutschland …") plus its answer. Only
-    the stem is cut, at a word boundary, so the answer always survives and
-    the stem keeps a single trailing ellipsis.
+    the stem is cut, from its start at a word boundary, so the answer and the
+    words just before the stem's own "…" survive.
     """
     budget = limit - len(answer) - 1
     if len(stem) > budget:
         body = stem.removesuffix("…").removesuffix("...").rstrip()
-        cut = body[: max(budget - 1, 0)]
-        if " " in cut:
-            cut = cut[: cut.rindex(" ")]
-        stem = cut.rstrip() + "…"
+        words = body.split()
+        kept = [words.pop()]
+        while words and len("… " + " ".join([words[-1], *kept]) + " …") <= budget:
+            kept.insert(0, words.pop())
+        stem = "…" + " ".join(kept) + " …"
     return f"{stem} {answer}"
 
 

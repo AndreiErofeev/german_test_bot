@@ -565,6 +565,45 @@ def test_render_result_card_every_real_completion_stem_shows_its_answer():
         assert "……" not in text, q["catalog_number"]
 
 
+def test_render_result_card_completion_stem_keeps_the_words_just_before_the_ellipsis():
+    stem = 'Wofür stand der Ausdruck "Eiserner Vorhang"? Für die Abschottung …'
+    answer = "des Warschauer Pakts gegen den Westen"
+    missed = [
+        MissedQuestion(scope="general", catalog_number=185, topic=None, text=stem, answer=answer)
+    ]
+
+    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+
+    line = _weak_area_stem(text, "Allgemein #185")
+    assert "Abschottung … " + answer in line
+    assert len(html.unescape(line)) <= WEAK_AREA_TEXT_LIMIT
+
+
+def test_render_result_card_every_real_completion_stem_keeps_its_last_word():
+    catalog = json.loads(
+        (Path(__file__).parent.parent / "content" / "questions.json").read_text("utf-8")
+    )
+    for q in catalog["questions"]:
+        stem = q["text_de"].rstrip()
+        if not stem.endswith(("…", "...")):
+            continue
+        last_word = stem.removesuffix("…").removesuffix("...").split()[-1]
+        missed = [
+            MissedQuestion(
+                scope=q["scope"],
+                catalog_number=q["catalog_number"],
+                topic=None,
+                text=q["text_de"],
+                answer=q["options"][q["correct_index"]],
+            )
+        ]
+        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+        assert f"{html.escape(last_word)} …" in text or f"{html.escape(last_word)} ..." in text, (
+            q["scope"],
+            q["catalog_number"],
+        )
+
+
 async def test_finalize_exam_missed_question_carries_the_correct_answer(db_session):
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
