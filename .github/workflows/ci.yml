@@ -1,12 +1,18 @@
+# Lint + migrations + pytest against Postgres, and the Mini App's vitest +
+# build. Runs on every branch push; a PR from this repo shows the push run.
 name: CI
 
 on:
   push:
     branches: ["**"]
-  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  lint-and-test:
+  backend:
     runs-on: ubuntu-latest
 
     services:
@@ -28,11 +34,12 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://app:app@localhost:5432/german_test_bot
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+          cache: pip
 
       - name: Install dependencies
         run: pip install -e ".[dev]"
@@ -45,3 +52,26 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+  webapp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webapp
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
+      - run: npm ci
+
+      - name: Unit tests (vitest)
+        run: npm test
+
+      - name: Type check + build
+        run: npm run build
