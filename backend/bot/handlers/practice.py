@@ -240,7 +240,7 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     )
     if claimed.rowcount == 0:
         # No live question left: the tapped one was just answered (a
-        # concurrent double tap; GitHub #19 B6), so [Next] is on screen.
+        # concurrent double tap), so [Next] is on screen.
         # Re-read: the loaded `user` predates the winning tap's commit.
         live_message_id = await session.scalar(
             select(User.practice_message_id).where(User.id == user.id)

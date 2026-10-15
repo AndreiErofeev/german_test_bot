@@ -1715,7 +1715,7 @@ async def test_answer_on_a_superseded_question_message_is_rejected_with_a_toast(
 async def test_second_tap_on_the_just_answered_question_gets_a_neutral_toast(
     db_session, db_sessionmaker
 ):
-    # GitHub #19 B6: the losing tap of a concurrent double tap used to hear
+    # The losing tap of a concurrent double tap used to hear
     # "no longer active, send /start" although [Next] is right there.
     question = await _seed_question(db_session)
     await _seed_user(db_session, ui_lang="en")
@@ -1730,4 +1730,6 @@ async def test_second_tap_on_the_just_answered_question_gets_a_neutral_toast(
     await dp.feed_update(bot, callback_update(update_id=3, **tap))
 
     assert len((await db_session.execute(select(Attempt))).scalars().all()) == 1
-    assert bot.session.calls[-1].text == t("en", "question_already_answered")
+    toast = bot.session.calls[-1].text
+    assert toast == "Already answered."
+    assert toast != t("en", "question_stale")
