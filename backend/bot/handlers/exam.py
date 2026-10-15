@@ -120,7 +120,7 @@ async def _forget_question_message_if_cleared(
 ) -> None:
     """The buttons of `message_id` are gone: if it is the stored live copy,
     forget it, so a later clear (resume, finish) does not edit a message
-    that has no buttons (GitHub #19 B1, "message is not modified").
+    that has no buttons (Telegram rejects it with "message is not modified").
     """
     if exam_session.question_message_id == message_id:
         exam_session.question_message_id = None
@@ -175,6 +175,7 @@ async def _finalize_and_send_result(
     if exam_session.finished_at is not None:
         return
     await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
+    exam_session.question_message_id = None
     result = await finalize_exam(session, exam_session, now)
     await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
 
@@ -428,8 +429,7 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
 
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):
-        # A stale copy may differ from the stored live question; clear both
-        # (the finish clears the stored one, so skip the tapped one if same).
+        # The finish clears the stored live copy; a stale copy is cleared here.
         if exam_session.question_message_id != callback.message.message_id:
             await _clear_question_buttons(
                 bot, callback.message.chat.id, callback.message.message_id
@@ -437,6 +437,11 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
         await _finalize_and_send_result(
             bot, callback.message.chat.id, session, exam_session, now, ui_lang
         )
+        # Still stored: a concurrent finish left the buttons in place.
+        if exam_session.question_message_id == callback.message.message_id:
+            await _clear_question_buttons(
+                bot, callback.message.chat.id, callback.message.message_id
+            )
         await callback.answer()
         return
 

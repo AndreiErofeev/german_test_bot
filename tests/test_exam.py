@@ -1489,13 +1489,13 @@ async def test_exam_answer_from_a_non_owner_is_a_no_op(db_session, db_sessionmak
     await bot.session.close()
 
 
-# --- GitHub #19 B1: no edit of a message whose buttons are already gone -------
+# --- no edit of a message whose buttons are already gone -------
 
 
 async def test_tap_on_a_question_answered_elsewhere_then_exam_makes_no_pointless_edit(
     db_session, db_sessionmaker
 ):
-    # B1(a): Q1 answered in the Mini App, tap in the bot strips its buttons,
+    # Q1 answered in the Mini App, tap in the bot strips its buttons,
     # then /exam must not try to strip them again.
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
@@ -1523,7 +1523,7 @@ async def test_tap_on_a_question_answered_elsewhere_then_exam_makes_no_pointless
 async def test_answering_the_last_exam_question_makes_no_pointless_edit(
     db_session, db_sessionmaker
 ):
-    # B1(b): the answer edit already removed the buttons; the finish must not
+    # The answer edit already removed the buttons; the finish must not
     # clear them a second time.
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
@@ -1550,3 +1550,68 @@ async def test_answering_the_last_exam_question_makes_no_pointless_edit(
     await db_session.refresh(exam_session)
     assert exam_session.finished_at is not None
     await bot.session.close()
+
+
+async def test_expiry_tap_clears_the_buttons_when_the_exam_was_finished_concurrently(
+    db_session, db_sessionmaker, monkeypatch
+):
+    # The Mini App finishes the exam between the handler's load and its row
+    # lock: nobody else clears the bot's copy, so the tapped message must be
+    # cleared exactly once.
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(db_session, user, question_ids, {}, started_at=started)
+    exam_session.question_message_id = 10
+    await db_session.commit()
+
+    def finished_meanwhile(session_row, now):
+        async def finish():
+            async with db_sessionmaker() as other:
+                row = await other.get(ExamSession, session_row.id)
+                row.finished_at = now
+                row.score = 0
+                row.passed = False
+                await other.commit()
+
+        pending.append(finish())
+        return True
+
+    pending: list = []
+    monkeypatch.setattr(exam_handlers, "is_expired", finished_meanwhile)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    original = exam_handlers._finalize_and_send_result
+
+    async def finish_then_finalize(*args, **kwargs):
+        await pending.pop()
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(exam_handlers, "_finalize_and_send_result", finish_then_finalize)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    clears = [c for c in bot.session.calls if isinstance(c, EditMessageReplyMarkup)]
+    assert [(c.message_id, c.reply_markup.inline_keyboard) for c in clears] == [(10, [])]
+    assert bot.session.not_modified == []
+    await bot.session.close()
+
+
+def test_render_result_card_completion_stem_cut_never_starts_at_an_inner_ellipsis():
+    stem = "Erster langer Satzteil mit vielen Wörtern … zweiter Teil des Satzes …"
+    answer = "a" * 63
+    missed = [
+        MissedQuestion(scope="general", catalog_number=3, topic=None, text=stem, answer=answer)
+    ]
+
+    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+
+    line = _weak_area_stem(text, "Allgemein #3")
+    assert "……" not in line
+    assert line == f"…zweiter Teil des Satzes … {answer}"

@@ -283,14 +283,19 @@ def _truncate_question_text(text: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str
 def _completion_text(stem: str, answer: str, limit: int = WEAK_AREA_TEXT_LIMIT) -> str:
     """A sentence-completion stem ("In Deutschland …") plus its answer. Only
     the stem is cut, from its start at a word boundary, so the answer and the
-    words just before the stem's own "…" survive.
+    words just before the stem's own "…" survive. The last word is always
+    kept, so a very long answer can push the line past `limit`.
     """
     budget = limit - len(answer) - 1
     if len(stem) > budget:
         body = stem.removesuffix("…").removesuffix("...").rstrip()
         words = body.split()
         kept = [words.pop()]
-        while words and len("… " + " ".join([words[-1], *kept]) + " …") <= budget:
+        while (
+            words
+            and words[-1] not in ("…", "...")
+            and len("… " + " ".join([words[-1], *kept]) + " …") <= budget
+        ):
             kept.insert(0, words.pop())
         stem = "…" + " ".join(kept) + " …"
     return f"{stem} {answer}"
