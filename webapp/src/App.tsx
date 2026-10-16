@@ -42,17 +42,38 @@ export default function App() {
     setBgColor(key);
   }
 
+  // Same for the interface language.
+  const langEpoch = useRef(0);
+  // Only the latest dashboard request may change the state.
+  const requestSeq = useRef(0);
+
   const loadDashboard = useCallback(() => {
     if (!initData) return;
     const epochAtStart = bgEpoch.current;
+    const langEpochAtStart = langEpoch.current;
+    const seq = ++requestSeq.current;
     fetchDashboard(initData)
       .then((data) => {
-        setState({ status: "ready", data });
+        if (seq !== requestSeq.current) return;
+        setState((prev) =>
+          prev.status === "ready" && langEpoch.current !== langEpochAtStart
+            ? { status: "ready", data: { ...data, ui_lang: prev.data.ui_lang } }
+            : { status: "ready", data },
+        );
         // The colour rides on the dashboard payload, which App loads anyway.
         if (bgEpoch.current === epochAtStart) setBgColor(data.bg_color);
       })
-      .catch(() => setState({ status: "error" }));
+      .catch(() => {
+        if (seq !== requestSeq.current) return;
+        // A failed refresh keeps what is already shown.
+        setState((prev) => (prev.status === "ready" ? prev : { status: "error" }));
+      });
   }, [initData]);
+
+  function retryLoad() {
+    setState({ status: "loading" });
+    loadDashboard();
+  }
 
   useEffect(() => {
     if (!initData) return;
@@ -72,18 +93,24 @@ export default function App() {
     return () => webApp.offEvent?.("themeChanged", onThemeChanged);
   }, [bgColor]);
 
+  // A double tap on Back must leave the flow once.
+  const flowRef = useRef<Flow | null>(null);
+  flowRef.current = flow;
   const exitFlow = useCallback(() => {
+    if (flowRef.current === null) return;
+    flowRef.current = null;
     setFlow(null);
     loadDashboard();
   }, [loadDashboard]);
 
   function selectTab(next: Tab) {
+    if (next === tab) return;
     setTab(next);
     loadDashboard();
   }
 
   // Hooks run before any early return.
-  useBackButton(flow ? exitFlow : null);
+  const hasNativeBack = useBackButton(flow ? exitFlow : null);
 
   if (!initData) {
     return <OpenInTelegramNotice />;
@@ -91,11 +118,20 @@ export default function App() {
 
   if (flow && state.status === "ready") {
     const { ui_lang: uiLang, ads_enabled: adsEnabled } = state.data;
-    if (flow === "practice") {
-      return <PracticeScreen initData={initData} uiLang={uiLang} adsEnabled={adsEnabled} />;
-    }
-    if (flow === "exam") return <ExamScreen initData={initData} uiLang={uiLang} />;
-    return <FeedbackScreen initData={initData} uiLang={uiLang} />;
+    return (
+      <>
+        {!hasNativeBack && (
+          <button className="btn btn--text flow-back" onClick={exitFlow}>
+            {stringsFor(uiLang).backButton}
+          </button>
+        )}
+        {flow === "practice" && (
+          <PracticeScreen initData={initData} uiLang={uiLang} adsEnabled={adsEnabled} />
+        )}
+        {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} />}
+        {flow === "feedback" && <FeedbackScreen initData={initData} uiLang={uiLang} />}
+      </>
+    );
   }
 
   // ui_lang isn't known yet during loading/error (it arrives with the
@@ -112,6 +148,9 @@ export default function App() {
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
+        <button className="btn btn--primary" onClick={retryLoad}>
+          {strings.retryButton}
+        </button>
       </div>
     );
   }
@@ -135,11 +174,12 @@ export default function App() {
           uiLang={data.ui_lang}
           onOpenFeedback={() => setFlow("feedback")}
           onBgColorChange={changeBgColor}
-          onUiLangChange={(lang) =>
+          onUiLangChange={(lang) => {
+            langEpoch.current += 1;
             setState((prev) =>
               prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,
-            )
-          }
+            );
+          }}
         />
       )}
       <TabBar

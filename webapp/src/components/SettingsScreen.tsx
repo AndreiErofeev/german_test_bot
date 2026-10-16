@@ -278,7 +278,6 @@ export function SettingsScreen({
         {strings.feedbackLinkLabel}
       </button>
 
-      {/* Settings save on change; Done just leaves, same as the top back link. */}
     </div>
   );
 }

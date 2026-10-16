@@ -1,8 +1,11 @@
 import { useEffect } from "react";
 import { getBackButton } from "./telegram";
 
-/** Shows Telegram's Back button while `onBack` is set and calls it on a tap; hides it otherwise. */
-export function useBackButton(onBack: (() => void) | null): void {
+/**
+ * Shows Telegram's Back button while `onBack` is set and calls it on a tap; hides it otherwise.
+ * Returns whether the client has the button at all.
+ */
+export function useBackButton(onBack: (() => void) | null): boolean {
   useEffect(() => {
     const button = getBackButton();
     if (!button || !onBack) return;
@@ -13,4 +16,5 @@ export function useBackButton(onBack: (() => void) | null): void {
       button.hide();
     };
   }, [onBack]);
+  return getBackButton() !== undefined;
 }

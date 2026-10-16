@@ -22,6 +22,8 @@ export interface Strings {
   readinessLabel: string;
   // Nudge to Settings when the user's Bundesland is unset (issue #20).
   bundeslandNudge: string;
+  retryButton: string;
+  backButton: string;
   tabHome: string;
   tabQuestions: string;
   tabSaved: string;
@@ -122,6 +124,8 @@ export const STRINGS: Record<Lang, Strings> = {
   de: {
     readinessLabel: "Bereitschaft",
     bundeslandNudge: "Wähle dein Bundesland in den Einstellungen für genauere Ergebnisse.",
+    retryButton: "Erneut versuchen",
+    backButton: "Zurück",
     tabHome: "Start",
     tabQuestions: "Fragen",
     tabSaved: "Gemerkt",
@@ -208,6 +212,8 @@ export const STRINGS: Record<Lang, Strings> = {
   en: {
     readinessLabel: "Readiness",
     bundeslandNudge: "Choose your federal state in Settings for more accurate results.",
+    retryButton: "Try again",
+    backButton: "Back",
     tabHome: "Home",
     tabQuestions: "Questions",
     tabSaved: "Saved",
@@ -292,6 +298,8 @@ export const STRINGS: Record<Lang, Strings> = {
   ru: {
     readinessLabel: "Готовность",
     bundeslandNudge: "Укажите свою федеральную землю в настройках для более точных результатов.",
+    retryButton: "Повторить",
+    backButton: "Назад",
     tabHome: "Главная",
     tabQuestions: "Вопросы",
     tabSaved: "Сохранённые",
@@ -377,6 +385,8 @@ export const STRINGS: Record<Lang, Strings> = {
   tr: {
     readinessLabel: "Hazır Olma",
     bundeslandNudge: "Daha doğru sonuçlar için Ayarlar'dan eyaletinizi seçin.",
+    retryButton: "Tekrar dene",
+    backButton: "Geri",
     tabHome: "Ana sayfa",
     tabQuestions: "Sorular",
     tabSaved: "Kayıtlı",

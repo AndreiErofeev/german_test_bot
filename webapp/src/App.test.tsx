@@ -143,7 +143,7 @@ describe("App background colour", () => {
     await waitFor(() => expect(appBg()).toBe(mint.light.bg));
   });
 
-  it("keeps the colour when the dashboard reload after leaving Settings fails", async () => {
+  it("keeps the colour and the app when the dashboard reload after leaving Settings fails", async () => {
     vi.mocked(fetchDashboard).mockResolvedValueOnce({ ...dashboard, bg_color: "mint" });
     vi.mocked(fetchSettings).mockResolvedValue({ ...settings, bg_color: "mint" });
 
@@ -153,8 +153,8 @@ describe("App background colour", () => {
     vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
 
-    await screen.findByText(/Fehler beim Laden/);
     await act(async () => {});
+    expect(screen.queryByText(/Fehler beim Laden/)).not.toBeInTheDocument();
     expect(appBg()).toBe(mint.light.bg);
   });
 
@@ -359,5 +359,120 @@ describe("App navigation", () => {
     pressBack();
 
     await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("9"));
+  });
+
+  function deferred() {
+    let resolve: (value: DashboardResponse) => void = () => {};
+    let reject: (reason: unknown) => void = () => {};
+    const promise = new Promise<DashboardResponse>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("keeps the tab bar and the old data when a refetch after a tab tap fails", async () => {
+    render(<App />);
+    await screen.findByRole("navigation");
+    vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
+
+    fireEvent.click(tab("Questions"));
+    await act(async () => {});
+
+    expect(screen.getByRole("navigation")).toBeInTheDocument();
+    expect(tab(/Saved/)).toHaveTextContent("5");
+    expect(screen.queryByText(/Fehler beim Laden/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the app when a refetch after leaving a flow fails", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+    vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
+
+    pressBack();
+    await act(async () => {});
+
+    expect(screen.getByRole("navigation")).toBeInTheDocument();
+  });
+
+  it("offers a retry on the initial load error", async () => {
+    vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
+    render(<App />);
+    await screen.findByText(/Fehler beim Laden/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+
+    expect(await screen.findByRole("navigation")).toBeInTheDocument();
+  });
+
+  it("ignores a late response from an older refetch", async () => {
+    render(<App />);
+    await screen.findByRole("navigation");
+    const first = deferred();
+    const second = deferred();
+    vi.mocked(fetchDashboard).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    fireEvent.click(tab("Questions"));
+    fireEvent.click(tab(/Saved/));
+    await act(async () => second.resolve({ ...dashboard, marked_count: 9 }));
+    await act(async () => first.resolve({ ...dashboard, marked_count: 2 }));
+
+    expect(tab(/Saved/)).toHaveTextContent("9");
+  });
+
+  it("keeps a language picked in Settings when an older refetch answers late", async () => {
+    render(<App />);
+    await screen.findByRole("navigation");
+    const late = deferred();
+    vi.mocked(fetchDashboard).mockReturnValueOnce(late.promise);
+    vi.mocked(patchSettings).mockResolvedValue({ ...settings, ui_lang: "de" });
+
+    fireEvent.click(tab("Settings"));
+    fireEvent.change(await screen.findByLabelText("Language"), { target: { value: "de" } });
+    await screen.findByRole("button", { name: "Start" });
+    await act(async () => late.resolve({ ...dashboard, ui_lang: "en" }));
+
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+
+  it("does not refetch when the active tab is tapped again", async () => {
+    render(<App />);
+    await screen.findByRole("navigation");
+    const calls = vi.mocked(fetchDashboard).mock.calls.length;
+
+    fireEvent.click(tab("Home"));
+
+    expect(vi.mocked(fetchDashboard).mock.calls.length).toBe(calls);
+  });
+
+  it("handles a double tap on Back as one exit", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+    const calls = vi.mocked(fetchDashboard).mock.calls.length;
+    const handlers = [...backHandlers];
+
+    act(() => {
+      handlers.forEach((h) => h());
+      handlers.forEach((h) => h());
+    });
+
+    expect(vi.mocked(fetchDashboard).mock.calls.length).toBe(calls + 1);
+  });
+
+  it("shows an in-page Back button in a flow when Telegram has no Back button", async () => {
+    installTelegram();
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(await screen.findByRole("navigation")).toBeInTheDocument();
+  });
+
+  it("shows no in-page Back button when Telegram has its own", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
   });
 });
