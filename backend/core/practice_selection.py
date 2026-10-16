@@ -37,9 +37,7 @@ async def pick_next_question(
     onboarding but is handled defensively).
     """
     now = now or datetime.now(tz=UTC)
-    scopes = ["general"]
-    if bundesland:
-        scopes.append(bundesland)
+    scopes = pool_scopes(bundesland)
 
     reviewed_question_ids = select(SrsState.question_id).where(SrsState.user_id == user_id)
 

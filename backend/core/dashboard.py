@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.due import due_questions_stmt
+from backend.core.due import due_questions_stmt, pool_scopes
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
 
@@ -80,10 +80,6 @@ class Dashboard:
     explored_count: int
 
 
-def _pool_scopes(bundesland: str | None) -> list[str]:
-    return ["general", bundesland] if bundesland else ["general"]
-
-
 def _truncate(text: str, limit: int = TEXT_TRUNCATE) -> str:
     if len(text) <= limit:
         return text
@@ -113,7 +109,7 @@ async def build_dashboard(
     session: AsyncSession, user: User, now: datetime | None = None
 ) -> Dashboard:
     now = now or datetime.now(tz=UTC)
-    scopes = _pool_scopes(user.bundesland)
+    scopes = pool_scopes(user.bundesland)
 
     pool_rows = (
         await session.execute(
