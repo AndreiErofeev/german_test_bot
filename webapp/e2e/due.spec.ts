@@ -26,7 +26,7 @@ test.describe("reviews due", () => {
     await page.goto("/");
     await page.getByTestId("home-review").click();
     await expect(page.getByTestId("due-screen")).toBeVisible();
-    const dueTexts = await page.locator(".question-row__text").allTextContents();
+    const dueTexts = await page.locator(".question-row__preview").allTextContents();
     const button = page.getByRole("button", { name: /^Review due questions · \d+$/ });
     await expect(button).toBeVisible();
 
@@ -59,6 +59,8 @@ test.describe("reviews due", () => {
   test("with few rows the note and the button follow the list directly", async ({ page }) => {
     const rows = [1, 2, 3].map((n) => ({
       question_id: n,
+      index: n,
+      status: "in_progress",
       catalog_number: n,
       scope: "general",
       text_de: `Frage ${n}?`,
@@ -85,5 +87,22 @@ test.describe("reviews due", () => {
     const button = await page.locator(".due-screen--empty .btn--primary").boundingBox();
 
     expect(button!.y - (message!.y + message!.height)).toBeLessThanOrEqual(40);
+  });
+
+  test("a tapped row opens the question detail and Back returns to the list", async ({ page }) => {
+    await page.goto("/");
+    await ensureDue(page, 3);
+    await page.goto("/");
+    await page.getByTestId("home-review").click();
+    const row = page.locator(".question-row").first();
+    const preview = (await row.locator(".question-row__preview").textContent()) ?? "";
+
+    await row.click();
+
+    await expect(page.locator(".option-button")).toHaveCount(4);
+    await expect(page.locator(".question-card").first()).toContainText(preview.slice(0, 20));
+    await pressBack(page);
+    await expect(page.getByTestId("due-screen")).toBeVisible();
+    await expect(page.getByRole("navigation")).toBeVisible();
   });
 });
