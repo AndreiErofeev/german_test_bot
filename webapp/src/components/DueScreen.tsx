@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchDueQuestions } from "../api";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { DueQuestion } from "../types";
@@ -25,11 +25,16 @@ export function DueScreen({
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setState({ status: "loading" });
     fetchDueQuestions(initData)
       .then((data) => setState({ status: "ready", questions: data.questions }))
       .catch(() => setState({ status: "error" }));
   }, [initData]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (state.status === "loading") {
     return <div className="notice">{strings.loading}</div>;
@@ -38,8 +43,10 @@ export function DueScreen({
   if (state.status === "error") {
     return (
       <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
+        <p className="notice__title">{strings.dueErrorTitle}</p>
+        <button className="btn btn--primary" onClick={load}>
+          {strings.retryButton}
+        </button>
       </div>
     );
   }

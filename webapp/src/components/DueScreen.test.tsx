@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchDueQuestions } from "../api";
 import type { DueQuestionsResponse } from "../types";
@@ -87,11 +87,17 @@ describe("DueScreen", () => {
     expect(screen.getByText("Allgemein #43")).toBeInTheDocument();
   });
 
-  it("shows an error notice when the fetch fails", async () => {
-    vi.mocked(fetchDueQuestions).mockRejectedValue(new Error("offline"));
+  it("shows a review-queue error with Retry, which loads the list again", async () => {
+    vi.mocked(fetchDueQuestions).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(fetchDueQuestions).mockResolvedValueOnce(due);
 
     renderScreen();
 
-    await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
+    expect(await screen.findByText("Couldn't load your review queue")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load dashboard")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("2 questions are ready to revisit.")).toBeInTheDocument();
+    expect(fetchDueQuestions).toHaveBeenCalledTimes(2);
   });
 });

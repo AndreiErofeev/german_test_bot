@@ -46,6 +46,9 @@ export interface Strings {
   dueReviewButton: string;
   dueEmptyTitle: string;
   dueEmptyBody: string;
+  dueErrorTitle: string;
+  dueDoneTitle: string;
+  dueDoneBody: string;
   // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
   scopeGeneral: string;
   loading: string;
@@ -156,6 +159,9 @@ export const STRINGS: Record<Lang, Strings> = {
     dueReviewButton: "Fällige Fragen wiederholen · {count}",
     dueEmptyTitle: "Gerade nichts fällig",
     dueEmptyBody: "Übe neue Fragen, dann entsteht hier deine Wiederholungsliste.",
+    dueErrorTitle: "Wiederholungsliste konnte nicht geladen werden",
+    dueDoneTitle: "Wiederholung geschafft",
+    dueDoneBody: "Gerade ist nichts mehr fällig.",
     scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
@@ -252,6 +258,9 @@ export const STRINGS: Record<Lang, Strings> = {
     dueReviewButton: "Review due questions · {count}",
     dueEmptyTitle: "Nothing due right now",
     dueEmptyBody: "Practice new questions to build your review queue.",
+    dueErrorTitle: "Couldn't load your review queue",
+    dueDoneTitle: "Reviews cleared",
+    dueDoneBody: "Nothing else is due right now.",
     scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
@@ -346,6 +355,9 @@ export const STRINGS: Record<Lang, Strings> = {
     dueReviewButton: "Повторить вопросы · {count}",
     dueEmptyTitle: "Сейчас повторять нечего",
     dueEmptyBody: "Практикуйте новые вопросы, и здесь появится очередь повторения.",
+    dueErrorTitle: "Не удалось загрузить очередь повторения",
+    dueDoneTitle: "Повторение завершено",
+    dueDoneBody: "Сейчас больше нечего повторять.",
     scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
@@ -441,6 +453,9 @@ export const STRINGS: Record<Lang, Strings> = {
     dueReviewButton: "Zamanı gelen soruları tekrar et · {count}",
     dueEmptyTitle: "Şu an tekrar edilecek soru yok",
     dueEmptyBody: "Yeni sorular çözerek tekrar listeni oluştur.",
+    dueErrorTitle: "Tekrar listesi yüklenemedi",
+    dueDoneTitle: "Tekrarlar tamamlandı",
+    dueDoneBody: "Şu an zamanı gelen başka soru yok.",
     scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
