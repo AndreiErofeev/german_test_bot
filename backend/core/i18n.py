@@ -42,6 +42,13 @@ CHOOSE_UI_LANG_PROMPT = (
 
 _STRINGS: dict[str, dict[str, str]] = {
     "de": {
+        "welcome_new": (
+            "👋 Willkommen bei Germanoid! So bestehst du den Einbürgerungstest:\n"
+            "📚 Die offiziellen Fragen, auch die deines Bundeslands\n"
+            "🌍 Übersetzungen + 💡 Erklärungen zu jeder Frage\n"
+            "📝 Prüfungssimulation, 🔥 Serie und Erinnerungen\n"
+            "⏱ Die Einrichtung dauert 3 Taps."
+        ),
         "bot_description": (
             "Germanoid hilft dir, den Einbürgerungstest zu bestehen.\n"
             "\n"
@@ -147,6 +154,13 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "Das war's – weiter üben lohnt sich, dranbleiben! 💪",
     },
     "en": {
+        "welcome_new": (
+            "👋 Welcome to Germanoid! Here is how you pass the Einbürgerungstest:\n"
+            "📚 The official questions, including your Bundesland's\n"
+            "🌍 Translations + 💡 explanations for every question\n"
+            "📝 Exam simulation, 🔥 streak and reminders\n"
+            "⏱ Setup takes 3 taps."
+        ),
         "bot_description": (
             "Germanoid helps you pass the German citizenship test (Einbürgerungstest).\n"
             "\n"
@@ -249,6 +263,13 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "That's it – keep practicing, you've got this! 💪",
     },
     "ru": {
+        "welcome_new": (
+            "👋 Добро пожаловать в Germanoid! Так вы сдадите Einbürgerungstest:\n"
+            "📚 Официальные вопросы, в том числе вашей федеральной земли\n"
+            "🌍 Переводы + 💡 объяснения к каждому вопросу\n"
+            "📝 Пробный экзамен, 🔥 серия дней и напоминания\n"
+            "⏱ Настройка займёт 3 нажатия."
+        ),
         "bot_description": (
             "Germanoid поможет сдать тест на гражданство Германии (Einbürgerungstest).\n"
             "\n"
@@ -355,6 +376,13 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "Это всё — продолжайте заниматься, у вас всё получится! 💪",
     },
     "tr": {
+        "welcome_new": (
+            "👋 Germanoid'e hoş geldiniz! Einbürgerungstest'i şöyle geçersiniz:\n"
+            "📚 Resmî sorular, eyaletinizin soruları dahil\n"
+            "🌍 Çeviriler + 💡 her soru için açıklama\n"
+            "📝 Sınav simülasyonu, 🔥 seri ve hatırlatmalar\n"
+            "⏱ Kurulum 3 dokunuş sürer."
+        ),
         "bot_description": (
             "Germanoid, Almanya vatandaşlık sınavını (Einbürgerungstest) geçmenize yardım eder.\n"
             "\n"
@@ -473,6 +501,14 @@ def effective_lang(ui_lang: str | None, client_language_code: str | None) -> str
     if ui_lang in UI_LANGS:
         return ui_lang
     return client_language_code if client_language_code in UI_LANGS else "de"
+
+
+def welcome_lang(client_language_code: str | None) -> str:
+    """The language of the first welcome: the Telegram client language if it
+    is a UI language (region tags like "en-US" count), else English.
+    """
+    base = (client_language_code or "").replace("_", "-").split("-")[0].lower()
+    return base if base in UI_LANGS else "en"
 
 
 def t(lang: str | None, key: str) -> str:

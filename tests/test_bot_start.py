@@ -14,7 +14,9 @@ from backend.bot.setup import build_dispatcher
 from backend.core.exam import EXAM_GENERAL_COUNT, EXAM_STATE_COUNT
 from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANGS, t
 from backend.core.models import Question, User
-from tests.telegram_fakes import callback_update, make_bot, start_update
+from tests.telegram_fakes import callback_update, make_bot, message_update, start_update
+
+WELCOME_TEXTS = {lang: t(lang, "welcome_new") for lang in UI_LANGS}
 
 
 async def _seed_question(db_session, **overrides) -> Question:
@@ -42,17 +44,95 @@ async def _get_user(db_session, tg_user_id: int) -> User:
     return result.scalar_one()
 
 
-async def test_fresh_user_start_shows_ui_language_step_with_button_only_choices(db_sessionmaker):
+@pytest.mark.parametrize(
+    ("client_code", "welcome_lang"),
+    [
+        ("de", "de"),
+        ("en", "en"),
+        ("ru", "ru"),
+        ("tr", "tr"),
+        ("en-US", "en"),
+        ("ru-RU", "ru"),
+        ("DE_at", "de"),
+        ("pt-br", "en"),
+        ("uk", "en"),
+        (None, "en"),
+    ],
+)
+async def test_fresh_user_start_shows_welcome_above_unchanged_language_picker(
+    client_code, welcome_lang, db_sessionmaker
+):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
-    await dp.feed_update(bot, start_update(chat_id=42))
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=42, text="/start", language_code=client_code),
+    )
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[0].text == f"{WELCOME_TEXTS[welcome_lang]}\n\n{CHOOSE_UI_LANG_PROMPT}"
     labels = {btn.text for row in sent[0].reply_markup.inline_keyboard for btn in row}
     assert labels == {"Deutsch", "English", "Русский", "Türkçe"}
+    await bot.session.close()
+
+
+async def test_welcome_texts_are_short_and_say_setup_takes_three_taps():
+    for lang in UI_LANGS:
+        text = t(lang, "welcome_new")
+        assert len(text.splitlines()) <= 5, lang
+        assert "3" in text, lang
+    assert len({t(lang, "welcome_new") for lang in UI_LANGS}) == len(UI_LANGS)
+
+
+async def test_start_for_user_with_ui_lang_but_missing_steps_has_no_welcome(
+    db_session, db_sessionmaker
+):
+    db_session.add(User(tg_user_id=42, ui_lang="de"))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=42, text="/start", language_code="en")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [m.text for m in sent] == [t("de", "choose_translation_lang")]
+    await bot.session.close()
+
+
+async def test_returning_user_start_has_no_welcome_text(db_session, db_sessionmaker):
+    db_session.add(User(tg_user_id=42, ui_lang="en", translation_lang="ru", bundesland="BY"))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=42, text="/start", language_code="de")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [m.text for m in sent] == [t("en", "welcome_back")]
+    await bot.session.close()
+
+
+async def test_redo_setup_shows_plain_language_picker_without_welcome(
+    db_session, db_sessionmaker
+):
+    db_session.add(User(tg_user_id=42, ui_lang="en", translation_lang="ru", bundesland="BY"))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=42, text="/start"))
+
+    await dp.feed_update(
+        bot, callback_update(update_id=2, chat_id=42, message_id=100, data="onb:redo")
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert [e.text for e in edits] == [CHOOSE_UI_LANG_PROMPT]
     await bot.session.close()
 
 

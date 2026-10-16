@@ -226,7 +226,7 @@ async def test_deleted_user_gets_fresh_onboarding_on_next_start(db_session, db_s
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     # Fresh onboarding = step 1 (UI language), not the welcome-back prompt.
-    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[-1].text.endswith(CHOOSE_UI_LANG_PROMPT)
     await bot.session.close()
 
 
@@ -368,7 +368,7 @@ async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
 
     await dp.feed_update(bot, start_update(update_id=10, chat_id=TG_USER_ID))
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[-1].text.endswith(CHOOSE_UI_LANG_PROMPT)
     await bot.session.close()
     get_settings.cache_clear()
 
