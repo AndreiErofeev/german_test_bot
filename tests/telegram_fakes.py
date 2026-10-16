@@ -79,9 +79,10 @@ class RecordingSession(BaseSession):
         # Edits the fake rejected with "message is not modified", so a test
         # can assert the bot never makes a pointless edit.
         self.not_modified: list[TelegramMethod] = []
+        self.closed = False
 
     async def close(self) -> None:
-        pass
+        self.closed = True
 
     def _apply_edit(
         self,

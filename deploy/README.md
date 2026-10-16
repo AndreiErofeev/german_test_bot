@@ -25,6 +25,9 @@ Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuild
 
 ## Checks
 
+- `deploy/deploy.sh` ends with `deploy/verify.sh`. It checks the revision, `/healthz`, and the bot's menu button and webhook URLs.
+- A local run with the prod token can repoint the menu button. Only `verify.sh` shows it.
+- Caddy writes an access log to the container log: `docker compose logs caddy`.
 - `https://<public-host>:8443/healthz` returns OK with a valid certificate.
 - The bot answers `/start`. On startup the app registers the webhook (`WEBHOOK_URL`) with `WEBHOOK_SECRET`.
 - Backups: `/var/backups/german_test_bot/*.dump` (14 days). Restore: `pg_restore --clean -U app -d german_test_bot` inside the `db` container.
