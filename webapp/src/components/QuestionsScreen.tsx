@@ -199,11 +199,14 @@ export function QuestionsScreen({
       {failed ? (
         <div className="notice questions__error" role="alert">
           <p className="notice__title">{strings.questionsLoadError}</p>
-          <button className="btn btn--primary" onClick={() => {
+          <button
+            className="btn btn--primary"
+            onClick={() => {
               setFailed(false);
               setPending(true);
               setAttempt((n) => n + 1);
-            }}>
+            }}
+          >
             {strings.retryButton}
           </button>
         </div>
