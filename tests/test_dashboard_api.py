@@ -87,6 +87,7 @@ async def test_dashboard_returns_contract_for_authed_user(
         "weakest_questions": [],
         "ads_enabled": False,
         "has_attempts": False,
+        "explored_count": 0,
         "bundesland": None,
         "marked_count": 0,
         "bg_color": None,

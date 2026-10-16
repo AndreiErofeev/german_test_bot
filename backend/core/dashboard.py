@@ -75,6 +75,8 @@ class Dashboard:
     # UX review F7): the Mini App's cold-start signal to show an encouraging
     # empty state instead of a demoralizing 0% readiness hero.
     has_attempts: bool
+    # Pool questions with at least one attempt, any mode (Home progress bar).
+    explored_count: int
 
 
 def _pool_scopes(bundesland: str | None) -> list[str]:
@@ -122,7 +124,13 @@ async def build_dashboard(
 
     coverage_count = 0
     due_count = 0
+    explored_count = 0
     if pool_ids:
+        explored_count = await session.scalar(
+            select(func.count(func.distinct(Attempt.question_id))).where(
+                Attempt.user_id == user.id, Attempt.question_id.in_(pool_ids)
+            )
+        )
         coverage_count = await session.scalar(
             select(func.count())
             .select_from(SrsState)
@@ -243,4 +251,5 @@ async def build_dashboard(
         coverage=coverage,
         recent_accuracy=recent_accuracy,
         has_attempts=bool(answered_ats),
+        explored_count=explored_count or 0,
     )
