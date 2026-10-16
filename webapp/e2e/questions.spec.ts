@@ -76,3 +76,26 @@ test.describe("questions tab", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
+
+// Default theme: the status dot colours follow Telegram's scheme, not the OS.
+const DOT_COLOURS = {
+  light: { learned: "rgb(37, 122, 81)", progress: "rgb(166, 108, 10)" },
+  dark: { learned: "rgb(76, 195, 138)", progress: "rgb(224, 166, 58)" },
+} as const;
+
+for (const [telegram, os] of [["dark", "light"], ["light", "dark"]] as const) {
+  test.describe(`status dots, Telegram ${telegram} on an OS in ${os} mode`, () => {
+    test.use({ tgScheme: telegram, colorScheme: os });
+
+    test("use the Telegram scheme's colours", async ({ page }) => {
+      await page.goto("/");
+      await page.getByTestId("tab-questions").click();
+      const dot = (status: string) =>
+        page.locator(`.questions__legend .status-dot--${status}`).evaluate((el) => getComputedStyle(el).backgroundColor);
+      await expect(page.locator(".questions__legend")).toBeVisible();
+
+      expect(await dot("learned")).toBe(DOT_COLOURS[telegram].learned);
+      expect(await dot("in_progress")).toBe(DOT_COLOURS[telegram].progress);
+    });
+  });
+}

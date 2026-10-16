@@ -1009,12 +1009,11 @@ body {
   --c-status-unseen: var(--app-status-unseen, #7d786c);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-status-learned: var(--app-status-learned, #4cc38a);
-    --c-status-progress: var(--app-status-progress, #e0a63a);
-    --c-status-unseen: var(--app-status-unseen, #9a968c);
-  }
+/* data-scheme is set by applyBgColor from Telegram's scheme (not the OS) */
+:root[data-scheme="dark"] {
+  --c-status-learned: var(--app-status-learned, #4cc38a);
+  --c-status-progress: var(--app-status-progress, #e0a63a);
+  --c-status-unseen: var(--app-status-unseen, #9a968c);
 }
 
 .status-dot {
