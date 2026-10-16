@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS } from "../bgColor";
 import type { SettingsResponse } from "../types";
@@ -478,5 +478,87 @@ describe("SettingsScreen", () => {
     resolvePatch({ ...baseSettings, bg_color: "rose" });
     await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).not.toBeDisabled());
     expect(screen.getByRole("radio", { name: "Rose" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("SettingsScreen save confirmation", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  async function renderReady() {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const view = render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+        onBgColorChange={noop}
+      />,
+    );
+    await act(async () => {});
+    return view;
+  }
+
+  async function pickState(value: string) {
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Federal state (Bundesland)"), { target: { value } });
+    });
+  }
+
+  const status = () => screen.getByTestId("settings-save-status");
+
+  it("keeps the live region mounted and empty before any save", async () => {
+    await renderReady();
+
+    expect(status()).toHaveAttribute("role", "status");
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("hides the Saved line after about 2 seconds", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    await renderReady();
+
+    await pickState("BY");
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(1900));
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(200));
+
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("restarts the timer on a new save", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    await renderReady();
+
+    await pickState("BY");
+    await act(async () => void vi.advanceTimersByTime(1500));
+    await pickState("NW");
+    await act(async () => void vi.advanceTimersByTime(1500));
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(600));
+
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("keeps the error until the next save", async () => {
+    vi.mocked(patchSettings).mockRejectedValueOnce(new Error("offline"));
+    await renderReady();
+
+    await pickState("BY");
+    await act(async () => void vi.advanceTimersByTime(10_000));
+
+    expect(status()).toHaveTextContent("Couldn't save");
+  });
+
+  it("leaves no timer behind after unmount", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    const { unmount } = await renderReady();
+    await pickState("BY");
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -410,6 +410,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* room for the floating save pill above the last row */
+  padding-bottom: 48px;
 }
 
 /* Save confirmation floats above the tab bar, so showing it never moves the controls. */
@@ -430,6 +432,10 @@ body {
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.settings-screen__status:empty {
+  display: none;
 }
 
 .settings-screen__field {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS, type ColorTokens, colorTokens } from "../bgColor";
 import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
@@ -11,6 +11,9 @@ type LoadState =
   | { status: "error" };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+
+// How long the "Saved" confirmation stays visible.
+const SAVED_VISIBLE_MS = 2000;
 
 // Mirrors backend/core/bundesland.py BUNDESLAENDER (code -> German name);
 // shown as-is in every UI language, same as the bot's Bundesland keyboard.
@@ -63,6 +66,7 @@ export function SettingsScreen({
 }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Bumped on Telegram themeChanged so the swatches redraw in the new shade.
   const [, setThemeEpoch] = useState(0);
 
@@ -90,12 +94,16 @@ export function SettingsScreen({
   const effectiveUiLang = state.status === "ready" ? state.data.ui_lang : uiLang;
   const strings = stringsFor(effectiveUiLang);
 
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
+
   function save(patch: SettingsPatch) {
+    clearTimeout(hideTimer.current);
     setSaveState("saving");
     patchSettings(initData, patch)
       .then((data) => {
         setState({ status: "ready", data });
         setSaveState("saved");
+        hideTimer.current = setTimeout(() => setSaveState("idle"), SAVED_VISIBLE_MS);
         if ("ui_lang" in patch) onUiLangChange(data.ui_lang);
         if ("bg_color" in patch) onBgColorChange(data.bg_color);
       })
@@ -134,13 +142,11 @@ export function SettingsScreen({
     <div className="settings-screen">
       <p className="section-title">{strings.settingsTitle}</p>
 
-      {saveState !== "idle" && (
-        <p className="settings-screen__status" role="status" data-testid="settings-save-status">
-          {saveState === "saving" && strings.settingsSavingLabel}
-          {saveState === "saved" && strings.settingsSavedLabel}
-          {saveState === "error" && strings.settingsSaveErrorLabel}
-        </p>
-      )}
+      <p className="settings-screen__status" role="status" data-testid="settings-save-status">
+        {saveState === "saving" && strings.settingsSavingLabel}
+        {saveState === "saved" && strings.settingsSavedLabel}
+        {saveState === "error" && strings.settingsSaveErrorLabel}
+      </p>
 
       <label className="settings-screen__field">
         <span>{strings.settingsUiLangLabel}</span>
