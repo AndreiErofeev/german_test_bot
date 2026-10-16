@@ -96,6 +96,7 @@ export interface Strings {
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
+  translateToggleLabel: string;
   markedLinkLabel: string;
   markedTitle: string;
   markedEmpty: string;
@@ -181,6 +182,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Fertig",
     markButton: "Markieren",
     unmarkButton: "Entmarkieren",
+    translateToggleLabel: "Übersetzen",
     markedLinkLabel: "Markierte Fragen",
     markedTitle: "Markierte Fragen",
     markedEmpty: "Noch keine markierten Fragen.",
@@ -259,6 +261,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Done",
     markButton: "Mark",
     unmarkButton: "Unmark",
+    translateToggleLabel: "Translate",
     markedLinkLabel: "Marked questions",
     markedTitle: "Marked questions",
     markedEmpty: "No marked questions yet.",
@@ -338,6 +341,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Готово",
     markButton: "Отметить",
     unmarkButton: "Снять отметку",
+    translateToggleLabel: "Перевод",
     markedLinkLabel: "Отмеченные вопросы",
     markedTitle: "Отмеченные вопросы",
     markedEmpty: "Пока нет отмеченных вопросов.",
@@ -416,6 +420,7 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Tamam",
     markButton: "İşaretle",
     unmarkButton: "İşareti kaldır",
+    translateToggleLabel: "Çeviri",
     markedLinkLabel: "İşaretli sorular",
     markedTitle: "İşaretli sorular",
     markedEmpty: "Henüz işaretli soru yok.",

@@ -21,11 +21,16 @@ Response JSON (`GET /api/practice/next`):
   "translation": {"text": "...", "options": [{"index": 2, "text": "..."}, ...]} | null,
   "image_url": "/images/general_021.png" | null,
   "marked": false,   # issue #32: whether the authed user has bookmarked this question
+  "show_translations": true,       # the user's flag; the client shows/hides the translation by it
+  "translation_lang": "ru" | "none" | ... | null,
   "no_more": false
 }
 ```
-Translation is included only when `translations_enabled(user)` (same rule as
-the bot's practice loop); its options carry the same permutation as the
+Translation is included whenever `translation_lang` is a real language,
+whatever `show_translations` says, so the Mini App's practice toggle can show
+it on the current card without a refetch; the client gates display on
+`show_translations`. (The bot still sends it only when `translations_enabled(user)`.)
+Its options carry the same permutation as the
 German ones so the two lists stay index-aligned. When the user's pool has no
 unseen/due question left: `{"no_more": true}` (not a 404).
 
@@ -50,7 +55,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
-from backend.bot.handlers.practice import translations_enabled
+from backend.bot.handlers.practice import REAL_TRANSLATION_LANGS
 from backend.core.db import get_session
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.marks import apply_auto_mark, is_marked
@@ -105,7 +110,7 @@ async def get_next_question(
         return {"no_more": True}
 
     translation = None
-    if translations_enabled(user):
+    if user.translation_lang in REAL_TRANSLATION_LANGS:
         translation = await session.scalar(
             select(QuestionTranslation).where(
                 QuestionTranslation.question_id == question.id,
@@ -114,7 +119,13 @@ async def get_next_question(
         )
     perm = generate_perm(question.options)
     marked = await is_marked(session, user.id, question.id)
-    return {**question_payload(question, translation, perm), "marked": marked, "no_more": False}
+    return {
+        **question_payload(question, translation, perm),
+        "marked": marked,
+        "show_translations": user.show_translations,
+        "translation_lang": user.translation_lang,
+        "no_more": False,
+    }
 
 
 class PracticeAnswerRequest(BaseModel):

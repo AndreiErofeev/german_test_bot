@@ -527,3 +527,36 @@ body {
   display: block;
   margin: 12px auto 0;
 }
+
+.practice-screen__header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Practice "Translate" switch: grey off, soft green on. */
+.translate-toggle {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+  background: #d9d9dc;
+  color: #111111;
+}
+
+.translate-toggle--on {
+  background: #b7e4c7;
+  color: #0b3d1e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .translate-toggle {
+    background: #48484a;
+    color: #f5f5f5;
+  }
+
+  .translate-toggle--on {
+    background: #2d6a4f;
+    color: #f5f5f5;
+  }
+}

@@ -55,7 +55,12 @@ export interface QuestionPayload {
 // QuestionPayload is also used by the exam routes, which never mark.
 export type PracticeNextResponse =
   | { no_more: true }
-  | ({ no_more: false; marked: boolean } & QuestionPayload);
+  | ({
+      no_more: false;
+      marked: boolean;
+      show_translations: boolean; // the user's flag; the translation in the payload is shown only when true
+      translation_lang: string | null;
+    } & QuestionPayload);
 
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchPracticeNext, markQuestion, submitPracticeAnswer, unmarkQuestion } from "../api";
+import {
+  fetchPracticeNext,
+  markQuestion,
+  patchSettings,
+  submitPracticeAnswer,
+  unmarkQuestion,
+} from "../api";
 import { stringsFor } from "../i18n";
 import type { ExplanationPayload, QuestionPayload } from "../types";
 import { AdBanner } from "./AdBanner";
@@ -42,6 +48,11 @@ export function PracticeScreen({
   // it's a property of the currently-shown question, not of the
   // loading/question/revealed/done/error phase.
   const [marked, setMarked] = useState(false);
+  // The user's translation settings ride along each question payload. The
+  // Translate toggle writes the same `show_translations` flag as Settings.
+  const [showTranslations, setShowTranslations] = useState(true);
+  const [translationLang, setTranslationLang] = useState<string | null>(null);
+  const [togglingTranslate, setTogglingTranslate] = useState(false);
 
   const loadNext = useCallback(() => {
     setState({ status: "loading" });
@@ -53,6 +64,8 @@ export function PracticeScreen({
         }
         setState({ status: "question", question: response });
         setMarked(response.marked);
+        setShowTranslations(response.show_translations);
+        setTranslationLang(response.translation_lang);
       })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
@@ -67,6 +80,16 @@ export function PracticeScreen({
     const wasMarked = marked;
     const request = wasMarked ? unmarkQuestion(initData, questionId) : markQuestion(initData, questionId);
     request.then(() => setMarked(!wasMarked)).catch(() => {});
+  }
+
+  // Optimistic: flips at once, goes back to the previous value if the PATCH fails.
+  function handleToggleTranslate() {
+    const previous = showTranslations;
+    setShowTranslations(!previous);
+    setTogglingTranslate(true);
+    patchSettings(initData, { show_translations: !previous })
+      .catch(() => setShowTranslations(previous))
+      .finally(() => setTogglingTranslate(false));
   }
 
   function handleSelect(question: QuestionPayload, chosenIndex: number) {
@@ -124,6 +147,8 @@ export function PracticeScreen({
   }
 
   const { question } = state;
+  const hasTranslationLang = ["en", "ru", "tr"].includes(translationLang ?? "");
+  const shownTranslation = hasTranslationLang && showTranslations;
   const reveal =
     state.status === "revealed"
       ? { correctIndex: state.correctIndex, chosenIndex: state.chosenIndex }
@@ -135,18 +160,32 @@ export function PracticeScreen({
         <button className="btn btn--text" onClick={onExit}>
           {strings.stopButton}
         </button>
-        <button
-          className="btn btn--text"
-          onClick={() => handleToggleMark(question.question_id)}
-          data-testid="mark-toggle"
-        >
-          {marked ? strings.unmarkButton : strings.markButton}
-        </button>
+        <div className="practice-screen__header-end">
+          {hasTranslationLang && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showTranslations}
+              className={`translate-toggle${showTranslations ? " translate-toggle--on" : ""}`}
+              disabled={togglingTranslate}
+              onClick={handleToggleTranslate}
+            >
+              {strings.translateToggleLabel}
+            </button>
+          )}
+          <button
+            className="btn btn--text"
+            onClick={() => handleToggleMark(question.question_id)}
+            data-testid="mark-toggle"
+          >
+            {marked ? strings.unmarkButton : strings.markButton}
+          </button>
+        </div>
       </div>
-      <QuestionCard question={question} />
+      <QuestionCard question={shownTranslation ? question : { ...question, translation: null }} />
       <OptionList
         options={question.options}
-        translations={question.translation?.options}
+        translations={shownTranslation ? question.translation?.options : null}
         disabled={submitting || state.status === "revealed"}
         onSelect={(index) => handleSelect(question, index)}
         reveal={reveal}
