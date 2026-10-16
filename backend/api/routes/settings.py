@@ -16,7 +16,8 @@ Response JSON (GET, and PATCH's updated echo):
   "reminder_time": "07:00" | null,           # HH:MM, Europe/Berlin wall-clock
   "reminder_hour_choices": [7, 8, 12, 18, 20, 21],
   "auto_mark_wrong": true,                    # issue #32, default on
-  "auto_unmark_correct": true                 # issue #32, default on
+  "auto_unmark_correct": true,                # issue #32, default on
+  "bg_color": "cream" | "mint" | "sky" | "lavender" | "rose" | null  # null = theme default
 }
 ```
 `reminder_hour_choices` mirrors `backend.core.reminders.REMINDER_HOUR_CHOICES`
@@ -26,11 +27,12 @@ matching onboarding step (issue #5) has run.
 
 Request JSON (PATCH): any subset of `ui_lang`, `translation_lang`,
 `show_translations`, `bundesland`, `reminder_time`, `auto_mark_wrong`,
-`auto_unmark_correct`; omitted fields are left unchanged.
+`auto_unmark_correct`, `bg_color`; omitted fields are left unchanged.
 Whitelist-validated server-side (422 on an unrecognized language/Bundesland
 code, a non-bool `show_translations`/`auto_mark_wrong`/`auto_unmark_correct`,
-or a `reminder_time` that isn't one of the preset hours or `null` to opt
-out). `ui_lang`/`translation_lang`/`bundesland` cannot be cleared back to
+an unknown `bg_color` (`null` resets it to the default), or a `reminder_time`
+that isn't one of the preset hours or `null` to opt out). `ui_lang`/`translation_lang`/
+`bundesland` cannot be cleared back to
 `null` via this endpoint (only onboarding leaves them unset) - an explicit
 `null` for those three is rejected the same as an unrecognized value.
 """
@@ -55,6 +57,10 @@ router = APIRouter(prefix="/api")
 
 TRANSLATION_LANG_VALUES = {*TRANSLATION_LANG_CODES, "none"}
 
+# Mini App background colour keys; the client maps each to a light and a dark
+# shade. NULL (not a key) = the Telegram theme background.
+BG_COLORS = {"cream", "mint", "sky", "lavender", "rose"}
+
 
 def _settings_payload(user: User) -> dict:
     return {
@@ -66,6 +72,7 @@ def _settings_payload(user: User) -> dict:
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
         "auto_mark_wrong": user.auto_mark_wrong,
         "auto_unmark_correct": user.auto_unmark_correct,
+        "bg_color": user.bg_color,
     }
 
 
@@ -82,6 +89,7 @@ class SettingsPatchRequest(BaseModel):
     reminder_time: str | None = None
     auto_mark_wrong: bool | None = None
     auto_unmark_correct: bool | None = None
+    bg_color: str | None = None
 
 
 def _parse_reminder_time(value: str | None) -> time | None:
@@ -121,6 +129,9 @@ async def patch_settings_endpoint(
         raise HTTPException(status_code=422, detail="invalid auto_mark_wrong")
     if "auto_unmark_correct" in updates and not isinstance(updates["auto_unmark_correct"], bool):
         raise HTTPException(status_code=422, detail="invalid auto_unmark_correct")
+    bg_color = updates.get("bg_color")
+    if bg_color is not None and bg_color not in BG_COLORS:
+        raise HTTPException(status_code=422, detail="invalid bg_color")
     reminder_time = None
     if "reminder_time" in updates:
         reminder_time = _parse_reminder_time(updates["reminder_time"])
@@ -137,6 +148,8 @@ async def patch_settings_endpoint(
         user.auto_mark_wrong = updates["auto_mark_wrong"]
     if "auto_unmark_correct" in updates:
         user.auto_unmark_correct = updates["auto_unmark_correct"]
+    if "bg_color" in updates:
+        user.bg_color = updates["bg_color"]
     if "reminder_time" in updates:
         # commits on its own (backend.core.reminders, issue #13's helper,
         # reused rather than duplicating the `user.reminder_time = ...`

@@ -89,6 +89,7 @@ async def test_dashboard_returns_contract_for_authed_user(
         "has_attempts": False,
         "bundesland": None,
         "marked_count": 0,
+        "bg_color": None,
     }
     assert 0.0 <= body["readiness"] <= 1.0
 
@@ -284,3 +285,16 @@ async def test_dashboard_lists_weakest_questions_with_truncated_text(
     assert weakest[0]["catalog_number"] == 7
     assert weakest[0]["scope"] == "general"
     assert len(weakest[0]["text_de"]) <= 80
+
+
+async def test_dashboard_reports_the_users_bg_color(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    db_session.add(User(tg_user_id=777, bg_color="lavender"))
+    await db_session.commit()
+
+    init_data = build_init_data(user_id=777)
+    response = await client.get("/api/me/dashboard", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["bg_color"] == "lavender"

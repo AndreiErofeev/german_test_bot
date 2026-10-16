@@ -252,9 +252,11 @@ async def test_practice_next_excludes_translation_when_user_declined_one(
     assert response.json()["translation"] is None
 
 
-async def test_practice_next_excludes_translation_when_toggled_off(
+async def test_practice_next_keeps_translation_and_reports_flag_when_toggled_off(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
+    # The Mini App's practice toggle flips show_translations mid-card, so the
+    # payload keeps the translation and the client gates on the flag.
     _override_session(app, db_sessionmaker)
     question = await _seed_question(db_session)
     db_session.add(
@@ -268,7 +270,23 @@ async def test_practice_next_excludes_translation_when_toggled_off(
     init_data = build_init_data(user_id=AUTH_TG_ID)
     response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
 
-    assert response.json()["translation"] is None
+    body = response.json()
+    assert body["translation"]["text"] == "..."
+    assert body["show_translations"] is False
+    assert body["translation_lang"] == "ru"
+
+
+async def test_practice_next_reports_no_translation_lang_when_declined(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID, show_translations=True, translation_lang="none")
+
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+    response = await client.get("/api/practice/next", headers={"Authorization": f"tma {init_data}"})
+
+    assert response.json()["translation_lang"] == "none"
 
 
 async def test_practice_next_marked_is_false_for_an_unmarked_question(

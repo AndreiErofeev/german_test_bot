@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { fetchPracticeNext, markQuestion, submitPracticeAnswer, unmarkQuestion } from "../api";
-import { stringsFor } from "../i18n";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  fetchPracticeNext,
+  markQuestion,
+  patchSettings,
+  submitPracticeAnswer,
+  unmarkQuestion,
+} from "../api";
+import { TRANSLATION_LANG_CODES, stringsFor } from "../i18n";
 import type { ExplanationPayload, QuestionPayload } from "../types";
 import { AdBanner } from "./AdBanner";
 import { OptionList } from "./OptionList";
@@ -42,9 +48,21 @@ export function PracticeScreen({
   // it's a property of the currently-shown question, not of the
   // loading/question/revealed/done/error phase.
   const [marked, setMarked] = useState(false);
+  // The user's translation settings ride along each question payload. The
+  // Translate toggle writes the same `show_translations` flag as Settings.
+  const [showTranslations, setShowTranslations] = useState(true);
+  const [translationLang, setTranslationLang] = useState<string | null>(null);
+  const [togglingTranslate, setTogglingTranslate] = useState(false);
+  // A /next response may carry a show_translations read before a toggle PATCH
+  // landed; it must not overwrite the toggle. `toggleEpoch` counts toggles,
+  // `translatePending` is true while one PATCH is in flight.
+  const toggleEpoch = useRef(0);
+  const translatePending = useRef(false);
 
   const loadNext = useCallback(() => {
     setState({ status: "loading" });
+    const epochAtStart = toggleEpoch.current;
+    const pendingAtStart = translatePending.current;
     fetchPracticeNext(initData)
       .then((response) => {
         if (response.no_more) {
@@ -53,6 +71,10 @@ export function PracticeScreen({
         }
         setState({ status: "question", question: response });
         setMarked(response.marked);
+        if (!pendingAtStart && !translatePending.current && toggleEpoch.current === epochAtStart) {
+          setShowTranslations(response.show_translations);
+        }
+        setTranslationLang(response.translation_lang);
       })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
@@ -67,6 +89,22 @@ export function PracticeScreen({
     const wasMarked = marked;
     const request = wasMarked ? unmarkQuestion(initData, questionId) : markQuestion(initData, questionId);
     request.then(() => setMarked(!wasMarked)).catch(() => {});
+  }
+
+  // Optimistic: flips at once, goes back to the previous value if the PATCH fails.
+  function handleToggleTranslate() {
+    const previous = showTranslations;
+    toggleEpoch.current += 1;
+    translatePending.current = true;
+    setShowTranslations(!previous);
+    setTogglingTranslate(true);
+    patchSettings(initData, { show_translations: !previous })
+      .then((data) => setShowTranslations(data.show_translations))
+      .catch(() => setShowTranslations(previous))
+      .finally(() => {
+        translatePending.current = false;
+        setTogglingTranslate(false);
+      });
   }
 
   function handleSelect(question: QuestionPayload, chosenIndex: number) {
@@ -124,6 +162,8 @@ export function PracticeScreen({
   }
 
   const { question } = state;
+  const hasTranslationLang = (TRANSLATION_LANG_CODES as readonly string[]).includes(translationLang ?? "");
+  const shownTranslation = hasTranslationLang && showTranslations;
   const reveal =
     state.status === "revealed"
       ? { correctIndex: state.correctIndex, chosenIndex: state.chosenIndex }
@@ -135,18 +175,32 @@ export function PracticeScreen({
         <button className="btn btn--text" onClick={onExit}>
           {strings.stopButton}
         </button>
-        <button
-          className="btn btn--text"
-          onClick={() => handleToggleMark(question.question_id)}
-          data-testid="mark-toggle"
-        >
-          {marked ? strings.unmarkButton : strings.markButton}
-        </button>
+        <div className="practice-screen__header-end">
+          {hasTranslationLang && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showTranslations}
+              className={`translate-toggle${showTranslations ? " translate-toggle--on" : ""}`}
+              disabled={togglingTranslate}
+              onClick={handleToggleTranslate}
+            >
+              {strings.translateToggleLabel}
+            </button>
+          )}
+          <button
+            className="btn btn--text"
+            onClick={() => handleToggleMark(question.question_id)}
+            data-testid="mark-toggle"
+          >
+            {marked ? strings.unmarkButton : strings.markButton}
+          </button>
+        </div>
       </div>
-      <QuestionCard question={question} />
+      <QuestionCard question={shownTranslation ? question : { ...question, translation: null }} />
       <OptionList
         options={question.options}
-        translations={question.translation?.options}
+        translations={shownTranslation ? question.translation?.options : null}
         disabled={submitting || state.status === "revealed"}
         onSelect={(index) => handleSelect(question, index)}
         reveal={reveal}

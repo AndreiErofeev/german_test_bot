@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchPracticeNext, markQuestion, submitPracticeAnswer, unmarkQuestion } from "../api";
-import type { PracticeAnswerResponse, PracticeNextResponse } from "../types";
+import {
+  fetchPracticeNext,
+  markQuestion,
+  patchSettings,
+  submitPracticeAnswer,
+  unmarkQuestion,
+} from "../api";
+import type { PracticeAnswerResponse, PracticeNextResponse, SettingsResponse } from "../types";
 import { PracticeScreen } from "./PracticeScreen";
 
 vi.mock("../api");
@@ -21,6 +27,22 @@ const question: PracticeNextResponse = {
   translation: null,
   image_url: null,
   marked: false,
+  show_translations: true,
+  translation_lang: "none",
+};
+
+const translatedQuestion: PracticeNextResponse = {
+  ...question,
+  translation_lang: "ru",
+  translation: {
+    text: "Как называется конституция?",
+    options: [
+      { index: 2, text: "Устав" },
+      { index: 0, text: "Основной закон" },
+      { index: 1, text: "Хартия" },
+      { index: 3, text: "Постановление" },
+    ],
+  },
 };
 
 beforeEach(() => {
@@ -28,6 +50,7 @@ beforeEach(() => {
   vi.mocked(submitPracticeAnswer).mockReset();
   vi.mocked(markQuestion).mockReset();
   vi.mocked(unmarkQuestion).mockReset();
+  vi.mocked(patchSettings).mockReset();
 });
 
 describe("PracticeScreen", () => {
@@ -198,5 +221,173 @@ describe("PracticeScreen", () => {
     fireEvent.click(screen.getByText("Satzung")); // catalog index 2, correct
 
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+  });
+
+  // --- translate toggle -----------------------------------------------------------
+
+  it("hides the Translate toggle when the translation language is none", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(question);
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
+
+    expect(screen.queryByRole("switch", { name: "Translate" })).not.toBeInTheDocument();
+  });
+
+  it("shows the toggle on when show_translations is true, off when false", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    const { unmount } = render(
+      <PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />,
+    );
+    const toggle = await screen.findByRole("switch", { name: "Translate" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Как называется конституция?")).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...translatedQuestion, show_translations: false });
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    expect(await screen.findByRole("switch", { name: "Translate" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.queryByText("Как называется конституция?")).not.toBeInTheDocument();
+    expect(screen.queryByText("Устав")).not.toBeInTheDocument();
+  });
+
+  it("PATCHes show_translations and shows the stem and option translations at once", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ ...translatedQuestion, show_translations: false });
+    vi.mocked(patchSettings).mockResolvedValue({ show_translations: true } as SettingsResponse);
+
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
+
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { show_translations: true });
+    await waitFor(() => expect(screen.getByText("Как называется конституция?")).toBeInTheDocument());
+    expect(screen.getByText("Устав")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "true");
+    expect(fetchPracticeNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the answered state of the card when the toggle is flipped", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: false,
+      correct_index: 0,
+      explanation: null,
+      marked: false,
+    });
+    vi.mocked(patchSettings).mockResolvedValue({ show_translations: false } as SettingsResponse);
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("Charta"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("switch", { name: "Translate" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Как называется конституция?")).not.toBeInTheDocument(),
+    );
+
+    expect(screen.getByText("Grundgesetz").closest("button")).toHaveTextContent("✅");
+    expect(screen.getByText("Charta").closest("button")).toHaveTextContent("❌");
+    expect(screen.getByText("Next")).toBeInTheDocument();
+  });
+
+  it("returns the toggle to the previous value when the PATCH fails", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    vi.mocked(patchSettings).mockRejectedValue(new Error("network error"));
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
+
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(screen.getByText("Как называется конституция?")).toBeInTheDocument();
+  });
+
+  it("labels the toggle in German", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    render(<PracticeScreen initData="x" uiLang="de" adsEnabled={false} onExit={() => {}} />);
+    expect(await screen.findByRole("switch", { name: "Übersetzen" })).toBeInTheDocument();
+  });
+
+  it("applies the show_translations value the server echoes, not the local guess", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    vi.mocked(patchSettings).mockResolvedValue({ show_translations: true } as SettingsResponse);
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
+
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Translate" })).not.toBeDisabled());
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Как называется конституция?")).toBeInTheDocument();
+  });
+
+  it("does not let a /next response overwrite a toggle PATCH that is still pending", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce(translatedQuestion);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+      marked: false,
+    });
+    let resolvePatch: (value: SettingsResponse) => void = () => {};
+    vi.mocked(patchSettings).mockReturnValue(
+      new Promise<SettingsResponse>((resolve) => {
+        resolvePatch = resolve;
+      }),
+    );
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off, PATCH pending
+    fireEvent.click(screen.getByText("Satzung"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    // The server read this before the PATCH landed, so it still says "on".
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce({ ...translatedQuestion, question_id: 43 });
+    fireEvent.click(screen.getByText("Next"));
+    await waitFor(() => expect(fetchPracticeNext).toHaveBeenCalledTimes(2));
+    await screen.findByRole("switch", { name: "Translate" });
+
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByText("Как называется конституция?")).not.toBeInTheDocument();
+    resolvePatch({ show_translations: false } as SettingsResponse);
+  });
+
+  it("ignores a /next that started while a toggle PATCH was in flight, even after the PATCH lands", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce(translatedQuestion);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+      marked: false,
+    });
+    let resolvePatch: (value: SettingsResponse) => void = () => {};
+    vi.mocked(patchSettings).mockReturnValue(
+      new Promise<SettingsResponse>((resolve) => {
+        resolvePatch = resolve;
+      }),
+    );
+    let resolveNext: (value: PracticeNextResponse) => void = () => {};
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off
+    fireEvent.click(screen.getByText("Satzung"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    vi.mocked(fetchPracticeNext).mockReturnValueOnce(
+      new Promise<PracticeNextResponse>((resolve) => {
+        resolveNext = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByText("Next")); // /next starts while the PATCH is pending
+    resolvePatch({ show_translations: false } as SettingsResponse);
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    resolveNext({ ...translatedQuestion, question_id: 43 }); // read before the commit: still "on"
+
+    await screen.findByRole("switch", { name: "Translate" });
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "false");
   });
 });
