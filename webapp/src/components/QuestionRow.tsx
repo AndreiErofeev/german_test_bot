@@ -26,7 +26,9 @@ export const QuestionRow = memo(function QuestionRow({
       <button
         className="question-row"
         aria-label={`${label}. ${preview}. ${statusLabel}`}
-        onClick={() => onOpen(index)} data-testid={`question-row-${index}`}>
+        onClick={() => onOpen(index)}
+        data-testid={`question-row-${index}`}
+      >
         <span className="question-row__text">
           <span className="question-row__label">{label}</span>
           <span className="question-row__preview">{preview}</span>
