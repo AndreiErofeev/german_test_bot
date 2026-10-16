@@ -1,6 +1,7 @@
 // Walks every Mini App screen for the colour specs, and finds elements that
 // still show a Telegram theme colour on a coloured page.
 import type { Page } from "@playwright/test";
+import type { ColorTokens } from "../src/bgColor";
 import { expect } from "./fixtures";
 
 export type Shot = (name: string) => Promise<void>;
@@ -87,20 +88,24 @@ const THEME_FOREGROUNDS = ["#000000", "#8e8e93", "#98989e", "#007aff", "#3e88f7"
 
 /**
  * Lists visible elements whose background, border or text colour is a
- * Telegram theme colour. Swatch circles are skipped: they show other colours
- * on purpose.
- *
- * @param allowed token colours of the active swatch; never reported.
+ * Telegram theme colour. A theme colour that equals a token is still
+ * reported unless the token fits the role: backgrounds and borders may use
+ * bg, surface, border, hint (switch track) and accent; text may use text,
+ * hint, accent and accentText. Swatch circles are skipped: they show other
+ * colours on purpose.
  */
-export async function themeLeftovers(page: Page, allowed: string[]): Promise<string[]> {
+export async function themeLeftovers(page: Page, tokens: ColorTokens): Promise<string[]> {
+  const fillOk = [tokens.bg, tokens.surface, tokens.border, tokens.hint, tokens.accent];
+  const textOk = [tokens.text, tokens.hint, tokens.accent, tokens.accentText];
   return page.evaluate(
-    ({ backgrounds, foregrounds, allowed }) => {
+    ({ backgrounds, foregrounds, fillOk, textOk }) => {
       const rgb = (hex: string) =>
         `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
-      const ok = new Set(allowed.map(rgb));
-      const badBg = new Set(backgrounds.map(rgb).filter((c) => !ok.has(c)));
-      const badFg = new Set(foregrounds.map(rgb).filter((c) => !ok.has(c)));
-      const badLine = new Set([...badBg, ...badFg]);
+      const theme = new Set([...backgrounds, ...foregrounds].map(rgb));
+      const fills = new Set(fillOk.map(rgb));
+      const texts = new Set(textOk.map(rgb));
+      const badFill = (c: string) => theme.has(c) && !fills.has(c);
+      const badText = (c: string) => theme.has(c) && !texts.has(c);
       const found: string[] = [];
       for (const el of [document.body, ...document.querySelectorAll("body *")]) {
         if (el.closest(".swatches")) continue;
@@ -109,16 +114,16 @@ export async function themeLeftovers(page: Page, allowed: string[]): Promise<str
         const cs = getComputedStyle(el);
         if (cs.visibility === "hidden") continue;
         const name = `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
-        if (badBg.has(cs.backgroundColor)) found.push(`${name} background ${cs.backgroundColor}`);
-        if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && badLine.has(cs.borderTopColor)) {
+        if (badFill(cs.backgroundColor)) found.push(`${name} background ${cs.backgroundColor}`);
+        if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && badFill(cs.borderTopColor)) {
           found.push(`${name} border ${cs.borderTopColor}`);
         }
         const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
         const isControl = ["SELECT", "INPUT", "TEXTAREA", "BUTTON"].includes(el.tagName);
-        if ((hasText || isControl) && badFg.has(cs.color)) found.push(`${name} color ${cs.color}`);
+        if ((hasText || isControl) && badText(cs.color)) found.push(`${name} color ${cs.color}`);
       }
       return found;
     },
-    { backgrounds: THEME_BACKGROUNDS, foregrounds: THEME_FOREGROUNDS, allowed },
+    { backgrounds: THEME_BACKGROUNDS, foregrounds: THEME_FOREGROUNDS, fillOk, textOk },
   );
 }

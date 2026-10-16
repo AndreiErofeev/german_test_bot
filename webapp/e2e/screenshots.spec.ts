@@ -39,7 +39,7 @@ test("every screen x colour x scheme", async ({ browser, initData }) => {
         const id = `${screen}/${scheme}`;
         shots.set(id, [...(shots.get(id) ?? []), file]);
         if (color) {
-          const leftovers = await themeLeftovers(page, Object.values(color[scheme]));
+          const leftovers = await themeLeftovers(page, color[scheme]);
           expect.soft(leftovers, `${scheme}/${key}/${screen}`).toEqual([]);
         }
       };
@@ -77,7 +77,7 @@ test("every screen x colour x scheme", async ({ browser, initData }) => {
       shots.set(`exam-active/${scheme}`, [...(shots.get(`exam-active/${scheme}`) ?? []), file]);
       const color = BG_COLORS.find((c) => c.key === key);
       if (color) {
-        expect.soft(await themeLeftovers(page, Object.values(color[scheme])), `${scheme}/${key}/exam-active`).toEqual([]);
+        expect.soft(await themeLeftovers(page, color[scheme]), `${scheme}/${key}/exam-active`).toEqual([]);
       }
       await context.close();
     }

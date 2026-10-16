@@ -36,6 +36,25 @@
   --c-accent: var(--app-accent, var(--tg-theme-button-color));
   --c-accent-text: var(--app-accent-text, var(--tg-theme-button-text-color));
   --c-link: var(--app-accent, var(--tg-theme-link-color));
+  /* secondary-button fill and progress track; bgColor.ts derives them for
+     a chosen colour, Default mixes them from the Telegram theme below */
+  --c-tint: var(--app-tint, var(--tg-theme-secondary-bg-color));
+  --c-track: var(--app-track, var(--tg-theme-secondary-bg-color));
+}
+
+/* Inside @supports: a var() with an unknown function would compute to
+   transparent instead of falling back. */
+@supports (background: color-mix(in srgb, red 1%, transparent)) {
+  :root {
+    --c-tint: var(
+      --app-tint,
+      color-mix(in srgb, var(--tg-theme-link-color) 14%, var(--tg-theme-secondary-bg-color))
+    );
+    --c-track: var(
+      --app-track,
+      color-mix(in srgb, var(--tg-theme-hint-color) 35%, var(--tg-theme-bg-color))
+    );
+  }
 }
 
 * {
@@ -145,7 +164,7 @@ body {
 .mastery__bar-track {
   height: 8px;
   border-radius: 4px;
-  background: var(--c-surface);
+  background: var(--c-track);
   overflow: hidden;
 }
 
@@ -221,8 +240,7 @@ body {
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 14px;
-  background: var(--c-surface);
-  background: color-mix(in srgb, var(--c-link) 12%, transparent);
+  background: var(--c-tint);
   color: var(--c-link);
 }
 
@@ -427,7 +445,7 @@ body {
 .exam-progress__bar-track {
   height: 8px;
   border-radius: 4px;
-  background: var(--c-surface);
+  background: var(--c-track);
   overflow: hidden;
 }
 
@@ -510,6 +528,7 @@ body {
 
 /* Custom chevron (two gradient triangles) so it takes the hint colour. */
 .settings-screen__field select {
+  -webkit-appearance: none;
   appearance: none;
   padding: 10px 36px 10px 12px;
   border-radius: 10px;
@@ -540,8 +559,10 @@ body {
   justify-content: space-between;
 }
 
-/* Checkboxes as switches: accent track when on. */
+/* Checkboxes as switches. Off: hint outline and knob (>= 3:1 on page and
+   surface). On: accent track, knob in the accent's text colour. */
 .settings-screen__field--checkbox input[type="checkbox"] {
+  -webkit-appearance: none;
   appearance: none;
   position: relative;
   flex-shrink: 0;
@@ -550,8 +571,8 @@ body {
   margin: 0;
   border-radius: 999px;
   color: var(--c-text);
-  background: var(--c-border);
-  background: color-mix(in srgb, var(--c-hint) 40%, transparent);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c-hint);
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -559,21 +580,26 @@ body {
 .settings-screen__field--checkbox input[type="checkbox"]::before {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s;
+  background: var(--c-hint);
+  transition: transform 0.15s, width 0.15s, height 0.15s, top 0.15s, left 0.15s;
 }
 
 .settings-screen__field--checkbox input[type="checkbox"]:checked {
   background: var(--c-accent);
+  box-shadow: none;
 }
 
 .settings-screen__field--checkbox input[type="checkbox"]:checked::before {
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--c-accent-text);
   transform: translateX(18px);
 }
 
@@ -639,9 +665,10 @@ body {
   color: var(--app-text, #111111);
 }
 
+/* A chosen colour switches "on" to its accent; Default keeps the green. */
 .translate-toggle--on {
-  background: #b7e4c7;
-  color: #0b3d1e;
+  background: var(--app-accent, #b7e4c7);
+  color: var(--app-accent-text, #0b3d1e);
 }
 
 /* data-scheme is set by applyBgColor from the same scheme logic as the page shades */
@@ -651,8 +678,8 @@ body {
 }
 
 :root[data-scheme="dark"] .translate-toggle--on {
-  background: #2d6a4f;
-  color: #f5f5f5;
+  background: var(--app-accent, #2d6a4f);
+  color: var(--app-accent-text, #f5f5f5);
 }
 
 /* Settings > Color swatches (non-default fills are set inline per colour scheme) */

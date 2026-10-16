@@ -22,7 +22,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#e6d9bd",
       text: "#2b2418",
       hint: "#76674b",
-      accent: "#95601a",
+      accent: "#8a5814",
       accentText: "#ffffff",
     },
     dark: {
@@ -43,7 +43,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#c2e0cd",
       text: "#13291d",
       hint: "#4d6b59",
-      accent: "#1f7a52",
+      accent: "#1b6e4a",
       accentText: "#ffffff",
     },
     dark: {
@@ -64,7 +64,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#c3d9ef",
       text: "#11243a",
       hint: "#4b6178",
-      accent: "#2468a8",
+      accent: "#1f5f9b",
       accentText: "#ffffff",
     },
     dark: {
@@ -73,7 +73,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#2f455c",
       text: "#e3eef9",
       hint: "#94abc2",
-      accent: "#62aaee",
+      accent: "#6cb2f2",
       accentText: "#09192a",
     },
   },
@@ -94,7 +94,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#403959",
       text: "#ede7f8",
       hint: "#aba1c5",
-      accent: "#a78ff0",
+      accent: "#b29cf4",
       accentText: "#170f2c",
     },
   },
@@ -106,7 +106,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       border: "#eec7d1",
       text: "#3a1820",
       hint: "#7b5460",
-      accent: "#a83a5c",
+      accent: "#9c3454",
       accentText: "#ffffff",
     },
     dark: {
@@ -123,8 +123,8 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
     key: "graphite",
     light: {
       bg: "#2c2e33",
-      surface: "#3a3d43",
-      border: "#50535b",
+      surface: "#42454c",
+      border: "#585b64",
       text: "#f2f3f5",
       hint: "#acb0b8",
       accent: "#8ab4f8",
@@ -151,6 +151,25 @@ const TOKEN_VARS: Record<keyof ColorTokens, string> = {
   accent: "--app-accent",
   accentText: "--app-accent-text",
 };
+
+const DERIVED_VARS = { tint: "--app-tint", track: "--app-track" };
+
+// Per-channel mix of two #rrggbb colours, like CSS color-mix in srgb.
+function mix(a: string, b: string, share: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(channel(a, i) * share + channel(b, i) * (1 - share)))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * Colours derived from a token set: tint (secondary-button fill, accent on
+ * surface) and track (progress-bar track, hint on page).
+ */
+export function derivedTokens(tokens: ColorTokens): { tint: string; track: string } {
+  return { tint: mix(tokens.accent, tokens.bg, 0.12), track: mix(tokens.hint, tokens.bg, 0.35) };
+}
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => {
@@ -229,7 +248,9 @@ export function applyBgColor(key: string | null): void {
   const root = document.documentElement;
   if (!color) {
     root.dataset.scheme = resolveScheme();
-    for (const name of Object.values(TOKEN_VARS)) root.style.removeProperty(name);
+    for (const name of [...Object.values(TOKEN_VARS), ...Object.values(DERIVED_VARS)]) {
+      root.style.removeProperty(name);
+    }
     root.style.removeProperty("color-scheme");
     paintChrome(null);
     return;
@@ -241,5 +262,8 @@ export function applyBgColor(key: string | null): void {
   for (const [field, name] of Object.entries(TOKEN_VARS)) {
     root.style.setProperty(name, tokens[field as keyof ColorTokens]);
   }
+  const derived = derivedTokens(tokens);
+  root.style.setProperty(DERIVED_VARS.tint, derived.tint);
+  root.style.setProperty(DERIVED_VARS.track, derived.track);
   paintChrome(tokens.bg);
 }

@@ -2,27 +2,42 @@
 // keeps a Telegram theme colour on a coloured page.
 import { BG_COLORS } from "../src/bgColor";
 import { expect, saveBgColor, test } from "./fixtures";
-import { themeLeftovers, walkScreens } from "./screens";
+import { finishExam, themeLeftovers, walkScreens } from "./screens";
 
 const CASES = [
   { key: "graphite", scheme: "light" },
   { key: "rose", scheme: "dark" },
   { key: "sky", scheme: "light" },
+  { key: "mint", scheme: "light" },
+  { key: "cream", scheme: "dark" },
+  { key: "lavender", scheme: "dark" },
 ] as const;
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 for (const { key, scheme } of CASES) {
   test.describe(`${key} in a ${scheme} Telegram theme`, () => {
     test.use({ tgScheme: scheme, colorScheme: scheme });
 
     test("every screen uses only the colour tokens, and the chrome follows", async ({ page, initData }) => {
+      test.setTimeout(120_000);
       const color = BG_COLORS.find((c) => c.key === key)!;
       const tokens = color[scheme];
       await page.goto("/");
       await saveBgColor(page, initData, key);
       try {
+        await finishExam(page);
+        const screens: string[] = [];
         await walkScreens(page, async (screen) => {
-          expect.soft(await themeLeftovers(page, Object.values(tokens)), screen).toEqual([]);
+          screens.push(screen);
+          expect.soft(await themeLeftovers(page, tokens), screen).toEqual([]);
+          if (screen === "practice") {
+            const toggle = page.getByRole("switch", { name: "Translate" });
+            await expect(toggle).toHaveAttribute("aria-checked", "true");
+            await expect(toggle).toHaveCSS("background-color", rgb(tokens.accent));
+          }
         });
+        expect(screens).toContain("exam-review");
         const chrome = await page.evaluate(() => (window as unknown as { __tgChrome: object }).__tgChrome);
         expect(chrome).toEqual({ header: tokens.bg, background: tokens.bg, bottomBar: tokens.bg });
       } finally {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BG_COLORS, applyBgColor, contrastRatio } from "./bgColor";
+import { BG_COLORS, applyBgColor, contrastRatio, derivedTokens } from "./bgColor";
 
 const TOKEN_VARS = {
   bg: "--app-bg",
@@ -9,6 +9,8 @@ const TOKEN_VARS = {
   hint: "--app-hint",
   accent: "--app-accent",
   accentText: "--app-accent-text",
+  tint: "--app-tint",
+  track: "--app-track",
 } as const;
 
 const rootVar = (name: string) => document.documentElement.style.getPropertyValue(name);
@@ -46,6 +48,17 @@ describe("BG_COLORS tokens", () => {
     }
   });
 
+  it.each(SHADES)("$key/$scheme: accent text >= 4.5:1 on the tinted pill, which stands apart from page and surface", ({ tokens }) => {
+    const { tint } = derivedTokens(tokens);
+    expect(contrastRatio(tokens.accent, tint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tint, tokens.bg)).toBeGreaterThanOrEqual(1.03);
+    expect(contrastRatio(tint, tokens.surface)).toBeGreaterThanOrEqual(1.03);
+  });
+
+  it.each(SHADES)("$key/$scheme: progress track is visible on the page", ({ tokens }) => {
+    expect(contrastRatio(derivedTokens(tokens).track, tokens.bg)).toBeGreaterThanOrEqual(1.5);
+  });
+
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {
     expect(contrastRatio(tokens.surface, tokens.bg)).toBeGreaterThanOrEqual(1.08);
   });
@@ -70,7 +83,8 @@ describe("applyBgColor", () => {
   const cream = BG_COLORS.find((c) => c.key === "cream")!;
   const graphite = BG_COLORS.find((c) => c.key === "graphite")!;
 
-  function expectTokens(tokens: Record<keyof typeof TOKEN_VARS, string>) {
+  function expectTokens(base: (typeof BG_COLORS)[number]["light"]) {
+    const tokens = { ...base, ...derivedTokens(base) };
     for (const [field, name] of Object.entries(TOKEN_VARS)) {
       expect(rootVar(name)).toBe(tokens[field as keyof typeof TOKEN_VARS]);
     }
