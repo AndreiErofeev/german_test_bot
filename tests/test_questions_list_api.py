@@ -297,6 +297,7 @@ async def test_a_lone_hash_is_no_search(client, db_session, authed, query):
     assert len(body["rows"]) == 2
 
 
+# Pins behaviour (guards against a regression); it was not written as a red test.
 async def test_number_search_takes_ascii_digits_only(client, db_session, authed):
     await _user(db_session)
     await _q(db_session, 4, text="Eins")
