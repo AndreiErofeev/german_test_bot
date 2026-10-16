@@ -30,4 +30,20 @@ test.describe("settings", () => {
     await expect(page.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
     await expect.poll(() => bodyBackground(page)).not.toBe(rgb(mint.light.bg));
   });
+
+  test("the Saved confirmation does not move the swatches", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const sky = page.getByRole("radio", { name: "Sky" });
+    await expect(sky).toBeVisible();
+    const before = await sky.boundingBox();
+
+    await page.getByRole("radio", { name: "Mint" }).click();
+    await expect(page.getByTestId("settings-save-status")).toBeVisible();
+
+    expect(await sky.boundingBox()).toEqual(before);
+
+    await page.getByRole("radio", { name: "Default" }).click();
+    await expect(page.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
+  });
 });

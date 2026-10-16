@@ -412,6 +412,26 @@ body {
   gap: 14px;
 }
 
+/* Save confirmation floats above the tab bar, so showing it never moves the controls. */
+.settings-screen__status {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .settings-screen__field {
   display: flex;
   flex-direction: column;

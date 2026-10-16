@@ -135,7 +135,7 @@ export function SettingsScreen({
       <p className="section-title">{strings.settingsTitle}</p>
 
       {saveState !== "idle" && (
-        <p className="notice__body" data-testid="settings-save-status">
+        <p className="settings-screen__status" role="status" data-testid="settings-save-status">
           {saveState === "saving" && strings.settingsSavingLabel}
           {saveState === "saved" && strings.settingsSavedLabel}
           {saveState === "error" && strings.settingsSaveErrorLabel}
