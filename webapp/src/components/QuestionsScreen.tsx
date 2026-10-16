@@ -63,9 +63,9 @@ export function QuestionsScreen({
 
   // Debounce: the list is searched after a pause in typing.
   useEffect(() => {
-    if (input === query) return;
+    if (input.trim() === query) return;
     const timer = setTimeout(() => {
-      scrollToTop();
+      if (input.trim() !== query) scrollToTop();
       setQuery(input.trim());
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);

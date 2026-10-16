@@ -288,4 +288,20 @@ describe("QuestionsScreen", () => {
 
     expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "100");
   });
+
+  it("keeps the scroll position when only trailing space is typed", async () => {
+    const { container } = renderScreen();
+    await screen.findByText("General #43");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "partei" } });
+    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "all", "partei"));
+    await screen.findByText("General #43");
+    const list = container.querySelector(".questions__list") as HTMLElement;
+    list.scrollTop = 250;
+    fireEvent.scroll(list);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "partei " } });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(250);
+  });
 });
