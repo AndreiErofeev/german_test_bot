@@ -435,7 +435,7 @@ body {
 }
 
 .settings-screen__status:empty {
-  display: none;
+  opacity: 0;
 }
 
 .settings-screen__field {
@@ -912,7 +912,14 @@ body {
   margin: 0 auto;
   padding: 6px 7px calc(7px + env(safe-area-inset-bottom));
   background: var(--c-surface);
-  border-top: 1px solid var(--c-border);
+  /* A chosen colour: the border takes the bar's own fill, so only Default shows a hairline. */
+  border-top: 1px solid var(--app-surface, var(--c-hint));
+}
+
+@supports (background: color-mix(in srgb, red 1%, transparent)) {
+  .tab-bar {
+    border-top-color: var(--app-surface, color-mix(in srgb, var(--c-hint) 30%, transparent));
+  }
 }
 
 .tab-bar__tab {

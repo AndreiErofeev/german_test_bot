@@ -31,6 +31,11 @@ for (const { key, scheme } of CASES) {
         await walkScreens(page, async (screen) => {
           screens.push(screen);
           expect.soft(await themeLeftovers(page, tokens), screen).toEqual([]);
+          if (screen === "home") {
+            // The bar follows the design: no visible border on a chosen colour.
+            await expect(page.getByRole("navigation")).toHaveCSS("border-top-width", "1px");
+            await expect(page.getByRole("navigation")).toHaveCSS("border-top-color", rgb(tokens.surface));
+          }
           if (screen === "practice") {
             const toggle = page.getByRole("switch", { name: "Translate" });
             await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -59,13 +64,19 @@ test.describe("Default in a light Telegram theme", () => {
     await expect(page.getByTestId("tab-home")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
   });
 
-  test("Exam button keeps its accent outline, the streak circle uses the text colour, the tab bar has a top border", async ({ page }) => {
+  test("Exam button keeps its accent outline, the streak circle uses the text colour, the tab bar has a hairline top border", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("home")).toBeVisible();
     await expect(page.locator(".btn--exam")).toHaveCSS("border-top-color", rgb(TG_THEMES.light.button_color));
     await expect(page.getByTestId("home-streak")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
     const bar = page.getByRole("navigation");
     await expect(bar).toHaveCSS("border-top-width", "1px");
-    await expect(bar).toHaveCSS("border-top-color", rgb(TG_THEMES.light.secondary_bg_color));
+    // Default has no guaranteed contrast between bar and page: a visible hairline.
+    const [border, fill] = await bar.evaluate((el) => [
+      getComputedStyle(el).borderTopColor,
+      getComputedStyle(el).backgroundColor,
+    ]);
+    expect(border).not.toBe(fill);
+    expect(border).not.toBe("rgba(0, 0, 0, 0)");
   });
 });

@@ -37,6 +37,8 @@ test.describe("settings", () => {
     const sky = page.getByRole("radio", { name: "Sky" });
     await expect(sky).toBeVisible();
     const before = await sky.boundingBox();
+    // The live region stays in the accessibility tree while empty.
+    await expect(page.getByTestId("settings-save-status")).toHaveCSS("display", "block");
 
     await page.getByRole("radio", { name: "Mint" }).click();
     await expect(page.getByTestId("settings-save-status")).toBeVisible();
