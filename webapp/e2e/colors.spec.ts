@@ -50,12 +50,12 @@ for (const { key, scheme } of CASES) {
 test.describe("Default in a light Telegram theme", () => {
   test.use({ tgScheme: "light", colorScheme: "light" });
 
-  test("keeps the Telegram track colour and gives pills the Telegram text colour", async ({ page }) => {
+  test("keeps the Telegram track colour and gives the active tab the Telegram text colour", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".mastery__bar-track").first()).toHaveCSS(
+    await expect(page.locator(".home__segment:not(.home__segment--on)").first()).toHaveCSS(
       "background-color",
       rgb(TG_THEMES.light.secondary_bg_color),
     );
-    await expect(page.getByTestId("settings-link")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
+    await expect(page.getByTestId("tab-home")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
   });
 });
