@@ -29,3 +29,10 @@ def due_questions_stmt(user_id: int, scopes: list[str], now: datetime) -> Select
             SrsState.due_at <= now,
         )
     )
+
+
+def due_queue_stmt(user_id: int, scopes: list[str], now: datetime) -> Select:
+    """Select the due questions in queue order: most overdue first, ties by question id."""
+    return due_questions_stmt(user_id, scopes, now).order_by(
+        SrsState.due_at.asc(), Question.id.asc()
+    )

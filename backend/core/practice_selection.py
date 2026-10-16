@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.due import due_questions_stmt, pool_scopes
+from backend.core.due import due_questions_stmt, due_queue_stmt, pool_scopes
 from backend.core.models import Attempt, Question, SrsState
 
 # Interleave policy: every NEW_QUESTION_EVERY-th practice attempt serves an
@@ -96,6 +96,5 @@ async def pick_next_due_question(
     now: datetime | None = None,
 ) -> Question | None:
     """Return the most overdue question of the user's due set, or None when none is due."""
-    stmt = due_questions_stmt(user_id, pool_scopes(bundesland), now or datetime.now(tz=UTC))
-    stmt = stmt.order_by(SrsState.due_at.asc()).limit(1)
+    stmt = due_queue_stmt(user_id, pool_scopes(bundesland), now or datetime.now(tz=UTC)).limit(1)
     return (await session.execute(stmt)).scalar_one_or_none()

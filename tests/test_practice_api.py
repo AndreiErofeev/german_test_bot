@@ -776,3 +776,78 @@ async def test_practice_next_rejects_an_unknown_source(
     response = await client.get("/api/practice/next?source=bogus", headers=headers)
 
     assert response.status_code == 422
+
+
+async def test_due_set_excludes_a_question_of_another_bundesland(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
+    own = await _seed_question(db_session, catalog_number=1)
+    foreign = await _seed_question(db_session, catalog_number=1, scope="BE")
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    for question in (own, foreign):
+        db_session.add(SrsState(user_id=user.id, question_id=question.id, due_at=past))
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    dashboard = (await client.get("/api/me/dashboard", headers=headers)).json()
+    served = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert [row["question_id"] for row in listed] == [own.id]
+    assert dashboard["due_count"] == 1
+    assert served["question_id"] == own.id
+
+
+async def test_due_practice_serves_most_overdue_first_and_a_wrong_answer_goes_last(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    first = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    assert first["question_id"] == due_oldest.id
+    wrong = await client.post(
+        "/api/practice/answer",
+        headers=headers,
+        json={"question_id": due_oldest.id, "chosen_index": 1},
+    )
+    assert wrong.json()["is_correct"] is False
+    second = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    assert second["question_id"] == due_newer.id
+    await client.post(
+        "/api/practice/answer",
+        headers=headers,
+        json={"question_id": due_newer.id, "chosen_index": 0},
+    )
+
+    # The wrongly answered question is still due and is served after the others.
+    third = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    assert third["question_id"] == due_oldest.id
+    assert [row["question_id"] for row in listed] == [due_oldest.id]
+
+
+async def test_due_questions_with_equal_due_time_come_in_question_id_order(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    questions = [await _seed_question(db_session, catalog_number=n) for n in (1, 2, 3)]
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    for question in reversed(questions):  # insert the highest id first
+        db_session.add(SrsState(user_id=user.id, question_id=question.id, due_at=past))
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    served = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert [row["question_id"] for row in listed] == [q.id for q in questions]
+    assert served["question_id"] == questions[0].id

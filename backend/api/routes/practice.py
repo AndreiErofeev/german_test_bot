@@ -68,7 +68,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api.auth import get_current_user
 from backend.bot.handlers.practice import REAL_TRANSLATION_LANGS
 from backend.core.db import get_session
-from backend.core.due import due_questions_stmt, pool_scopes
+from backend.core.due import due_queue_stmt, pool_scopes
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import (
@@ -76,7 +76,6 @@ from backend.core.models import (
     Question,
     QuestionMark,
     QuestionTranslation,
-    SrsState,
     User,
 )
 from backend.core.practice_selection import pick_next_due_question, pick_next_question
@@ -163,8 +162,8 @@ async def get_due_questions(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     """List the user's due questions, most overdue first, as label rows."""
-    stmt = due_questions_stmt(user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC))
-    questions = (await session.execute(stmt.order_by(SrsState.due_at.asc()))).scalars().all()
+    stmt = due_queue_stmt(user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC))
+    questions = (await session.execute(stmt)).scalars().all()
     marked_ids = set(
         await session.scalars(
             select(QuestionMark.question_id).where(QuestionMark.user_id == user.id)
