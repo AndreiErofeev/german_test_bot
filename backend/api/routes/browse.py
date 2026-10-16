@@ -42,7 +42,7 @@ from __future__ import annotations
 import random
 from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,7 +62,7 @@ router = APIRouter(prefix="/api/questions")
 @router.get("/list")
 async def list_pool_questions(
     filter: ListFilter = "all",
-    q: str = "",
+    q: str = Query("", max_length=100),
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:

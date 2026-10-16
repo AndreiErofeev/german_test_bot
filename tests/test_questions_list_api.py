@@ -284,3 +284,37 @@ async def test_long_text_is_cut_to_a_preview(client, db_session, authed):
     preview = body["rows"][0]["text_de"]
     assert len(preview) <= 200
     assert preview.endswith("…")
+
+
+@pytest.mark.parametrize("query", ["#", "#  ", " # "])
+async def test_a_lone_hash_is_no_search(client, db_session, authed, query):
+    await _user(db_session)
+    await _q(db_session, 1)
+    await _q(db_session, 2)
+
+    body = await _get(client, authed, q=query)
+
+    assert len(body["rows"]) == 2
+
+
+async def test_number_search_takes_ascii_digits_only(client, db_session, authed):
+    await _user(db_session)
+    await _q(db_session, 4, text="Eins")
+    await _q(db_session, 5, text="Zwei ٤")  # Arabic-indic digit four in the text
+
+    # "٤" is a digit for str.isdigit, but is not a catalog number: text only
+    body = await _get(client, authed, q="٤")
+    hashed = await _get(client, authed, q="#٤")
+
+    assert [r["catalog_number"] for r in body["rows"]] == [5]
+    assert hashed["rows"] == []
+
+
+async def test_query_longer_than_100_characters_is_rejected(client, db_session, authed):
+    await _user(db_session)
+
+    ok = await client.get("/api/questions/list", params={"q": "a" * 100}, headers=authed)
+    too_long = await client.get("/api/questions/list", params={"q": "a" * 101}, headers=authed)
+
+    assert ok.status_code == 200
+    assert too_long.status_code == 422

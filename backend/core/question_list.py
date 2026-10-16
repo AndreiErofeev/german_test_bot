@@ -67,14 +67,18 @@ def _preview(text: str) -> str:
     return text[: PREVIEW_LIMIT - 1].rstrip() + "…"
 
 
+def _is_number(text: str) -> bool:
+    return text.isascii() and text.isdigit()
+
+
 def _matches(query: str, question: Question) -> bool:
     """``#43`` finds catalog numbers starting with 43. Digits alone find the
     same plus German text containing them. Other text finds German text only.
     """
     if query.startswith("#"):
         digits = query[1:].strip()
-        return digits.isdigit() and str(question.catalog_number).startswith(digits)
-    if query.isdigit() and str(question.catalog_number).startswith(query):
+        return _is_number(digits) and str(question.catalog_number).startswith(digits)
+    if _is_number(query) and str(question.catalog_number).startswith(query):
         return True
     return text_matches(query, question.text_de)
 
@@ -124,6 +128,8 @@ async def list_questions(
     )
 
     query = query.strip()
+    if query.startswith("#") and not query[1:].strip():
+        query = ""  # a lone "#" is no search yet
     rows: list[QuestionRowData] = []
     seen_count = 0
     for position, question in enumerate(questions, start=1):
