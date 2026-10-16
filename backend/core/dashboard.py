@@ -17,6 +17,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
 
@@ -137,13 +138,7 @@ async def build_dashboard(
             .where(SrsState.user_id == user.id, SrsState.question_id.in_(pool_ids))
         )
         due_count = await session.scalar(
-            select(func.count())
-            .select_from(SrsState)
-            .where(
-                SrsState.user_id == user.id,
-                SrsState.question_id.in_(pool_ids),
-                SrsState.due_at <= now,
-            )
+            select(func.count()).select_from(due_questions_stmt(user.id, scopes, now).subquery())
         )
     coverage = (coverage_count or 0) / pool_size if pool_size else 0.0
 
