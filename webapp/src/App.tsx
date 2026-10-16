@@ -2,32 +2,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
-import { Dashboard } from "./components/Dashboard";
+import { Home } from "./components/Home";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
 import { MarkedScreen } from "./components/MarkedScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { TabBar, type Tab } from "./components/TabBar";
 import { stringsFor } from "./i18n";
 import { applyTelegramTheme, applyThemeVars, getInitData, getTelegramWebApp } from "./telegram";
 import type { DashboardResponse } from "./types";
+import { useBackButton } from "./useBackButton";
 
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; data: DashboardResponse }
   | { status: "error" };
 
-// No router library (issue #11 resolution): a single view switch. Leaving
-// practice/exam/feedback/settings/marked/browse always returns to
-// "dashboard" and refetches it, so it reflects attempts (or feedback,
-// settings, or mark changes) just recorded by the flow the user was in.
-type View = "dashboard" | "practice" | "exam" | "feedback" | "settings" | "marked" | "browse";
+// No router library: a tab (Home, Questions, Saved, Settings) plus an optional
+// full-screen flow on top of it. Telegram's Back button closes the flow and
+// returns to the tab it was opened from; the dashboard is refetched then, so
+// it reflects attempts, feedback, settings and mark changes just made.
+type Flow = "practice" | "exam" | "feedback";
 
 export default function App() {
   const initData = getInitData();
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [view, setView] = useState<View>("dashboard");
+  const [tab, setTab] = useState<Tab>("home");
+  const [flow, setFlow] = useState<Flow | null>(null);
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
@@ -39,17 +42,38 @@ export default function App() {
     setBgColor(key);
   }
 
+  // Same for the interface language.
+  const langEpoch = useRef(0);
+  // Only the latest dashboard request may change the state.
+  const requestSeq = useRef(0);
+
   const loadDashboard = useCallback(() => {
     if (!initData) return;
     const epochAtStart = bgEpoch.current;
+    const langEpochAtStart = langEpoch.current;
+    const seq = ++requestSeq.current;
     fetchDashboard(initData)
       .then((data) => {
-        setState({ status: "ready", data });
+        if (seq !== requestSeq.current) return;
+        setState((prev) =>
+          prev.status === "ready" && langEpoch.current !== langEpochAtStart
+            ? { status: "ready", data: { ...data, ui_lang: prev.data.ui_lang } }
+            : { status: "ready", data },
+        );
         // The colour rides on the dashboard payload, which App loads anyway.
         if (bgEpoch.current === epochAtStart) setBgColor(data.bg_color);
       })
-      .catch(() => setState({ status: "error" }));
+      .catch(() => {
+        if (seq !== requestSeq.current) return;
+        // A failed refresh keeps what is already shown.
+        setState((prev) => (prev.status === "ready" ? prev : { status: "error" }));
+      });
   }, [initData]);
+
+  function retryLoad() {
+    setState({ status: "loading" });
+    loadDashboard();
+  }
 
   useEffect(() => {
     if (!initData) return;
@@ -69,62 +93,44 @@ export default function App() {
     return () => webApp.offEvent?.("themeChanged", onThemeChanged);
   }, [bgColor]);
 
+  // A double tap on Back must leave the flow once.
+  const flowRef = useRef<Flow | null>(null);
+  flowRef.current = flow;
+  const exitFlow = useCallback(() => {
+    if (flowRef.current === null) return;
+    flowRef.current = null;
+    setFlow(null);
+    loadDashboard();
+  }, [loadDashboard]);
+
+  function selectTab(next: Tab) {
+    if (next === tab) return;
+    setTab(next);
+    loadDashboard();
+  }
+
+  // Hooks run before any early return.
+  const hasNativeBack = useBackButton(flow ? exitFlow : null);
+
   if (!initData) {
     return <OpenInTelegramNotice />;
   }
 
-  function exitToDashboard() {
-    setView("dashboard");
-    loadDashboard();
-  }
-
-  if (view === "practice" && state.status === "ready") {
+  if (flow && state.status === "ready") {
+    const { ui_lang: uiLang, ads_enabled: adsEnabled } = state.data;
     return (
-      <PracticeScreen
-        initData={initData}
-        uiLang={state.data.ui_lang}
-        adsEnabled={state.data.ads_enabled}
-        onExit={exitToDashboard}
-      />
-    );
-  }
-
-  if (view === "exam" && state.status === "ready") {
-    return <ExamScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />;
-  }
-
-  if (view === "feedback" && state.status === "ready") {
-    return (
-      <FeedbackScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
-    );
-  }
-
-  if (view === "marked" && state.status === "ready") {
-    return (
-      <MarkedScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
-    );
-  }
-
-  if (view === "browse" && state.status === "ready") {
-    return (
-      <BrowseScreen initData={initData} uiLang={state.data.ui_lang} onExit={exitToDashboard} />
-    );
-  }
-
-  if (view === "settings" && state.status === "ready") {
-    return (
-      <SettingsScreen
-        initData={initData}
-        uiLang={state.data.ui_lang}
-        onExit={exitToDashboard}
-        onOpenFeedback={() => setView("feedback")}
-        onBgColorChange={changeBgColor}
-        onUiLangChange={(lang) =>
-          setState((prev) =>
-            prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,
-          )
-        }
-      />
+      <>
+        {!hasNativeBack && (
+          <button className="btn btn--text flow-back" onClick={exitFlow}>
+            {stringsFor(uiLang).backButton}
+          </button>
+        )}
+        {flow === "practice" && (
+          <PracticeScreen initData={initData} uiLang={uiLang} adsEnabled={adsEnabled} />
+        )}
+        {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} />}
+        {flow === "feedback" && <FeedbackScreen initData={initData} uiLang={uiLang} />}
+      </>
     );
   }
 
@@ -142,19 +148,46 @@ export default function App() {
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
+        <button className="btn btn--primary" onClick={retryLoad}>
+          {strings.retryButton}
+        </button>
       </div>
     );
   }
 
+  const { data } = state;
   return (
-    <Dashboard
-      data={state.data}
-      onStartPractice={() => setView("practice")}
-      onStartExam={() => setView("exam")}
-      onOpenFeedback={() => setView("feedback")}
-      onOpenSettings={() => setView("settings")}
-      onOpenMarked={() => setView("marked")}
-      onOpenBrowse={() => setView("browse")}
-    />
+    <>
+      {tab === "home" && (
+        <Home
+          data={data}
+          onStartPractice={() => setFlow("practice")}
+          onStartExam={() => setFlow("exam")}
+          onOpenSettings={() => selectTab("settings")}
+        />
+      )}
+      {tab === "questions" && <BrowseScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "saved" && <MarkedScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "settings" && (
+        <SettingsScreen
+          initData={initData}
+          uiLang={data.ui_lang}
+          onOpenFeedback={() => setFlow("feedback")}
+          onBgColorChange={changeBgColor}
+          onUiLangChange={(lang) => {
+            langEpoch.current += 1;
+            setState((prev) =>
+              prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,
+            );
+          }}
+        />
+      )}
+      <TabBar
+        active={tab}
+        savedCount={data.marked_count}
+        strings={stringsFor(data.ui_lang)}
+        onSelect={selectTab}
+      />
+    </>
   );
 }

@@ -74,103 +74,11 @@ body {
   padding: 16px;
 }
 
-.dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
 .section-title {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 10px;
   color: var(--c-text);
-}
-
-/* Readiness hero */
-.readiness-hero {
-  text-align: center;
-  padding: 24px 16px;
-  background: var(--c-surface);
-  border-radius: 16px;
-}
-
-.readiness-hero__value {
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.readiness-hero__label {
-  margin-top: 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.readiness-hero__subtitle {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--c-hint);
-}
-
-/* Stat row */
-.stat-row {
-  display: flex;
-  gap: 12px;
-}
-
-.stat-row__item {
-  flex: 1;
-  text-align: center;
-  padding: 14px 8px;
-  background: var(--c-surface);
-  border-radius: 12px;
-}
-
-.stat-row__value {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.stat-row__unit {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--c-hint);
-}
-
-.stat-row__label {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--c-hint);
-}
-
-/* Mastery bars */
-.mastery__row {
-  margin-bottom: 12px;
-}
-
-.mastery__row-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
-.mastery__row-count {
-  color: var(--c-hint);
-}
-
-.mastery__bar-track {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--c-track);
-  overflow: hidden;
-}
-
-.mastery__bar-fill {
-  height: 100%;
-  background: var(--c-accent);
-  border-radius: 4px;
 }
 
 /* Weakest questions */
@@ -248,25 +156,11 @@ body {
   margin-bottom: 10px;
 }
 
-.dashboard > .btn--text {
-  align-self: stretch;
-  padding: 12px 16px;
-  border-radius: 12px;
-}
-
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.dashboard__actions {
-  display: flex;
-  gap: 12px;
-}
-
-.dashboard__actions .btn {
-  flex: 1;
-}
 
 /* Practice / exam question card */
 .question-card {
@@ -516,6 +410,32 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* room for the floating save pill above the last row */
+  padding-bottom: 48px;
+}
+
+/* Save confirmation floats above the tab bar, so showing it never moves the controls. */
+.settings-screen__status {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.settings-screen__status:empty {
+  opacity: 0;
 }
 
 .settings-screen__field {
@@ -703,4 +623,381 @@ body {
 
 .swatch--default {
   background: linear-gradient(135deg, var(--tg-theme-bg-color) 55%, var(--tg-theme-button-color) 55%);
+}
+
+/* Home: spacing follows the design frame (375 wide): 24px between blocks,
+   dividers with 25px above and 24px below. */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 0 4px;
+}
+
+.home__eyebrow {
+  margin: 0 0 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0.08em;
+  color: var(--c-hint);
+}
+
+.home__title {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 33px;
+}
+
+.home__circles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 4vw, 15px);
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.home__dial {
+  position: relative;
+  flex: 111 1 0;
+  max-width: 111px;
+  aspect-ratio: 1;
+}
+
+.home__dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.home__dial-track,
+.home__dial-arc {
+  fill: none;
+  stroke-width: 9;
+}
+
+.home__dial-track {
+  stroke: var(--c-border);
+}
+
+.home__dial-arc {
+  stroke: var(--c-accent);
+  stroke-linecap: round;
+}
+
+.home__dial-text,
+.home__circle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.home__dial-text {
+  position: absolute;
+  inset: 0;
+}
+
+.home__circle {
+  flex: 97 1 0;
+  max-width: 97px;
+  aspect-ratio: 1;
+  gap: 3px;
+  border-radius: 50%;
+}
+
+.home__circle--tint {
+  border: 1.5px solid var(--c-border);
+  background: var(--c-tint);
+  color: var(--c-text);
+}
+
+.home__circle--accent {
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+}
+
+.home__circle-value {
+  font-size: clamp(22px, 8vw, 30px);
+  font-weight: 700;
+  line-height: 1.23;
+}
+
+.home__dial .home__circle-value {
+  font-size: clamp(24px, 8.5vw, 32px);
+  line-height: 1.22;
+}
+
+.home__circle-label {
+  max-width: 86%;
+  text-wrap: balance;
+  font-size: clamp(10px, 3vw, 11px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.home__dial .home__circle-label {
+  color: var(--c-hint);
+}
+
+.home__explored {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home__explored-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.home__explored-count {
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--c-accent);
+}
+
+.home__segments {
+  display: flex;
+  gap: 3px;
+}
+
+.home__segment {
+  flex: 1;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--c-border);
+}
+
+.home__segment--on {
+  background: var(--c-accent);
+}
+
+.home__explored-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--c-hint);
+}
+
+.home__review {
+  display: block;
+  padding: 25px 0 0;
+  border: none;
+  border-top: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home__review-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  padding-right: 12px;
+}
+
+.home__review-icon {
+  flex: none;
+  overflow: visible;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home__review-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.home__review-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.home__review-sub {
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--c-hint);
+}
+
+.home__review-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--c-hint);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home__actions {
+  display: flex;
+  gap: 11px;
+}
+
+.home__actions .btn {
+  flex: 1;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.home__actions .btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home__actions .btn--exam {
+  border-color: var(--c-accent);
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-weight: 700;
+}
+
+.home > .btn--text {
+  align-self: stretch;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* Tab bar: fixed at the bottom; the page content scrolls above it. */
+#root:has(.tab-bar) {
+  padding-top: 14px;
+  padding-bottom: calc(78px + env(safe-area-inset-bottom));
+}
+
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 6px 7px calc(7px + env(safe-area-inset-bottom));
+  background: var(--c-surface);
+  /* A chosen colour: the border takes the bar's own fill, so only Default shows a hairline. */
+  border-top: 1px solid var(--app-surface, var(--c-hint));
+}
+
+@supports (background: color-mix(in srgb, red 1%, transparent)) {
+  .tab-bar {
+    border-top-color: var(--app-surface, color-mix(in srgb, var(--c-hint) 30%, transparent));
+  }
+}
+
+.tab-bar__tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  height: 50px;
+  padding: 8px 0 7px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-hint);
+  font-size: 10px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.tab-bar__tab span {
+  max-width: 100%;
+  line-height: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-bar__tab {
+  min-width: 0;
+}
+
+.tab-bar__tab svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-bar__tab--active {
+  background: var(--c-tint);
+  color: var(--c-pill-text);
+  font-weight: 600;
+}
+
+/* Narrow phones: Home and the tab bar shrink so every label fits. */
+@media (max-width: 359px) {
+  .home {
+    padding: 0;
+  }
+
+  .home__circles {
+    gap: 8px;
+  }
+
+  .home__circle,
+  .home__dial-text {
+    gap: 1px;
+  }
+
+  .home__circle-value,
+  .home__dial .home__circle-value {
+    font-size: 22px;
+  }
+
+  .home__circle-label {
+    font-size: 9px;
+  }
+
+  .tab-bar__tab {
+    font-size: 9px;
+  }
+
+  .tab-bar {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }

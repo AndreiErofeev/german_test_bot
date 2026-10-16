@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS } from "../bgColor";
 import type { SettingsResponse } from "../types";
@@ -42,7 +42,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -70,7 +70,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -89,7 +89,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -107,7 +107,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -132,7 +132,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -166,7 +166,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -192,7 +192,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -218,7 +218,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={onUiLangChange}
         onBgColorChange={noop}
@@ -241,7 +241,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -267,7 +267,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -293,7 +293,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={onOpenFeedback}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -306,49 +306,22 @@ describe("SettingsScreen", () => {
     expect(onOpenFeedback).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onExit when the back button is clicked", async () => {
+  it("has no back or Done button, since Settings is a tab root", async () => {
     vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    const onExit = vi.fn();
 
     render(
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={onExit}
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
       />,
     );
-    await waitFor(() => expect(screen.getByText("Back to dashboard")).toBeInTheDocument());
+    await screen.findByRole("radiogroup", { name: "Color" });
 
-    fireEvent.click(screen.getByText("Back to dashboard"));
-
-    expect(onExit).toHaveBeenCalledTimes(1);
-  });
-
-  it("calls onExit when the Done button at the bottom is clicked", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    const onExit = vi.fn();
-
-    render(
-      <SettingsScreen
-        initData="x"
-        uiLang="en"
-        onExit={onExit}
-        onOpenFeedback={noop}
-        onUiLangChange={noop}
-        onBgColorChange={noop}
-      />,
-    );
-    const done = await screen.findByRole("button", { name: "Done" });
-    // it is the screen's last control
-    const buttons = screen.getAllByRole("button");
-    expect(buttons[buttons.length - 1]).toBe(done);
-
-    fireEvent.click(done);
-
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
   });
 
   it("renders localized strings for a non-English uiLang", async () => {
@@ -358,7 +331,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="de"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -368,7 +341,6 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(screen.getByText("Einstellungen")).toBeInTheDocument());
     expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
     expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
   });
 
   // --- background colour ------------------------------------------------------------
@@ -378,7 +350,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={onBgColorChange}
@@ -506,5 +478,203 @@ describe("SettingsScreen", () => {
     resolvePatch({ ...baseSettings, bg_color: "rose" });
     await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).not.toBeDisabled());
     expect(screen.getByRole("radio", { name: "Rose" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("SettingsScreen save confirmation", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  async function renderReady() {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const view = render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onOpenFeedback={noop}
+        onUiLangChange={noop}
+        onBgColorChange={noop}
+      />,
+    );
+    await act(async () => {});
+    return view;
+  }
+
+  async function pickState(value: string) {
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Federal state (Bundesland)"), { target: { value } });
+    });
+  }
+
+  const status = () => screen.getByTestId("settings-save-status");
+
+  it("keeps the live region mounted and empty before any save", async () => {
+    await renderReady();
+
+    expect(status()).toHaveAttribute("role", "status");
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("hides the Saved line after about 2 seconds", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    await renderReady();
+
+    await pickState("BY");
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(1900));
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(200));
+
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("restarts the timer on a new save", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    await renderReady();
+
+    await pickState("BY");
+    await act(async () => void vi.advanceTimersByTime(1500));
+    await pickState("NW");
+    await act(async () => void vi.advanceTimersByTime(1500));
+    expect(status()).toHaveTextContent("Saved");
+    await act(async () => void vi.advanceTimersByTime(600));
+
+    expect(status()).toHaveTextContent("");
+  });
+
+  it("keeps the error until the next save", async () => {
+    vi.mocked(patchSettings).mockRejectedValueOnce(new Error("offline"));
+    await renderReady();
+
+    await pickState("BY");
+    await act(async () => void vi.advanceTimersByTime(10_000));
+
+    expect(status()).toHaveTextContent("Couldn't save");
+  });
+
+  it("leaves no timer behind after unmount", async () => {
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bundesland: "BY" });
+    const { unmount } = await renderReady();
+    await pickState("BY");
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  function deferredSave() {
+    let resolve: (value: SettingsResponse) => void = () => {};
+    let reject: (reason: unknown) => void = () => {};
+    const promise = new Promise<SettingsResponse>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("keeps Saving while a newer save runs when an older one resolves late", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+    await act(async () => void vi.advanceTimersByTime(5000));
+
+    expect(status()).toHaveTextContent("Saving");
+  });
+
+  it("keeps the error of a newer save after an older one resolved late", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+    await act(async () => second.reject(new Error("offline")));
+    await act(async () => void vi.advanceTimersByTime(5000));
+
+    expect(status()).toHaveTextContent("Couldn't save");
+  });
+
+  it("does not let a late older save overwrite the newer data", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => second.resolve({ ...baseSettings, bundesland: "NW" }));
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+
+    expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("NW");
+  });
+
+  it("arms no timer when a save resolves after unmount", async () => {
+    const first = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise);
+    const { unmount } = await renderReady();
+    await pickState("BY");
+
+    unmount();
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  async function renderWithSpies() {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onBgColorChange = vi.fn();
+    const onUiLangChange = vi.fn();
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onOpenFeedback={noop}
+        onUiLangChange={onUiLangChange}
+        onBgColorChange={onBgColorChange}
+      />,
+    );
+    await act(async () => {});
+    onBgColorChange.mockClear();
+    onUiLangChange.mockClear();
+    return { onBgColorChange, onUiLangChange };
+  }
+
+  it("reports the colour when a later language save answers after the colour save", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { onBgColorChange } = await renderWithSpies();
+
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Mint" })));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Language"), { target: { value: "de" } });
+    });
+    await act(async () => first.resolve({ ...baseSettings, bg_color: "mint" }));
+    await act(async () => second.resolve({ ...baseSettings, bg_color: "mint", ui_lang: "de" }));
+
+    expect(onBgColorChange).toHaveBeenLastCalledWith("mint");
+  });
+
+  it("reports the language when a later Bundesland save answers after the language save", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { onUiLangChange } = await renderWithSpies();
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Language"), { target: { value: "de" } });
+    });
+    await pickState("BY");
+    await act(async () => first.resolve({ ...baseSettings, ui_lang: "de" }));
+    await act(async () => second.resolve({ ...baseSettings, bundesland: "BY", ui_lang: "de" }));
+
+    expect(onUiLangChange).toHaveBeenLastCalledWith("de");
   });
 });

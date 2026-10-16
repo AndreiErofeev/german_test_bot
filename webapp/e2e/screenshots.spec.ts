@@ -19,6 +19,9 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
   const shots = new Map<string, string[]>(); // "screen/scheme" -> files
   const patch = (data: object) =>
     request.patch("/api/me/settings", { headers: { Authorization: `tma ${initData}` }, data });
+  const originalUiLang = (
+    await (await request.get("/api/me/settings", { headers: { Authorization: `tma ${initData}` } })).json()
+  ).ui_lang;
   // One switch off, so the settings shots show both switch states.
   expect((await patch({ auto_unmark_correct: false })).ok()).toBe(true);
   try {
@@ -87,6 +90,26 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
       }
     }
 
+    // One Home sheet in Russian, so the owner sees a non-English layout.
+    expect((await patch({ ui_lang: "ru" })).ok()).toBe(true);
+    for (const key of COLORS) {
+      const context = await browser.newContext({
+        colorScheme: "light",
+        viewport: { width: 390, height: 844 },
+        baseURL,
+      });
+      const page = await context.newPage();
+      await installTelegramShim(page, initData, "light");
+      await page.goto("/");
+      await saveBgColor(page, initData, key === "default" ? null : key);
+      await page.goto("/");
+      await expect(page.getByTestId("home")).toBeVisible();
+      const file = path.join(OUT, "light", key, "home-ru.png");
+      await page.screenshot({ path: file, fullPage: true });
+      shots.set("home-ru/light", [...(shots.get("home-ru/light") ?? []), file]);
+      await context.close();
+    }
+
     // Contact sheets: one row of all colours per screen and scheme.
     const sheet = await browser.newPage({
       viewport: { width: 390 * COLORS.length + 8 * (COLORS.length + 1), height: 900 },
@@ -107,6 +130,6 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
     }
   } finally {
     // Leave the e2e user as the other specs expect it.
-    await patch({ auto_unmark_correct: true, bg_color: null });
+    await patch({ auto_unmark_correct: true, bg_color: null, ui_lang: originalUiLang });
   }
 });

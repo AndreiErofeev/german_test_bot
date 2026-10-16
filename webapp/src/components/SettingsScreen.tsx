@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS, type ColorTokens, colorTokens } from "../bgColor";
 import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
@@ -11,6 +11,9 @@ type LoadState =
   | { status: "error" };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+
+// How long the "Saved" confirmation stays visible.
+const SAVED_VISIBLE_MS = 2000;
 
 // Mirrors backend/core/bundesland.py BUNDESLAENDER (code -> German name);
 // shown as-is in every UI language, same as the bot's Bundesland keyboard.
@@ -51,20 +54,19 @@ function reminderOptionValue(hour: number): string {
 export function SettingsScreen({
   initData,
   uiLang,
-  onExit,
   onOpenFeedback,
   onUiLangChange,
   onBgColorChange,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
   onOpenFeedback: () => void;
   onUiLangChange: (lang: string | null) => void;
   onBgColorChange: (key: string | null) => void;
 }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Bumped on Telegram themeChanged so the swatches redraw in the new shade.
   const [, setThemeEpoch] = useState(0);
 
@@ -92,16 +94,38 @@ export function SettingsScreen({
   const effectiveUiLang = state.status === "ready" ? state.data.ui_lang : uiLang;
   const strings = stringsFor(effectiveUiLang);
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(hideTimer.current);
+    };
+  }, []);
+
+  // Only the latest save may change the state; an older answer is ignored.
+  const saveSeq = useRef(0);
+
   function save(patch: SettingsPatch) {
+    const id = ++saveSeq.current;
+    clearTimeout(hideTimer.current);
     setSaveState("saving");
     patchSettings(initData, patch)
       .then((data) => {
+        if (!alive.current || id !== saveSeq.current) return;
         setState({ status: "ready", data });
         setSaveState("saved");
-        if ("ui_lang" in patch) onUiLangChange(data.ui_lang);
-        if ("bg_color" in patch) onBgColorChange(data.bg_color);
+        clearTimeout(hideTimer.current);
+        hideTimer.current = setTimeout(() => setSaveState("idle"), SAVED_VISIBLE_MS);
+        // The latest answer is the server's state after every earlier save too.
+        onUiLangChange(data.ui_lang);
+        onBgColorChange(data.bg_color);
       })
-      .catch(() => setSaveState("error"));
+      .catch(() => {
+        if (!alive.current || id !== saveSeq.current) return;
+        clearTimeout(hideTimer.current);
+        setSaveState("error");
+      });
   }
 
   if (state.status === "loading") {
@@ -134,18 +158,13 @@ export function SettingsScreen({
 
   return (
     <div className="settings-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.backToDashboardButton}
-      </button>
       <p className="section-title">{strings.settingsTitle}</p>
 
-      {saveState !== "idle" && (
-        <p className="notice__body" data-testid="settings-save-status">
-          {saveState === "saving" && strings.settingsSavingLabel}
-          {saveState === "saved" && strings.settingsSavedLabel}
-          {saveState === "error" && strings.settingsSaveErrorLabel}
-        </p>
-      )}
+      <p className="settings-screen__status" role="status" data-testid="settings-save-status">
+        {saveState === "saving" && strings.settingsSavingLabel}
+        {saveState === "saved" && strings.settingsSavedLabel}
+        {saveState === "error" && strings.settingsSaveErrorLabel}
+      </p>
 
       <label className="settings-screen__field">
         <span>{strings.settingsUiLangLabel}</span>
@@ -281,11 +300,6 @@ export function SettingsScreen({
 
       <button className="btn btn--text" onClick={onOpenFeedback} data-testid="feedback-link">
         {strings.feedbackLinkLabel}
-      </button>
-
-      {/* Settings save on change; Done just leaves, same as the top back link. */}
-      <button className="btn btn--primary" onClick={onExit}>
-        {strings.settingsDoneButton}
       </button>
     </div>
   );

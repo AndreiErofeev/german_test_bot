@@ -27,19 +27,17 @@ type PracticeState =
   | { status: "error" };
 
 // Practice loop (issue #11): GET next -> render -> POST answer -> reveal
-// (+ optional Why?) -> Next fetches the next question, or Stop leaves the
-// flow. `no_more` renders a friendly done-state with the between-sessions
-// ad placeholder (design §6); `onExit` always returns to the dashboard.
+// (+ optional Why?) -> Next fetches the next question. `no_more` renders a
+// friendly done-state with the between-sessions ad placeholder (design §6).
+// Telegram's Back button leaves the flow.
 export function PracticeScreen({
   initData,
   uiLang,
   adsEnabled,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
   adsEnabled: boolean;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<PracticeState>({ status: "loading" });
@@ -141,9 +139,6 @@ export function PracticeScreen({
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -153,9 +148,6 @@ export function PracticeScreen({
       <div className="practice-screen practice-screen--done" data-testid="practice-done">
         <p className="notice__title">{strings.practiceDoneTitle}</p>
         <p className="notice__body">{strings.practiceDoneBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
         <AdBanner adsEnabled={adsEnabled} />
       </div>
     );
@@ -172,9 +164,6 @@ export function PracticeScreen({
   return (
     <div className="practice-screen">
       <div className="practice-screen__header">
-        <button className="btn btn--text" onClick={onExit}>
-          {strings.stopButton}
-        </button>
         <div className="practice-screen__header-end">
           {hasTranslationLang && (
             <button

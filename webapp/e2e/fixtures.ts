@@ -59,6 +59,9 @@ export async function installTelegramShim(page: Page, initData: string, scheme: 
     ({ data, scheme, params }) => {
       const chrome: Record<string, string> = {};
       (window as unknown as { __tgChrome: unknown }).__tgChrome = chrome;
+      // Records the native Back button: visibility and the registered handlers.
+      const back = { visible: false, handlers: new Set<() => void>() };
+      (window as unknown as { __tgBack: unknown }).__tgBack = back;
       (window as unknown as { Telegram: unknown }).Telegram = {
         WebApp: {
           initData: data,
@@ -69,6 +72,12 @@ export async function installTelegramShim(page: Page, initData: string, scheme: 
           setHeaderColor: (c: string) => (chrome.header = c),
           setBackgroundColor: (c: string) => (chrome.background = c),
           setBottomBarColor: (c: string) => (chrome.bottomBar = c),
+          BackButton: {
+            show: () => (back.visible = true),
+            hide: () => (back.visible = false),
+            onClick: (h: () => void) => back.handlers.add(h),
+            offClick: (h: () => void) => back.handlers.delete(h),
+          },
           ready: () => {},
           expand: () => {},
         },
@@ -77,6 +86,16 @@ export async function installTelegramShim(page: Page, initData: string, scheme: 
     { data: initData, scheme, params: scheme ? TG_THEMES[scheme] : null },
   );
 }
+
+type BackState = { visible: boolean; handlers: Set<() => void> };
+
+// Whether the app currently shows Telegram's Back button.
+export const backVisible = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as { __tgBack: BackState }).__tgBack.visible);
+
+// Taps Telegram's Back button: runs every registered handler.
+export const pressBack = (page: Page): Promise<void> =>
+  page.evaluate(() => (window as unknown as { __tgBack: BackState }).__tgBack.handlers.forEach((h) => h()));
 
 // Saves a colour for the e2e user straight through the API.
 export async function saveBgColor(page: Page, initData: string, color: string | null): Promise<void> {

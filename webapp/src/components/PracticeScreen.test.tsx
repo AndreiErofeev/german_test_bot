@@ -58,7 +58,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
 
     render(
-      <PracticeScreen initData="x" uiLang="en" adsEnabled={true} onExit={() => {}} />,
+      <PracticeScreen initData="x" uiLang="en" adsEnabled={true} />,
     );
 
     await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
@@ -70,7 +70,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
 
     render(
-      <PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />,
+      <PracticeScreen initData="x" uiLang="en" adsEnabled={false} />,
     );
 
     await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
@@ -87,7 +87,7 @@ describe("PracticeScreen", () => {
     };
     vi.mocked(submitPracticeAnswer).mockResolvedValue(answerResponse);
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
@@ -115,7 +115,7 @@ describe("PracticeScreen", () => {
       marked: false,
     });
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Satzung"));
     await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
@@ -133,7 +133,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: false });
     vi.mocked(markQuestion).mockResolvedValue({ marked: true });
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
 
     fireEvent.click(screen.getByTestId("mark-toggle"));
@@ -146,7 +146,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: true });
     vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
 
     fireEvent.click(screen.getByTestId("mark-toggle"));
@@ -159,7 +159,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: false });
     vi.mocked(markQuestion).mockRejectedValue(new Error("network error"));
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
 
     fireEvent.click(screen.getByTestId("mark-toggle"));
@@ -177,7 +177,7 @@ describe("PracticeScreen", () => {
       marked: true,
     });
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
 
     fireEvent.click(screen.getByText("Satzung"));
@@ -198,7 +198,7 @@ describe("PracticeScreen", () => {
       marked: true,
     });
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
 
     fireEvent.click(screen.getByText("Charta")); // catalog index 1, wrong
@@ -215,7 +215,7 @@ describe("PracticeScreen", () => {
       marked: false,
     });
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
 
     fireEvent.click(screen.getByText("Satzung")); // catalog index 2, correct
@@ -228,7 +228,7 @@ describe("PracticeScreen", () => {
   it("hides the Translate toggle when the translation language is none", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue(question);
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
     expect(screen.queryByRole("switch", { name: "Translate" })).not.toBeInTheDocument();
@@ -237,7 +237,7 @@ describe("PracticeScreen", () => {
   it("shows the toggle on when show_translations is true, off when false", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
     const { unmount } = render(
-      <PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />,
+      <PracticeScreen initData="x" uiLang="en" adsEnabled={false} />,
     );
     const toggle = await screen.findByRole("switch", { name: "Translate" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -245,7 +245,7 @@ describe("PracticeScreen", () => {
     unmount();
 
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...translatedQuestion, show_translations: false });
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     expect(await screen.findByRole("switch", { name: "Translate" })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -258,7 +258,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...translatedQuestion, show_translations: false });
     vi.mocked(patchSettings).mockResolvedValue({ show_translations: true } as SettingsResponse);
 
-    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
 
     expect(patchSettings).toHaveBeenCalledWith("init-data", { show_translations: true });
@@ -278,7 +278,7 @@ describe("PracticeScreen", () => {
     });
     vi.mocked(patchSettings).mockResolvedValue({ show_translations: false } as SettingsResponse);
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByText("Charta"));
     await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
 
@@ -296,7 +296,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
     vi.mocked(patchSettings).mockRejectedValue(new Error("network error"));
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
 
     await waitFor(() => expect(patchSettings).toHaveBeenCalled());
@@ -308,7 +308,7 @@ describe("PracticeScreen", () => {
 
   it("labels the toggle in German", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
-    render(<PracticeScreen initData="x" uiLang="de" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="de" adsEnabled={false} />);
     expect(await screen.findByRole("switch", { name: "Übersetzen" })).toBeInTheDocument();
   });
 
@@ -316,7 +316,7 @@ describe("PracticeScreen", () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
     vi.mocked(patchSettings).mockResolvedValue({ show_translations: true } as SettingsResponse);
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
 
     await waitFor(() => expect(patchSettings).toHaveBeenCalled());
@@ -340,7 +340,7 @@ describe("PracticeScreen", () => {
       }),
     );
 
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off, PATCH pending
     fireEvent.click(screen.getByText("Satzung"));
     await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
@@ -371,7 +371,7 @@ describe("PracticeScreen", () => {
       }),
     );
     let resolveNext: (value: PracticeNextResponse) => void = () => {};
-    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off
     fireEvent.click(screen.getByText("Satzung"));
     await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
