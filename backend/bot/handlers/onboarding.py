@@ -28,7 +28,7 @@ from backend.bot.keyboards import (
     ui_lang_keyboard,
 )
 from backend.core.bundesland import BUNDESLAENDER
-from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANG_LABELS, t
+from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, UI_LANG_LABELS, t, welcome_lang
 from backend.core.models import User
 from backend.core.users import get_or_create_user
 
@@ -51,9 +51,13 @@ async def _confirm_saved(callback: CallbackQuery, user: User) -> None:
     await callback.answer()
 
 
-async def _send_current_step(target: Message, user: User) -> None:
+async def _send_current_step(target: Message, user: User, *, welcome: bool = False) -> None:
     if user.ui_lang is None:
-        await target.answer(CHOOSE_UI_LANG_PROMPT, reply_markup=ui_lang_keyboard())
+        prompt = CHOOSE_UI_LANG_PROMPT
+        if welcome:
+            client_code = target.from_user.language_code if target.from_user else None
+            prompt = f"{t(welcome_lang(client_code), 'welcome_new')}\n\n{prompt}"
+        await target.answer(prompt, reply_markup=ui_lang_keyboard())
     elif user.translation_lang is None:
         await target.answer(
             t(user.ui_lang, "choose_translation_lang"),
@@ -71,7 +75,7 @@ async def _send_current_step(target: Message, user: User) -> None:
 
 async def handle_start(message: Message, session: AsyncSession) -> None:
     user = await get_or_create_user(session, message.from_user.id)
-    await _send_current_step(message, user)
+    await _send_current_step(message, user, welcome=True)
 
 
 async def handle_ui_lang_chosen(callback: CallbackQuery, session: AsyncSession) -> None:

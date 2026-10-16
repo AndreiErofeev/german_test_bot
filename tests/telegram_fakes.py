@@ -29,6 +29,8 @@ from aiogram.methods import (
     SendPhoto,
     SetChatMenuButton,
     SetMyCommands,
+    SetMyDescription,
+    SetMyShortDescription,
     SetWebhook,
     TelegramMethod,
 )
@@ -172,7 +174,7 @@ class RecordingSession(BaseSession):
             return True
         if isinstance(method, SetChatMenuButton):
             return True
-        if isinstance(method, SetMyCommands):
+        if isinstance(method, (SetMyCommands, SetMyDescription, SetMyShortDescription)):
             return True
         if isinstance(method, SetWebhook):
             return True
