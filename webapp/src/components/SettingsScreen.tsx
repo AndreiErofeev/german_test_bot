@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS, type ColorTokens, colorTokens } from "../bgColor";
 import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
+import { getTelegramWebApp } from "../telegram";
 import type { SettingsPatch, SettingsResponse } from "../types";
 
 type LoadState =
@@ -64,6 +65,16 @@ export function SettingsScreen({
 }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  // Bumped on Telegram themeChanged so the swatches redraw in the new shade.
+  const [, setThemeEpoch] = useState(0);
+
+  useEffect(() => {
+    const webApp = getTelegramWebApp();
+    if (!webApp?.onEvent) return;
+    const onThemeChanged = () => setThemeEpoch((epoch) => epoch + 1);
+    webApp.onEvent("themeChanged", onThemeChanged);
+    return () => webApp.offEvent?.("themeChanged", onThemeChanged);
+  }, []);
 
   useEffect(() => {
     fetchSettings(initData)

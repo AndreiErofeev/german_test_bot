@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchSettings, patchSettings } from "../api";
+import { BG_COLORS } from "../bgColor";
 import type { SettingsResponse } from "../types";
 import { SettingsScreen } from "./SettingsScreen";
 
@@ -22,6 +23,11 @@ const baseSettings: SettingsResponse = {
 };
 
 const noop = () => {};
+
+// jsdom serialises inline colours as rgb().
+function hexToRgb(hex: string): string {
+  return `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+}
 
 beforeEach(() => {
   vi.mocked(fetchSettings).mockReset();
@@ -456,6 +462,30 @@ describe("SettingsScreen", () => {
     await screen.findByRole("radiogroup", { name: "Color" });
 
     expect(onBgColorChange).toHaveBeenCalledWith("sky");
+  });
+
+  it("redraws the swatches in the new shade when the Telegram theme changes", async () => {
+    let onThemeChanged: () => void = () => {};
+    window.Telegram = {
+      WebApp: {
+        colorScheme: "light",
+        onEvent: (_event: string, fn: () => void) => {
+          onThemeChanged = fn;
+        },
+        offEvent: () => {},
+      } as never,
+    };
+    const mint = BG_COLORS.find((c) => c.key === "mint")!;
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    renderSettings();
+    const swatch = await screen.findByRole("radio", { name: "Mint" });
+    expect(swatch.getAttribute("style")).toContain(hexToRgb(mint.light.bg));
+
+    window.Telegram.WebApp!.colorScheme = "dark";
+    act(() => onThemeChanged());
+
+    expect(screen.getByRole("radio", { name: "Mint" }).getAttribute("style")).toContain(hexToRgb(mint.dark.bg));
+    delete (window as { Telegram?: unknown }).Telegram;
   });
 
   it("disables the swatches while a save is in flight, so echoes cannot arrive out of order", async () => {
