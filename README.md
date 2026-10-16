@@ -75,6 +75,7 @@ Postgres volume.
 .venv/bin/python -m pytest
 (cd webapp && npm test)            # Vitest
 (cd webapp && npm run test:e2e)    # Playwright
+(cd webapp && npm run screenshots) # every screen x colour x light/dark
 ```
 
 **Caution:** pytest uses the database in `DATABASE_URL` and deletes all its
@@ -84,5 +85,9 @@ rows. Seed again before a live test.
 - The e2e run needs Docker Postgres and `npx playwright install chromium`
   (again after a Playwright upgrade). It seeds the database itself and resets
   only its own test user.
+- `npm run screenshots` has the same needs as the e2e run. It writes PNGs to
+  `webapp/e2e-screenshots/` (gitignored) and one contact sheet per screen and
+  scheme to `webapp/e2e-screenshots/sheets/`. It fails when a coloured screen
+  still shows a Telegram theme colour.
 - CI (`.github/workflows/ci.yml`) runs the same checks on every branch push:
   ruff, Alembic, pytest on Postgres 16, vitest, `npm run build`.

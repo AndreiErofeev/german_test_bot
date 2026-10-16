@@ -19,15 +19,15 @@ test.describe("settings", () => {
 
     await page.getByRole("radio", { name: "Mint" }).click();
     await expect(page.getByRole("radio", { name: "Mint" })).toHaveAttribute("aria-checked", "true");
-    await expect.poll(() => bodyBackground(page)).toBe(rgb(mint.light));
+    await expect.poll(() => bodyBackground(page)).toBe(rgb(mint.light.bg));
 
     await page.reload();
-    await expect.poll(() => bodyBackground(page)).toBe(rgb(mint.light));
+    await expect.poll(() => bodyBackground(page)).toBe(rgb(mint.light.bg));
 
     // back to Default so reruns start clean
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("radio", { name: "Default" }).click();
     await expect(page.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
-    await expect.poll(() => bodyBackground(page)).not.toBe(rgb(mint.light));
+    await expect.poll(() => bodyBackground(page)).not.toBe(rgb(mint.light.bg));
   });
 });

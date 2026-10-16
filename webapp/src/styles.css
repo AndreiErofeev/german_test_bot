@@ -23,14 +23,47 @@
   }
 }
 
+/* Colour tokens: the --app-* overrides that bgColor.ts sets for a chosen
+   colour, else the Telegram theme (Default). Components use only these. */
+:root {
+  --c-bg: var(--app-bg, var(--tg-theme-bg-color));
+  --c-surface: var(--app-surface, var(--tg-theme-secondary-bg-color));
+  --c-field: var(--app-surface, var(--tg-theme-bg-color));
+  --c-border: var(--app-border, var(--tg-theme-secondary-bg-color));
+  --c-outline: var(--app-border, var(--tg-theme-hint-color));
+  --c-text: var(--app-text, var(--tg-theme-text-color));
+  --c-hint: var(--app-hint, var(--tg-theme-hint-color));
+  --c-accent: var(--app-accent, var(--tg-theme-button-color));
+  --c-accent-text: var(--app-accent-text, var(--tg-theme-button-text-color));
+  /* secondary-button fill and progress track; bgColor.ts derives them for
+     a chosen colour. Default: the fill is mixed from the Telegram theme
+     below, the track stays the Telegram secondary colour. */
+  --c-tint: var(--app-tint, var(--tg-theme-secondary-bg-color));
+  /* text on the tint: the accent for a chosen colour; Default uses the
+     Telegram text colour, since its link colour is too weak on the tint */
+  --c-pill-text: var(--app-accent, var(--tg-theme-text-color));
+  --c-track: var(--app-track, var(--tg-theme-secondary-bg-color));
+}
+
+/* Inside @supports: a var() with an unknown function would compute to
+   transparent instead of falling back. */
+@supports (background: color-mix(in srgb, red 1%, transparent)) {
+  :root {
+    --c-tint: var(
+      --app-tint,
+      color-mix(in srgb, var(--tg-theme-link-color) 14%, var(--tg-theme-secondary-bg-color))
+    );
+  }
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--app-bg, var(--tg-theme-bg-color));
-  color: var(--tg-theme-text-color);
+  background: var(--c-bg);
+  color: var(--c-text);
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -51,14 +84,14 @@ body {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 10px;
-  color: var(--tg-theme-text-color);
+  color: var(--c-text);
 }
 
 /* Readiness hero */
 .readiness-hero {
   text-align: center;
   padding: 24px 16px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-surface);
   border-radius: 16px;
 }
 
@@ -77,7 +110,7 @@ body {
 .readiness-hero__subtitle {
   margin-top: 4px;
   font-size: 13px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 /* Stat row */
@@ -90,7 +123,7 @@ body {
   flex: 1;
   text-align: center;
   padding: 14px 8px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-surface);
   border-radius: 12px;
 }
 
@@ -102,13 +135,13 @@ body {
 .stat-row__unit {
   font-size: 13px;
   font-weight: 400;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 .stat-row__label {
   margin-top: 4px;
   font-size: 12px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 /* Mastery bars */
@@ -124,19 +157,19 @@ body {
 }
 
 .mastery__row-count {
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 .mastery__bar-track {
   height: 8px;
   border-radius: 4px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-track);
   overflow: hidden;
 }
 
 .mastery__bar-fill {
   height: 100%;
-  background: var(--tg-theme-button-color);
+  background: var(--c-accent);
   border-radius: 4px;
 }
 
@@ -152,14 +185,14 @@ body {
 
 .weakest__item {
   padding: 10px 12px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-surface);
   border-radius: 10px;
 }
 
 .weakest__number {
   display: block;
   font-size: 12px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
   margin-bottom: 2px;
 }
 
@@ -169,7 +202,7 @@ body {
 
 .weakest__empty {
   font-size: 14px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 /* Ad banner */
@@ -177,8 +210,8 @@ body {
   padding: 12px;
   text-align: center;
   border-radius: 10px;
-  border: 1px dashed var(--tg-theme-hint-color);
-  color: var(--tg-theme-hint-color);
+  border: 1px dashed var(--c-hint);
+  color: var(--c-hint);
   font-size: 12px;
 }
 
@@ -190,19 +223,35 @@ body {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  background: var(--tg-theme-secondary-bg-color);
-  color: var(--tg-theme-text-color);
+  background: var(--c-surface);
+  color: var(--c-text);
 }
 
 .btn--primary {
-  background: var(--tg-theme-button-color);
-  color: var(--tg-theme-button-text-color);
+  background: var(--c-accent);
+  color: var(--c-accent-text);
 }
 
+/* Secondary actions (back, stop, mark, links): a pill tinted with the
+   accent, so they read as buttons on the page and on cards. */
 .btn--text {
-  background: transparent;
-  color: var(--tg-theme-hint-color);
-  padding: 8px 0;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--c-tint);
+  color: var(--c-pill-text);
+}
+
+.marked-screen > .btn--text,
+.exam-screen > .btn--text {
+  margin-bottom: 10px;
+}
+
+.dashboard > .btn--text {
+  align-self: stretch;
+  padding: 12px 16px;
+  border-radius: 12px;
 }
 
 .btn:disabled {
@@ -242,7 +291,7 @@ body {
 .question-card__translation-text {
   font-size: 13px;
   font-style: italic;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 /* Answer options */
@@ -260,9 +309,9 @@ body {
   min-height: 44px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid var(--tg-theme-hint-color);
-  background: var(--tg-theme-bg-color);
-  color: var(--tg-theme-text-color);
+  border: 1px solid var(--c-outline);
+  background: var(--c-field);
+  color: var(--c-text);
   font-size: 14px;
   text-align: left;
   cursor: pointer;
@@ -288,7 +337,7 @@ body {
 .option-button__translation {
   font-size: 12px;
   font-style: italic;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 .option-button--correct {
@@ -324,7 +373,7 @@ body {
 }
 
 .explanation {
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-surface);
   border-radius: 10px;
   padding: 12px;
   font-size: 14px;
@@ -352,7 +401,7 @@ body {
 
 .browse-screen__position {
   font-size: 13px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 /* Marked questions list (issue #32) */
@@ -371,7 +420,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-surface);
   border-radius: 10px;
 }
 
@@ -389,19 +438,19 @@ body {
   justify-content: space-between;
   font-size: 13px;
   margin-bottom: 6px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
 }
 
 .exam-progress__bar-track {
   height: 8px;
   border-radius: 4px;
-  background: var(--tg-theme-secondary-bg-color);
+  background: var(--c-track);
   overflow: hidden;
 }
 
 .exam-progress__bar-fill {
   height: 100%;
-  background: var(--tg-theme-button-color);
+  background: var(--c-accent);
   border-radius: 4px;
 }
 
@@ -435,7 +484,7 @@ body {
 
 .exam-review__progress {
   font-size: 13px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
   margin: 0 0 4px;
 }
 
@@ -454,9 +503,9 @@ body {
   min-height: 140px;
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid var(--tg-theme-secondary-bg-color);
-  background: var(--tg-theme-bg-color);
-  color: var(--tg-theme-text-color);
+  border: 1px solid var(--c-border);
+  background: var(--c-field);
+  color: var(--c-text);
   font-size: 14px;
   font-family: inherit;
   resize: vertical;
@@ -476,20 +525,91 @@ body {
   font-size: 14px;
 }
 
+/* Custom chevron (two gradient triangles) so it takes the hint colour. */
 .settings-screen__field select {
-  padding: 10px 12px;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 10px 36px 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--tg-theme-secondary-bg-color);
-  background: var(--tg-theme-bg-color);
-  color: var(--tg-theme-text-color);
+  border: 1px solid var(--c-border);
+  background-color: var(--c-field);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--c-hint) 50%),
+    linear-gradient(135deg, var(--c-hint) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--c-text);
   font-size: 14px;
   font-family: inherit;
+}
+
+.settings-screen__field select:focus-visible,
+.feedback-screen__textarea:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
 }
 
 .settings-screen__field--checkbox {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+}
+
+/* Checkboxes as switches. Off: hint outline and knob (>= 3:1 on page and
+   surface). On: accent track, knob in the accent's text colour. */
+.settings-screen__field--checkbox input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  color: var(--c-text);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c-hint);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.settings-screen__field--checkbox input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c-hint);
+  transition: transform 0.15s, width 0.15s, height 0.15s, top 0.15s, left 0.15s;
+}
+
+.settings-screen__field--checkbox input[type="checkbox"]:checked {
+  background: var(--c-accent);
+  box-shadow: none;
+}
+
+.settings-screen__field--checkbox input[type="checkbox"]:checked::before {
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--c-accent-text);
+  transform: translateX(18px);
+}
+
+.settings-screen__field--checkbox input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.settings-screen__field--checkbox input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
 }
 
 /* Notices: "open via Telegram", loading, error */
@@ -510,7 +630,7 @@ body {
 
 .notice__body {
   font-size: 14px;
-  color: var(--tg-theme-hint-color);
+  color: var(--c-hint);
   margin: 0;
 }
 
@@ -540,24 +660,25 @@ body {
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 14px;
-  background: #d9d9dc;
-  color: #111111;
+  background: var(--app-border, #d9d9dc);
+  color: var(--app-text, #111111);
 }
 
+/* A chosen colour switches "on" to its accent; Default keeps the green. */
 .translate-toggle--on {
-  background: #b7e4c7;
-  color: #0b3d1e;
+  background: var(--app-accent, #b7e4c7);
+  color: var(--app-accent-text, #0b3d1e);
 }
 
 /* data-scheme is set by applyBgColor from the same scheme logic as the page shades */
 :root[data-scheme="dark"] .translate-toggle {
-  background: #48484a;
-  color: #f5f5f5;
+  background: var(--app-border, #48484a);
+  color: var(--app-text, #f5f5f5);
 }
 
 :root[data-scheme="dark"] .translate-toggle--on {
-  background: #2d6a4f;
-  color: #f5f5f5;
+  background: var(--app-accent, #2d6a4f);
+  color: var(--app-accent-text, #f5f5f5);
 }
 
 /* Settings > Color swatches (non-default fills are set inline per colour scheme) */
@@ -571,15 +692,15 @@ body {
   height: 36px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--tg-theme-hint-color);
+  border: 1px solid var(--c-hint);
   cursor: pointer;
 }
 
 .swatch[aria-checked="true"] {
-  outline: 3px solid var(--tg-theme-text-color);
+  outline: 3px solid var(--c-text);
   outline-offset: 2px;
 }
 
 .swatch--default {
-  background: var(--tg-theme-bg-color);
+  background: linear-gradient(135deg, var(--tg-theme-bg-color) 55%, var(--tg-theme-button-color) 55%);
 }
