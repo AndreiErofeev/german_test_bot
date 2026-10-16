@@ -117,8 +117,9 @@ export function SettingsScreen({
         setSaveState("saved");
         clearTimeout(hideTimer.current);
         hideTimer.current = setTimeout(() => setSaveState("idle"), SAVED_VISIBLE_MS);
-        if ("ui_lang" in patch) onUiLangChange(data.ui_lang);
-        if ("bg_color" in patch) onBgColorChange(data.bg_color);
+        // The latest answer is the server's state after every earlier save too.
+        onUiLangChange(data.ui_lang);
+        onBgColorChange(data.bg_color);
       })
       .catch(() => {
         if (!alive.current || id !== saveSeq.current) return;

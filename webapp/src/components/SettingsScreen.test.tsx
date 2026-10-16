@@ -626,4 +626,55 @@ describe("SettingsScreen save confirmation", () => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  async function renderWithSpies() {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    const onBgColorChange = vi.fn();
+    const onUiLangChange = vi.fn();
+    render(
+      <SettingsScreen
+        initData="x"
+        uiLang="en"
+        onOpenFeedback={noop}
+        onUiLangChange={onUiLangChange}
+        onBgColorChange={onBgColorChange}
+      />,
+    );
+    await act(async () => {});
+    onBgColorChange.mockClear();
+    onUiLangChange.mockClear();
+    return { onBgColorChange, onUiLangChange };
+  }
+
+  it("reports the colour when a later language save answers after the colour save", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { onBgColorChange } = await renderWithSpies();
+
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "Mint" })));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Language"), { target: { value: "de" } });
+    });
+    await act(async () => first.resolve({ ...baseSettings, bg_color: "mint" }));
+    await act(async () => second.resolve({ ...baseSettings, bg_color: "mint", ui_lang: "de" }));
+
+    expect(onBgColorChange).toHaveBeenLastCalledWith("mint");
+  });
+
+  it("reports the language when a later Bundesland save answers after the language save", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { onUiLangChange } = await renderWithSpies();
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Language"), { target: { value: "de" } });
+    });
+    await pickState("BY");
+    await act(async () => first.resolve({ ...baseSettings, ui_lang: "de" }));
+    await act(async () => second.resolve({ ...baseSettings, bundesland: "BY", ui_lang: "de" }));
+
+    expect(onUiLangChange).toHaveBeenLastCalledWith("de");
+  });
 });
