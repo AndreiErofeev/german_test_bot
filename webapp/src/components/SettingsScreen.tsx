@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
-import { BG_COLORS, bgShade } from "../bgColor";
+import { BG_COLORS, colorTokens } from "../bgColor";
 import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
 import type { SettingsPatch, SettingsResponse } from "../types";
 
@@ -107,6 +107,7 @@ export function SettingsScreen({
     sky: strings.colorSky,
     lavender: strings.colorLavender,
     rose: strings.colorRose,
+    graphite: strings.colorGraphite,
   };
   // With translation language "none" there is nothing to show, so the toggle
   // reads off and is disabled (the stored flag is kept for a later pick).
@@ -209,7 +210,7 @@ export function SettingsScreen({
               disabled={saveState === "saving"}
               title={colorNames[color.key]}
               className="swatch"
-              style={{ background: bgShade(color) }}
+              style={{ background: colorTokens(color).bg }}
               onClick={() => save({ bg_color: color.key })}
             />
           ))}

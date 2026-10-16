@@ -393,6 +393,7 @@ describe("SettingsScreen", () => {
       "Sky",
       "Lavender",
       "Rose",
+      "Graphite",
     ]);
     expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "Mint" })).toHaveAttribute("aria-checked", "false");
