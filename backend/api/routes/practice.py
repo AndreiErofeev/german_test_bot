@@ -40,7 +40,8 @@ first) and returns `{"no_more": true}` when none is due; `source` defaults to
 
 `GET /api/practice/due` lists the due set (same rule as the dashboard's
 `due_count`), most overdue first:
-`{"questions": [{"question_id", "scope", "catalog_number", "text_de", "marked"}]}`.
+`{"questions": [{"question_id", "index", "scope", "catalog_number", "text_de", "status",
+"marked"}]}`; `index` and `status` are those of `GET /api/questions/list`.
 
 Request/response JSON (`POST /api/practice/answer`):
 ```
@@ -74,11 +75,11 @@ from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import (
     Attempt,
     Question,
-    QuestionMark,
     QuestionTranslation,
     User,
 )
 from backend.core.practice_selection import pick_next_due_question, pick_next_question
+from backend.core.question_list import list_questions
 from backend.core.randomization import generate_perm, is_placeholder_options
 from backend.core.srs import record_review
 
@@ -161,24 +162,22 @@ async def get_due_questions(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    """List the user's due questions, most overdue first, as label rows."""
+    """List the user's due questions, most overdue first, as rows of the questions list."""
     stmt = due_queue_stmt(user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC))
-    questions = (await session.execute(stmt)).scalars().all()
-    marked_ids = set(
-        await session.scalars(
-            select(QuestionMark.question_id).where(QuestionMark.user_id == user.id)
-        )
-    )
+    due_ids = [q.id for q in (await session.execute(stmt)).scalars().all()]
+    rows = {row.question_id: row for row in (await list_questions(session, user)).rows}
     return {
         "questions": [
             {
-                "question_id": q.id,
-                "scope": q.scope,
-                "catalog_number": q.catalog_number,
-                "text_de": q.text_de,
-                "marked": q.id in marked_ids,
+                "question_id": row.question_id,
+                "index": row.index,
+                "scope": row.scope,
+                "catalog_number": row.catalog_number,
+                "text_de": row.text_de,
+                "status": row.status,
+                "marked": row.marked,
             }
-            for q in questions
+            for row in (rows[question_id] for question_id in due_ids)
         ]
     }
 

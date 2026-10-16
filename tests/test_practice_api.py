@@ -731,6 +731,8 @@ async def test_due_list_rows_carry_label_fields_and_mark(
         "catalog_number": 2,
         "text_de": due_oldest.text_de,
         "marked": True,
+        "index": 2,  # position in the pool, as in the Questions tab
+        "status": "not_seen",  # an SRS row without an attempt
     }
     assert rows[1]["marked"] is False
 
@@ -851,3 +853,42 @@ async def test_due_questions_with_equal_due_time_come_in_question_id_order(
 
     assert [row["question_id"] for row in listed] == [q.id for q in questions]
     assert served["question_id"] == questions[0].id
+
+
+async def test_due_rows_carry_the_status_of_the_questions_list(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    learned = await _seed_question(db_session, catalog_number=1)
+    in_progress = await _seed_question(db_session, catalog_number=2)
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    db_session.add_all(
+        [
+            SrsState(user_id=user.id, question_id=learned.id, due_at=past, interval_days=9),
+            SrsState(user_id=user.id, question_id=in_progress.id, due_at=past, interval_days=1),
+            Attempt(
+                user_id=user.id, question_id=learned.id, mode="practice",
+                chosen_option=0, is_correct=True,
+            ),
+            Attempt(
+                user_id=user.id, question_id=in_progress.id, mode="practice",
+                chosen_option=1, is_correct=False,
+            ),
+        ]
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    due = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    listed = (await client.get("/api/questions/list", headers=headers)).json()["rows"]
+
+    assert {row["question_id"]: row["status"] for row in due} == {
+        learned.id: "learned",
+        in_progress.id: "in_progress",
+    }
+    by_id = {row["question_id"]: row for row in listed}
+    assert all(by_id[row["question_id"]]["status"] == row["status"] for row in due)
+    assert all(by_id[row["question_id"]]["index"] == row["index"] for row in due)
