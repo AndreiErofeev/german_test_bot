@@ -20,6 +20,12 @@
 	}
 	handle {
 		root * /srv/webapp
+		@hashed {
+			path /assets/*
+			file
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control no-cache
 		try_files {path} /index.html
 		file_server
 	}

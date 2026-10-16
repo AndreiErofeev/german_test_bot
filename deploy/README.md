@@ -19,6 +19,10 @@ Do not put the server's address, host alias or public host name in git. They liv
 
 Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuilds, and restarts. It does not touch the server's `.env`. Migrations run at app start.
 
+## Caching
+
+`index.html` and the SPA fallback send `Cache-Control: no-cache`, and `/assets/*` (hashed Vite files) sends `public, max-age=31536000, immutable`. Without this, the Telegram WebView kept an old `index.html` by heuristic caching after a deploy and so kept the old build.
+
 ## Checks
 
 - `https://<public-host>:8443/healthz` returns OK with a valid certificate.
