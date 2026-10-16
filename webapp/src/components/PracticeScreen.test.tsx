@@ -66,6 +66,15 @@ describe("PracticeScreen", () => {
     expect(screen.getByTestId("ad-banner")).toBeInTheDocument();
   });
 
+  it("asks only for due questions with source due and ends with the done state", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} source="due" />);
+
+    await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
+    expect(fetchPracticeNext).toHaveBeenCalledWith("x", "due");
+  });
+
   it("does not render the AdBanner on the done state when ads are disabled", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
 

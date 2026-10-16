@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
+import { DueScreen } from "./components/DueScreen";
 import { Home } from "./components/Home";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
@@ -12,7 +13,7 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { TabBar, type Tab } from "./components/TabBar";
 import { stringsFor } from "./i18n";
 import { applyTelegramTheme, applyThemeVars, getInitData, getTelegramWebApp } from "./telegram";
-import type { DashboardResponse } from "./types";
+import type { DashboardResponse, PracticeSource } from "./types";
 import { useBackButton } from "./useBackButton";
 
 type LoadState =
@@ -26,11 +27,16 @@ type LoadState =
 // it reflects attempts, feedback, settings and mark changes just made.
 type Flow = "practice" | "exam" | "feedback";
 
+// The reviews-due queue is a sub-screen of the Home tab, not a flow: the tab
+// bar stays (Home active) and Telegram's Back button returns to Home.
+
 export default function App() {
   const initData = getInitData();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("home");
   const [flow, setFlow] = useState<Flow | null>(null);
+  const [practiceSource, setPracticeSource] = useState<PracticeSource>("mixed");
+  const [dueOpen, setDueOpen] = useState(false);
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
@@ -103,14 +109,28 @@ export default function App() {
     loadDashboard();
   }, [loadDashboard]);
 
+  function startPractice(source: PracticeSource) {
+    setPracticeSource(source);
+    setFlow("practice");
+  }
+
+  const closeDue = useCallback(() => {
+    setDueOpen(false);
+    loadDashboard();
+  }, [loadDashboard]);
+
   function selectTab(next: Tab) {
-    if (next === tab) return;
+    if (next === tab) {
+      if (dueOpen) closeDue();
+      return;
+    }
+    setDueOpen(false);
     setTab(next);
     loadDashboard();
   }
 
   // Hooks run before any early return.
-  const hasNativeBack = useBackButton(flow ? exitFlow : null);
+  const hasNativeBack = useBackButton(flow ? exitFlow : dueOpen ? closeDue : null);
 
   if (!initData) {
     return <OpenInTelegramNotice />;
@@ -126,7 +146,12 @@ export default function App() {
           </button>
         )}
         {flow === "practice" && (
-          <PracticeScreen initData={initData} uiLang={uiLang} adsEnabled={adsEnabled} />
+          <PracticeScreen
+            initData={initData}
+            uiLang={uiLang}
+            adsEnabled={adsEnabled}
+            source={practiceSource}
+          />
         )}
         {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} />}
         {flow === "feedback" && <FeedbackScreen initData={initData} uiLang={uiLang} />}
@@ -158,12 +183,28 @@ export default function App() {
   const { data } = state;
   return (
     <>
-      {tab === "home" && (
+      {tab === "home" && dueOpen && (
+        <>
+          {!hasNativeBack && (
+            <button className="btn btn--text flow-back" onClick={closeDue}>
+              {stringsFor(data.ui_lang).backButton}
+            </button>
+          )}
+          <DueScreen
+            initData={initData}
+            uiLang={data.ui_lang}
+            onReview={() => startPractice("due")}
+            onPractice={() => startPractice("mixed")}
+          />
+        </>
+      )}
+      {tab === "home" && !dueOpen && (
         <Home
           data={data}
-          onStartPractice={() => setFlow("practice")}
+          onStartPractice={() => startPractice("mixed")}
           onStartExam={() => setFlow("exam")}
           onOpenSettings={() => selectTab("settings")}
+          onOpenDue={() => setDueOpen(true)}
         />
       )}
       {tab === "questions" && <BrowseScreen initData={initData} uiLang={data.ui_lang} />}

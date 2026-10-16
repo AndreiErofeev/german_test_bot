@@ -7,7 +7,7 @@ import {
   unmarkQuestion,
 } from "../api";
 import { TRANSLATION_LANG_CODES, stringsFor } from "../i18n";
-import type { ExplanationPayload, QuestionPayload } from "../types";
+import type { ExplanationPayload, PracticeSource, QuestionPayload } from "../types";
 import { AdBanner } from "./AdBanner";
 import { OptionList } from "./OptionList";
 import { QuestionCard } from "./QuestionCard";
@@ -34,10 +34,12 @@ export function PracticeScreen({
   initData,
   uiLang,
   adsEnabled,
+  source = "mixed",
 }: {
   initData: string;
   uiLang: string | null;
   adsEnabled: boolean;
+  source?: PracticeSource;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<PracticeState>({ status: "loading" });
@@ -61,7 +63,7 @@ export function PracticeScreen({
     setState({ status: "loading" });
     const epochAtStart = toggleEpoch.current;
     const pendingAtStart = translatePending.current;
-    fetchPracticeNext(initData)
+    fetchPracticeNext(initData, source)
       .then((response) => {
         if (response.no_more) {
           setState({ status: "done" });
@@ -75,7 +77,7 @@ export function PracticeScreen({
         setTranslationLang(response.translation_lang);
       })
       .catch(() => setState({ status: "error" }));
-  }, [initData]);
+  }, [initData, source]);
 
   useEffect(() => {
     loadNext();

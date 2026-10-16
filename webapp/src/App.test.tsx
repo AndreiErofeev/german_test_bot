@@ -4,6 +4,7 @@ import App from "./App";
 import {
   fetchBrowseQuestion,
   fetchDashboard,
+  fetchDueQuestions,
   fetchMarks,
   fetchPracticeNext,
   fetchSettings,
@@ -18,6 +19,7 @@ vi.mock("./api", async (importOriginal) => {
     ...actual,
     fetchBrowseQuestion: vi.fn(),
     fetchDashboard: vi.fn(),
+    fetchDueQuestions: vi.fn(),
     fetchMarks: vi.fn(),
     fetchPracticeNext: vi.fn(),
     fetchSettings: vi.fn(),
@@ -335,6 +337,86 @@ describe("App navigation", () => {
     expect(await screen.findByRole("navigation")).toBeInTheDocument();
     expect(tab("Home")).toHaveAttribute("aria-current", "page");
     expect(backHandlers.size).toBe(0);
+  });
+
+  describe("reviews due", () => {
+    const dueRows = {
+      questions: [
+        { question_id: 1, catalog_number: 43, scope: "general", text_de: "Erste Frage?", marked: false },
+      ],
+    };
+
+    beforeEach(() => {
+      vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, due_count: 1 });
+      vi.mocked(fetchDueQuestions).mockResolvedValue(dueRows);
+    });
+
+    it("opens from the Home review row with the tab bar kept and Home active; Back returns to Home", async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+
+      expect(await screen.findByText("Due for review")).toBeInTheDocument();
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+      expect(tab("Home")).toHaveAttribute("aria-current", "page");
+      expect(backButton.show).toHaveBeenCalled();
+
+      pressBack();
+
+      expect(await screen.findByTestId("home")).toBeInTheDocument();
+      expect(screen.queryByText("Due for review")).not.toBeInTheDocument();
+      expect(backHandlers.size).toBe(0);
+    });
+
+    it("opens from the due circle", async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-due"));
+
+      expect(await screen.findByText("Due for review")).toBeInTheDocument();
+    });
+
+    it("starts due-only practice; Back returns to the reviews-due screen", async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      fireEvent.click(await screen.findByRole("button", { name: "Review due questions · 1" }));
+
+      expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+      expect(fetchPracticeNext).toHaveBeenLastCalledWith("init", "due");
+
+      pressBack();
+
+      expect(await screen.findByText("Due for review")).toBeInTheDocument();
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+    });
+
+    it("starts normal practice from the empty state", async () => {
+      vi.mocked(fetchDueQuestions).mockResolvedValue({ questions: [] });
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+
+      expect(fetchPracticeNext).toHaveBeenLastCalledWith("init", "mixed");
+    });
+
+    it("leaves the screen when another tab or the Home tab is tapped", async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      await screen.findByText("Due for review");
+
+      fireEvent.click(tab("Home"));
+
+      expect(await screen.findByTestId("home")).toBeInTheDocument();
+    });
+
+    it("shows an in-page Back button when Telegram has none", async () => {
+      installTelegram();
+      render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      await screen.findByText("Due for review");
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+      expect(await screen.findByTestId("home")).toBeInTheDocument();
+    });
   });
 
   it("returns from Feedback to the Settings tab", async () => {
