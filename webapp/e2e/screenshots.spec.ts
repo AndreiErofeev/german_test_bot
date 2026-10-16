@@ -17,6 +17,11 @@ test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 (npm run screenshots)");
 test("every screen x colour x scheme", async ({ browser, initData }) => {
   test.setTimeout(20 * 60_000);
   const shots = new Map<string, string[]>(); // "screen/scheme" -> files
+  // One switch off, so the settings shots show both switch states.
+  const settingsPage = await browser.newPage({ baseURL: "http://localhost:5173" });
+  const patch = (data: object) =>
+    settingsPage.request.patch("/api/me/settings", { headers: { Authorization: `tma ${initData}` }, data });
+  expect((await patch({ auto_unmark_correct: false })).ok()).toBe(true);
 
   for (const scheme of SCHEMES) {
     for (const key of COLORS) {
@@ -101,4 +106,6 @@ test("every screen x colour x scheme", async ({ browser, initData }) => {
   }
 
   await saveBgColor(sheet, initData, null);
+  await patch({ auto_unmark_correct: true });
+  await settingsPage.close();
 });
