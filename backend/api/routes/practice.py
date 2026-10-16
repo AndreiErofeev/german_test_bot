@@ -68,8 +68,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
 from backend.bot.handlers.practice import REAL_TRANSLATION_LANGS
+from backend.core.browse import pool_scopes
 from backend.core.db import get_session
-from backend.core.due import due_queue_stmt, pool_scopes
+from backend.core.due import due_queue_stmt
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.marks import apply_auto_mark, is_marked
 from backend.core.models import (

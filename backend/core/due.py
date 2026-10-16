@@ -13,11 +13,6 @@ from sqlalchemy import Select, select
 from backend.core.models import Question, SrsState
 
 
-def pool_scopes(bundesland: str | None) -> list[str]:
-    """Return the question scopes of a user's pool: general plus their Bundesland, if set."""
-    return ["general", bundesland] if bundesland else ["general"]
-
-
 def due_questions_stmt(user_id: int, scopes: list[str], now: datetime) -> Select:
     """Select the pool questions (scope in `scopes`) whose review is due at `now`, unordered."""
     return (

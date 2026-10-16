@@ -13,7 +13,8 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.due import due_questions_stmt, due_queue_stmt, pool_scopes
+from backend.core.browse import pool_scopes
+from backend.core.due import due_questions_stmt, due_queue_stmt
 from backend.core.models import Attempt, Question, SrsState
 
 # Interleave policy: every NEW_QUESTION_EVERY-th practice attempt serves an

@@ -17,7 +17,8 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.due import due_questions_stmt, pool_scopes
+from backend.core.browse import pool_scopes
+from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
 
