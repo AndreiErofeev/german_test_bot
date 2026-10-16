@@ -1,6 +1,7 @@
 import type {
   BrowseResponse,
   DashboardResponse,
+  DueQuestionsResponse,
   ExamActiveState,
   ExamAnswerResponse,
   ExamReviewResponse,
@@ -8,6 +9,7 @@ import type {
   MarksResponse,
   PracticeAnswerResponse,
   PracticeNextResponse,
+  PracticeSource,
   SettingsPatch,
   SettingsResponse,
 } from "./types";
@@ -48,9 +50,19 @@ export async function fetchDashboard(initData: string): Promise<DashboardRespons
   return authedJson<DashboardResponse>("/api/me/dashboard", initData);
 }
 
-// GET /api/practice/next (backend/api/routes/practice.py).
-export function fetchPracticeNext(initData: string): Promise<PracticeNextResponse> {
-  return authedJson<PracticeNextResponse>("/api/practice/next", initData);
+// GET /api/practice/next (backend/api/routes/practice.py). `source` "due"
+// serves only due questions; omitted = the default mix.
+export function fetchPracticeNext(
+  initData: string,
+  source: PracticeSource = "mixed",
+): Promise<PracticeNextResponse> {
+  const query = source === "mixed" ? "" : `?source=${source}`;
+  return authedJson<PracticeNextResponse>(`/api/practice/next${query}`, initData);
+}
+
+// GET /api/practice/due (backend/api/routes/practice.py).
+export function fetchDueQuestions(initData: string): Promise<DueQuestionsResponse> {
+  return authedJson<DueQuestionsResponse>("/api/practice/due", initData);
 }
 
 // POST /api/practice/answer (backend/api/routes/practice.py).

@@ -1001,3 +1001,85 @@ body {
     padding-right: 2px;
   }
 }
+
+/* Reviews due: title, a scrolling list, then note and button above the tab bar. */
+.due-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 4px;
+  /* The viewport minus the tab bar space; large text makes the page scroll instead. */
+  min-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+}
+
+.due-screen__title {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 33px;
+}
+
+.due-screen__subtitle {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--c-hint);
+}
+
+.due-screen__list {
+  flex: 1;
+  min-height: 120px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.due-screen__note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--c-hint);
+}
+
+.due-screen__action {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  line-height: 19px;
+}
+
+.due-screen--empty {
+  justify-content: space-between;
+}
+
+.question-row {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.question-row__label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+  color: var(--c-hint);
+}
+
+.question-row__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}

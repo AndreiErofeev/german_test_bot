@@ -64,6 +64,22 @@ export type PracticeNextResponse =
       translation_lang: string | null;
     } & QuestionPayload);
 
+// GET /api/practice/due (backend/api/routes/practice.py).
+export interface DueQuestion {
+  question_id: number;
+  catalog_number: number;
+  scope: string;
+  text_de: string;
+  marked: boolean;
+}
+
+export interface DueQuestionsResponse {
+  questions: DueQuestion[];
+}
+
+// Which questions GET /api/practice/next serves; "due" = only due reviews.
+export type PracticeSource = "mixed" | "due";
+
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
 export interface SettingsResponse {
