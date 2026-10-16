@@ -2,7 +2,7 @@ import { stringsFor } from "../i18n";
 import type { DashboardResponse } from "../types";
 import { AdBanner } from "./AdBanner";
 
-const SEGMENTS = 40;
+const SEGMENTS = 31;
 const DIAL_RADIUS = 50;
 const DIAL_LENGTH = 2 * Math.PI * DIAL_RADIUS;
 
@@ -99,12 +99,17 @@ export function Home({
 
       {data.due_count > 0 && (
         <button className="home__review" onClick={onStartPractice} data-testid="home-review">
-          <span className="home__review-text">
-            <span className="home__review-title">{dueTitle}</span>
-            <span className="home__review-sub">{strings.homeReviewDueSubtitle}</span>
-          </span>
-          <span className="home__review-chevron" aria-hidden="true">
-            ›
+          <span className="home__review-body">
+            <svg className="home__review-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />
+            </svg>
+            <span className="home__review-text">
+              <span className="home__review-title">{dueTitle}</span>
+              <span className="home__review-sub">{strings.homeReviewDueSubtitle}</span>
+            </span>
+            <svg className="home__review-chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
           </span>
         </button>
       )}
@@ -120,6 +125,9 @@ export function Home({
           {strings.practiceButton}
         </button>
         <button className="btn btn--exam" onClick={onStartExam}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />
+          </svg>
           {strings.examButton}
         </button>
       </div>

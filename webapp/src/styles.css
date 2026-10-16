@@ -599,17 +599,20 @@ body {
   background: linear-gradient(135deg, var(--tg-theme-bg-color) 55%, var(--tg-theme-button-color) 55%);
 }
 
-/* Home */
+/* Home: spacing follows the design frame (375 wide): 24px between blocks,
+   dividers with 25px above and 24px below. */
 .home {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
+  padding: 0 4px;
 }
 
 .home__eyebrow {
-  margin: 0 0 2px;
+  margin: 0 0 3px;
   font-size: 11px;
   font-weight: 600;
+  line-height: 13px;
   letter-spacing: 0.08em;
   color: var(--c-hint);
 }
@@ -618,26 +621,27 @@ body {
   margin: 0;
   font-size: 27px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 33px;
 }
 
 .home__circles {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 20px;
+  gap: clamp(8px, 4vw, 15px);
+  padding-bottom: 25px;
   border-bottom: 1px solid var(--c-border);
 }
 
 .home__dial {
   position: relative;
-  flex: 1 1 0;
+  flex: 111 1 0;
   max-width: 111px;
   aspect-ratio: 1;
 }
 
 .home__dial svg {
+  display: block;
   width: 100%;
   height: 100%;
 }
@@ -649,7 +653,7 @@ body {
 }
 
 .home__dial-track {
-  stroke: var(--c-track);
+  stroke: var(--c-border);
 }
 
 .home__dial-arc {
@@ -671,13 +675,15 @@ body {
 }
 
 .home__circle {
-  flex: 1 1 0;
+  flex: 97 1 0;
   max-width: 97px;
   aspect-ratio: 1;
+  gap: 3px;
   border-radius: 50%;
 }
 
 .home__circle--tint {
+  border: 1.5px solid var(--c-border);
   background: var(--c-tint);
   color: var(--c-pill-text);
 }
@@ -690,15 +696,20 @@ body {
 .home__circle-value {
   font-size: clamp(22px, 8vw, 30px);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.23;
+}
+
+.home__dial .home__circle-value {
+  font-size: clamp(24px, 8.5vw, 32px);
+  line-height: 1.22;
 }
 
 .home__circle-label {
   max-width: 86%;
   text-wrap: balance;
-  font-size: 10px;
+  font-size: clamp(10px, 2.9vw, 11px);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -707,28 +718,36 @@ body {
   color: var(--c-hint);
 }
 
+.home__explored {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .home__explored-head {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 600;
+  line-height: 17px;
 }
 
 .home__explored-count {
   font-size: 13px;
+  line-height: 17px;
+  color: var(--c-accent);
 }
 
 .home__segments {
   display: flex;
-  gap: 2px;
-  margin: 8px 0;
+  gap: 3px;
 }
 
 .home__segment {
   flex: 1;
-  height: 12px;
+  height: 16px;
   border-radius: 3px;
-  background: var(--c-track);
+  background: var(--c-border);
 }
 
 .home__segment--on {
@@ -738,58 +757,104 @@ body {
 .home__explored-note {
   margin: 0;
   font-size: 12px;
+  line-height: 15px;
   color: var(--c-hint);
 }
 
 .home__review {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 0;
+  display: block;
+  padding: 25px 0 0;
   border: none;
   border-top: 1px solid var(--c-border);
-  border-bottom: 1px solid var(--c-border);
   background: transparent;
   color: var(--c-text);
   text-align: left;
   cursor: pointer;
 }
 
+.home__review-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  padding-right: 12px;
+}
+
+.home__review-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .home__review-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .home__review-title {
   font-size: 15px;
   font-weight: 600;
+  line-height: 18px;
 }
 
-.home__review-sub,
-.home__review-chevron {
+.home__review-sub {
   font-size: 12px;
+  line-height: 15px;
   color: var(--c-hint);
 }
 
 .home__review-chevron {
-  font-size: 22px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--c-hint);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .home__actions {
   display: flex;
-  gap: 12px;
+  gap: 11px;
 }
 
 .home__actions .btn {
   flex: 1;
-  padding: 15px 16px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
   font-size: 16px;
+  line-height: 20px;
+}
+
+.home__actions .btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .btn--exam {
+  border-color: var(--c-accent);
   background: var(--c-text);
   color: var(--c-bg);
+  font-weight: 700;
 }
 
 .home > .btn--text {
@@ -804,7 +869,8 @@ body {
 
 /* Tab bar: fixed at the bottom; the page content scrolls above it. */
 #root:has(.tab-bar) {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  padding-top: 14px;
+  padding-bottom: calc(78px + env(safe-area-inset-bottom));
 }
 
 .tab-bar {
@@ -817,9 +883,8 @@ body {
   gap: 0;
   max-width: 480px;
   margin: 0 auto;
-  padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
-  background: var(--c-bg);
-  border-top: 1px solid var(--c-border);
+  padding: 7px 7px calc(7px + env(safe-area-inset-bottom));
+  background: var(--c-surface);
 }
 
 .tab-bar__tab {
@@ -827,10 +892,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 3px;
-  min-height: 52px;
-  padding: 4px 0;
+  height: 50px;
+  padding: 8px 0 7px;
   border: none;
   border-radius: 12px;
   background: transparent;
@@ -842,6 +907,7 @@ body {
 
 .tab-bar__tab span {
   max-width: 100%;
+  line-height: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -865,4 +931,38 @@ body {
   background: var(--c-tint);
   color: var(--c-pill-text);
   font-weight: 600;
+}
+
+/* Narrow phones: Home and the tab bar shrink so every label fits. */
+@media (max-width: 359px) {
+  .home {
+    padding: 0;
+  }
+
+  .home__circles {
+    gap: 8px;
+  }
+
+  .home__circle,
+  .home__dial-text {
+    gap: 1px;
+  }
+
+  .home__circle-value,
+  .home__dial .home__circle-value {
+    font-size: 22px;
+  }
+
+  .home__circle-label {
+    font-size: 9px;
+  }
+
+  .tab-bar__tab {
+    font-size: 9px;
+  }
+
+  .tab-bar {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }

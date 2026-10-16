@@ -61,6 +61,8 @@ describe("BG_COLORS tokens", () => {
 
   it.each(SHADES)("$key/$scheme: Home and tab bar - progress fill and dial arc stand out from the track", ({ tokens }) => {
     expect(contrastRatio(tokens.accent, derivedTokens(tokens).track)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(tokens.accent, tokens.border)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(tokens.border, tokens.bg)).toBeGreaterThanOrEqual(1.1);
   });
 
   it.each(SHADES)("$key/$scheme: Home and tab bar - inactive labels >= 3:1 on the bar, Exam button text >= 4.5:1 on its fill", ({ tokens }) => {

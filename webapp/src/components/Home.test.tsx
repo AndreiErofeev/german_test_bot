@@ -114,15 +114,15 @@ describe("Home", () => {
   });
 
   it.each([
-    [53, 7],
+    [53, 5],
     [1, 1],
     [0, 0],
-    [310, 40],
-  ])("fills the progress bar proportionally: %i explored of 310 lights %i of 40 segments", (explored, lit) => {
+    [310, 31],
+  ])("fills the progress bar proportionally: %i explored of 310 lights %i of 31 segments", (explored, lit) => {
     const { container } = renderHome({ explored_count: explored });
 
     expect(container.querySelectorAll(".home__segment--on")).toHaveLength(lit);
-    expect(container.querySelectorAll(".home__segment")).toHaveLength(40);
+    expect(container.querySelectorAll(".home__segment")).toHaveLength(31);
   });
 
   it("clamps explored to the pool size", () => {
@@ -130,7 +130,7 @@ describe("Home", () => {
 
     expect(screen.getByText("310 / 310")).toBeInTheDocument();
     expect(screen.getByText("100% explored · 0 questions still to discover")).toBeInTheDocument();
-    expect(container.querySelectorAll(".home__segment--on")).toHaveLength(40);
+    expect(container.querySelectorAll(".home__segment--on")).toHaveLength(31);
   });
 
   it("uses the singular when one question is left to discover", () => {
