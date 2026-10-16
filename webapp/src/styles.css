@@ -35,7 +35,6 @@
   --c-hint: var(--app-hint, var(--tg-theme-hint-color));
   --c-accent: var(--app-accent, var(--tg-theme-button-color));
   --c-accent-text: var(--app-accent-text, var(--tg-theme-button-text-color));
-  --c-link: var(--app-accent, var(--tg-theme-link-color));
   /* secondary-button fill and progress track; bgColor.ts derives them for
      a chosen colour. Default: the fill is mixed from the Telegram theme
      below, the track stays the Telegram secondary colour. */
