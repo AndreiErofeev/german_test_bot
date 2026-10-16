@@ -129,6 +129,7 @@ export interface Strings {
   statusInProgress: string;
   statusNotSeen: string;
   questionsEmpty: string;
+  questionsLoadError: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -233,6 +234,7 @@ export const STRINGS: Record<Lang, Strings> = {
     statusInProgress: "In Arbeit",
     statusNotSeen: "Nicht gesehen",
     questionsEmpty: "Keine Fragen gefunden.",
+    questionsLoadError: "Die Fragen konnten nicht geladen werden.",
   },
   en: {
     readinessLabel: "Readiness",
@@ -331,6 +333,7 @@ export const STRINGS: Record<Lang, Strings> = {
     statusInProgress: "In progress",
     statusNotSeen: "Not seen",
     questionsEmpty: "No questions found.",
+    questionsLoadError: "Couldn't load the questions.",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -430,6 +433,7 @@ export const STRINGS: Record<Lang, Strings> = {
     statusInProgress: "В процессе",
     statusNotSeen: "Не просмотрено",
     questionsEmpty: "Вопросы не найдены.",
+    questionsLoadError: "Не удалось загрузить вопросы.",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -528,6 +532,7 @@ export const STRINGS: Record<Lang, Strings> = {
     statusInProgress: "Devam ediyor",
     statusNotSeen: "Görülmedi",
     questionsEmpty: "Soru bulunamadı.",
+    questionsLoadError: "Sorular yüklenemedi.",
   },
 };
 

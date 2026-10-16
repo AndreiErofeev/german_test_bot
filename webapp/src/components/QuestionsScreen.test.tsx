@@ -258,4 +258,27 @@ describe("QuestionsScreen", () => {
 
     expect(memory.data).toBe(LIST);
   });
+
+  it("shows an error with a Retry button when the first load fails", async () => {
+    vi.mocked(fetchQuestionList).mockRejectedValueOnce(new Error("down"));
+    renderScreen();
+
+    expect(await screen.findByText("Couldn't load the questions.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("General #43")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load the questions.")).not.toBeInTheDocument();
+  });
+
+  it("shows the error instead of the old rows when a later fetch fails", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+    vi.mocked(fetchQuestionList).mockRejectedValueOnce(new Error("down"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
+
+    expect(await screen.findByText("Couldn't load the questions.")).toBeInTheDocument();
+    expect(screen.queryByText("General #43")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unseen · 257" })).toBeInTheDocument();
+  });
 });

@@ -1234,3 +1234,7 @@ body {
     font-size: 11px;
   }
 }
+
+.questions__error {
+  padding: 24px 0;
+}

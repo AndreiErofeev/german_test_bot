@@ -46,6 +46,7 @@ export function QuestionsScreen({
   const [query, setQuery] = useState(memory.query);
   const [data, setData] = useState(memory.data);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // Retry bumps it to fetch again
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const requestSeq = useRef(0);
@@ -85,7 +86,7 @@ export function QuestionsScreen({
       .catch(() => {
         if (seq === requestSeq.current) setFailed(true);
       });
-  }, [initData, filter, query, openIndex]);
+  }, [initData, filter, query, openIndex, attempt]);
 
   // Back to the list: the saved scroll position comes back once the rows exist.
   const hasRows = data !== null && openIndex === null;
@@ -190,8 +191,13 @@ export function QuestionsScreen({
         ))}
       </ul>
 
-      {failed && !data ? (
-        <p className="notice__body">{strings.errorBody}</p>
+      {failed ? (
+        <div className="notice questions__error" role="alert">
+          <p className="notice__title">{strings.questionsLoadError}</p>
+          <button className="btn btn--primary" onClick={() => setAttempt((n) => n + 1)}>
+            {strings.retryButton}
+          </button>
+        </div>
       ) : data && data.rows.length === 0 ? (
         <p className="notice__body">{strings.questionsEmpty}</p>
       ) : (
