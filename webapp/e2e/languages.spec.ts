@@ -35,7 +35,7 @@ for (const lang of ["de", "ru", "tr"]) {
         if (label.scrollWidth > label.clientWidth) found.push(`circle label "${label.textContent}" overflows`);
       }
       for (const label of document.querySelectorAll<HTMLElement>(".tab-bar__tab span")) {
-        if (label.scrollWidth > label.clientWidth) found.push(`tab label "${label.textContent}" is cut off ${pill.scrollWidth}/${pill.clientWidth}`);
+        if (label.scrollWidth > label.clientWidth) found.push(`tab label "${label.textContent}" is cut off`);
         if (label.getClientRects()[0].height > parseFloat(getComputedStyle(label).fontSize) * 1.6) {
           found.push(`tab label "${label.textContent}" wraps`);
         }
