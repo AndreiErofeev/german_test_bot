@@ -31,19 +31,20 @@ from backend.core.db import AsyncSessionLocal
 logger = logging.getLogger("backend.api")
 
 
-async def _safe_to_poll(bot: Bot) -> bool:
+async def _dev_owns_bot(bot: Bot) -> bool:
     """One token can't serve both a webhook and polling: a webhook set for
-    it means prod owns this bot, and polling it from a dev machine would
-    fight prod for updates (issue #2). Use a separate dev bot token."""
+    it means prod owns this bot. A dev run must then leave it alone: polling
+    would fight prod for updates, and the startup setup calls would point
+    prod's menu button at a dev URL. Use a separate dev bot token."""
     try:
         info = await bot.get_webhook_info()
     except Exception:
-        logger.exception("Could not check the bot's webhook; Telegram polling skipped.")
+        logger.exception("Could not check the bot's webhook; running API-only.")
         return False
     if info.url:
         logger.error(
-            "A webhook is set for this bot (prod owns it); Telegram polling skipped. "
-            "Use a separate dev bot token."
+            "A webhook is set for this bot (prod owns it); running API-only, "
+            "the bot is not touched. Use a separate dev bot token."
         )
         return False
     return True
@@ -63,6 +64,8 @@ async def lifespan(app: FastAPI):
         bot = build_bot(settings.bot_token)
         if bot is None:
             logger.warning("BOT_TOKEN is invalid; running API-only (Telegram polling skipped).")
+        elif settings.env == "dev" and not await _dev_owns_bot(bot):
+            await bot.session.close()
         else:
             app.state.bot = bot
             try:
@@ -91,7 +94,7 @@ async def lifespan(app: FastAPI):
                     )
                 except Exception:
                     logger.exception("Failed to register the Telegram webhook.")
-            if settings.env == "dev" and await _safe_to_poll(bot):
+            if settings.env == "dev":
                 # handle_signals=False: uvicorn owns SIGINT/SIGTERM in this
                 # one-process setup; aiogram's default (True) would replace
                 # uvicorn's handlers and break Ctrl-C / docker compose down.
