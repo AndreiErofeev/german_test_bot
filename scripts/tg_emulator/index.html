@@ -73,6 +73,7 @@
                  border-bottom: 1px solid #e5e5e5; }
   #webapp .bar b { flex: 1; }
   #webapp .bar button { border: 0; background: none; font-size: 16px; }
+  #webapp .bar #emu-back { font-size: 15px; color: #2481cc; }
   #webapp iframe { flex: 1; border: 0; width: 100%; }
   #toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); max-width: 420px;
            background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 8px;
@@ -109,6 +110,7 @@
   </section>
   <section id="webapp" hidden>
     <div class="bar">
+      <button id="emu-back" title="Back (BackButton)" hidden>‹ Back</button>
       <b id="webapp-title">Mini App</b>
       <button id="webapp-reload" title="Reload">↻</button>
       <button id="webapp-close" title="Close">×</button>
@@ -269,6 +271,7 @@ async function openWebApp(url, title) {
     tgWebAppThemeParams: JSON.stringify(THEME),
   });
   const frame = $("#webapp-frame");
+  setBackButton(false);
   frame.src = "about:blank";
   await new Promise((r) => setTimeout(r, 50));
   frame.src = `${url.split("#")[0]}#${hash}`;
@@ -278,6 +281,7 @@ async function openWebApp(url, title) {
 
 function closeWebApp() {
   webapp = null;
+  setBackButton(false);
   $("#webapp-frame").src = "about:blank";
   $("#webapp").hidden = true;
 }
@@ -343,9 +347,19 @@ $("#alert-ok").addEventListener("click", () => { $("#alert").hidden = true; });
 $("#webapp-close").addEventListener("click", closeWebApp);
 $("#webapp-reload").addEventListener("click", () => webapp && openWebApp(webapp.url, webapp.title));
 // The Mini App SDK posts {eventType, eventData} to the parent window.
+function setBackButton(visible) { $("#emu-back").hidden = !visible; }
+$("#emu-back").addEventListener("click", () => {
+  $("#webapp-frame").contentWindow.postMessage(
+    JSON.stringify({ eventType: "back_button_pressed", eventData: {} }), "*");
+});
 window.addEventListener("message", (e) => {
+  if (e.source !== $("#webapp-frame").contentWindow) return;
   try {
-    if (JSON.parse(e.data).eventType === "web_app_close") closeWebApp();
+    const { eventType, eventData } = JSON.parse(e.data);
+    if (eventType === "web_app_close") closeWebApp();
+    else if (eventType === "web_app_setup_back_button") setBackButton(!!(eventData && eventData.is_visible));
+    else if (eventType === "iframe_will_reload") setBackButton(false);
+    else if (/^web_app_set(up)?_/.test(eventType)) console.log("[emu] ignored", eventType, eventData);
   } catch {}
 });
 
