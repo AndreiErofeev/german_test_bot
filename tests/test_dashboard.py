@@ -239,6 +239,24 @@ async def test_streak_end_to_end_through_build_dashboard(db_session):
     assert dashboard.streak_days == 3
 
 
+async def test_streak_counts_berlin_days_not_utc_days(db_session):
+    general = await _seed_questions(db_session, "general", 1)
+    user = await _seed_user(db_session)
+    # 2026-07-10 22:30 UTC = 00:30 Berlin (07-11); 2026-07-11 10:00 UTC = 12:00 Berlin (07-11).
+    await _seed_attempt(
+        db_session, user, general[0], is_correct=True,
+        when=datetime(2026, 7, 10, 22, 30, tzinfo=UTC),
+    )
+    await _seed_attempt(
+        db_session, user, general[0], is_correct=True,
+        when=datetime(2026, 7, 11, 10, 0, tzinfo=UTC),
+    )
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.streak_days == 1
+
+
 # --- per-topic mastery (degrade gracefully when Question.topic is unset) ------------
 
 

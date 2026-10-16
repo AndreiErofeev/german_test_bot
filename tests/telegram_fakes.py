@@ -74,6 +74,9 @@ class RecordingSession(BaseSession):
         self.blocked_chat_ids: set[int] = set()
         # The webhook URL getWebhookInfo reports (issue #2); "" = none set.
         self.webhook_url = ""
+        # Edits the fake rejected with "message is not modified", so a test
+        # can assert the bot never makes a pointless edit.
+        self.not_modified: list[TelegramMethod] = []
 
     async def close(self) -> None:
         pass
@@ -98,6 +101,7 @@ class RecordingSession(BaseSession):
         if known is not None:
             same_content = (not content_known) or known["content"] == content
             if same_content and known["markup"] == _markup_key(markup):
+                self.not_modified.append(method)
                 raise TelegramBadRequest(method=method, message=NOT_MODIFIED)
         new_content = content if content_known else (known or {}).get("content")
         self._messages[key] = {"content": new_content, "markup": _markup_key(markup)}
@@ -221,6 +225,8 @@ def message_update(
     first_name: str = "Test",
     username: str | None = None,
     reply_to_message: dict | None = None,
+    language_code: str | None = None,
+    chat_type: str = "private",
 ) -> Update:
     """A plain text message Update (e.g. a `/command arg` invocation), or a
     reply to a previous message when `reply_to_message` is given (issue #12:
@@ -229,10 +235,12 @@ def message_update(
     from_user: dict = {"id": chat_id, "is_bot": False, "first_name": first_name}
     if username is not None:
         from_user["username"] = username
+    if language_code is not None:
+        from_user["language_code"] = language_code
     message: dict = {
         "message_id": message_id,
         "date": 0,
-        "chat": {"id": chat_id, "type": "private"},
+        "chat": {"id": chat_id, "type": chat_type},
         "from": from_user,
         "text": text,
     }
@@ -263,6 +271,7 @@ def callback_update(
     text: str | None = None,
     caption: str | None = None,
     reply_markup: dict | None = None,
+    language_code: str | None = None,
 ) -> Update:
     """Build a CallbackQuery update as if the user tapped an inline button on
     a message we previously sent (photo=True mirrors a sendPhoto message).
@@ -286,12 +295,15 @@ def callback_update(
     else:
         message["text"] = text if text is not None else ""
 
+    from_user: dict = {"id": chat_id, "is_bot": False, "first_name": "Test"}
+    if language_code is not None:
+        from_user["language_code"] = language_code
     return Update.model_validate(
         {
             "update_id": update_id,
             "callback_query": {
                 "id": str(update_id),
-                "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
+                "from": from_user,
                 "message": message,
                 "chat_instance": "test-chat-instance",
                 "data": data,

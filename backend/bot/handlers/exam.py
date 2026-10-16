@@ -115,6 +115,18 @@ async def _clear_question_buttons(bot: Bot, chat_id: int, message_id: int | None
         pass
 
 
+async def _forget_question_message_if_cleared(
+    session: AsyncSession, exam_session: ExamSession, message_id: int
+) -> None:
+    """The buttons of `message_id` are gone: if it is the stored live copy,
+    forget it, so a later clear (resume, finish) does not edit a message
+    that has no buttons (Telegram rejects it with "message is not modified").
+    """
+    if exam_session.question_message_id == message_id:
+        exam_session.question_message_id = None
+        await session.commit()
+
+
 async def _resend_current_question(
     target: Message,
     session: AsyncSession,
@@ -163,6 +175,7 @@ async def _finalize_and_send_result(
     if exam_session.finished_at is not None:
         return
     await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
+    exam_session.question_message_id = None
     result = await finalize_exam(session, exam_session, now)
     await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
 
@@ -402,6 +415,9 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     if exam_session.finished_at is not None:
         cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
         if cleared:
+            await _forget_question_message_if_cleared(
+                session, exam_session, callback.message.message_id
+            )
             await callback.answer(t(ui_lang, "exam_already_finished"))
             result = await finalize_exam(session, exam_session, exam_session.finished_at)
             await _send_result_card(
@@ -413,13 +429,19 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
 
     now = datetime.now(tz=UTC)
     if is_expired(exam_session, now):
-        # A stale copy may differ from the stored live question; clear both.
-        await _clear_question_buttons(
-            bot, callback.message.chat.id, callback.message.message_id
-        )
+        # The finish clears the stored live copy; a stale copy is cleared here.
+        if exam_session.question_message_id != callback.message.message_id:
+            await _clear_question_buttons(
+                bot, callback.message.chat.id, callback.message.message_id
+            )
         await _finalize_and_send_result(
             bot, callback.message.chat.id, session, exam_session, now, ui_lang
         )
+        # Still stored: a concurrent finish left the buttons in place.
+        if exam_session.question_message_id == callback.message.message_id:
+            await _clear_question_buttons(
+                bot, callback.message.chat.id, callback.message.message_id
+            )
         await callback.answer()
         return
 
@@ -434,6 +456,9 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
     # overwrite an answer, duplicate an Attempt, or fork the flow.
     cleared = await try_edit(callback.message.edit_reply_markup(reply_markup=EMPTY_KEYBOARD))
     if cleared:
+        await _forget_question_message_if_cleared(
+            session, exam_session, callback.message.message_id
+        )
         outcome = await record_exam_answer(session, exam_session, index, opt)
         if outcome.accepted:
             if len(exam_session.answers) >= EXAM_QUESTION_COUNT:
