@@ -45,6 +45,9 @@ Response JSON:
                                # set (backend.core.models.QuestionMark) -
                                # the Mini App's "Marked questions" entry
                                # point count.
+  "bg_color": null             # the Mini App background colour key (see
+                               # settings.py), null = Telegram theme; rides
+                               # here so the app paints it on first load
 }
 ```
 """
@@ -101,4 +104,5 @@ async def get_dashboard(
         "has_attempts": dashboard.has_attempts,
         "bundesland": user.bundesland,
         "marked_count": marked_count or 0,
+        "bg_color": user.bg_color,
     }
