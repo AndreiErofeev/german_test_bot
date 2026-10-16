@@ -297,3 +297,46 @@ async def test_dev_polls_when_no_webhook_is_set(monkeypatch, fresh_settings):
 
     assert [c for c in fake_bot.session.calls if isinstance(c, GetWebhookInfo)]
     start_polling.assert_called_once()
+
+
+async def test_dev_leaves_a_prod_owned_bot_untouched(monkeypatch, caplog, fresh_settings):
+    """A dev run with the prod token must not change the prod bot: no menu
+    button (a dev WEBAPP_URL there breaks the Mini App for every user), no
+    commands or descriptions, no reminders sent from the local database."""
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setenv("WEBAPP_URL", "https://dev-tunnel.example.com/")
+
+    fake_bot = make_bot()
+    fake_bot.session.webhook_url = "https://example.com:8443/tg/webhook"
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    start_polling = _dispatcher_with_fake_polling(monkeypatch)
+
+    app = create_app()
+    with caplog.at_level(logging.WARNING, logger="backend.api"):
+        async with lifespan(app):
+            assert app.state.bot is None
+            assert app.state.reminder_task is None
+
+    bot_writes = (SetChatMenuButton, SetMyCommands, SetMyDescription, SetMyShortDescription)
+    assert not [c for c in fake_bot.session.calls if isinstance(c, bot_writes)]
+    start_polling.assert_not_called()
+    assert any("prod owns" in record.getMessage().lower() for record in caplog.records)
+
+
+async def test_dev_with_its_own_bot_still_sets_it_up(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setenv("WEBAPP_URL", "https://dev-tunnel.example.com/")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    _dispatcher_with_fake_polling(monkeypatch)
+
+    app = create_app()
+    async with lifespan(app):
+        assert app.state.bot is fake_bot
+        assert app.state.reminder_task is not None
+
+    calls = [c for c in fake_bot.session.calls if isinstance(c, SetChatMenuButton)]
+    assert [c.menu_button.web_app.url for c in calls] == ["https://dev-tunnel.example.com/"]
