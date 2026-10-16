@@ -1,0 +1,186 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchBrowseQuestion, fetchQuestionList } from "../api";
+import type { QuestionListResponse, QuestionRowData } from "../types";
+import { QuestionsScreen, newQuestionsMemory } from "./QuestionsScreen";
+
+vi.mock("../api");
+
+function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
+  return {
+    question_id: 1,
+    index: 1,
+    scope: "general",
+    catalog_number: 1,
+    text_de: "In Deutschland dürfen Menschen offen etwas gegen die Regierung sagen.",
+    status: "not_seen",
+    marked: false,
+    ...overrides,
+  };
+}
+
+const LIST: QuestionListResponse = {
+  counts: { all: 310, unseen: 257, seen: 53 },
+  rows: [
+    row({ question_id: 1, index: 1, catalog_number: 1, status: "learned" }),
+    row({ question_id: 43, index: 43, catalog_number: 43, text_de: "Welche Partei?", status: "in_progress" }),
+    row({ question_id: 301, index: 301, scope: "BY", catalog_number: 1, text_de: "Bayern Frage", status: "not_seen" }),
+  ],
+};
+
+const backHandlers = new Set<() => void>();
+const backButton = {
+  show: vi.fn(),
+  hide: vi.fn(),
+  onClick: vi.fn((h: () => void) => backHandlers.add(h)),
+  offClick: vi.fn((h: () => void) => backHandlers.delete(h)),
+};
+const pressBack = () => act(() => [...backHandlers].forEach((h) => h()));
+
+beforeEach(() => {
+  backHandlers.clear();
+  window.Telegram = { WebApp: { BackButton: backButton } as never };
+  vi.mocked(fetchQuestionList).mockReset().mockResolvedValue(LIST);
+  vi.mocked(fetchBrowseQuestion).mockReset().mockReturnValue(new Promise(() => {}));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  delete (window as { Telegram?: unknown }).Telegram;
+});
+
+const renderScreen = (memory = newQuestionsMemory()) =>
+  render(<QuestionsScreen initData="init" uiLang="en" memory={memory} />);
+
+describe("QuestionsScreen", () => {
+  it("shows the counts, filter pills, legend and a row per question", async () => {
+    renderScreen();
+
+    expect(await screen.findByText("General #43")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Questions" })).toBeInTheDocument();
+    expect(screen.getByText("310 questions · 53 explored")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All · 310" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Seen · 53" })).toBeInTheDocument();
+    expect(screen.getByText("Learned")).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.getByText("Not seen")).toBeInTheDocument();
+    expect(screen.getByText("BY #1")).toBeInTheDocument();
+    expect(screen.getByText("Welche Partei?")).toBeInTheDocument();
+    expect(fetchQuestionList).toHaveBeenCalledWith("init", "all", "");
+  });
+
+  it("names the status of a row for assistive technology", async () => {
+    renderScreen();
+
+    const learned = await screen.findByRole("button", { name: /General #1\b/ });
+    expect(learned).toHaveAccessibleName(expect.stringContaining("Learned"));
+    expect(screen.getByRole("button", { name: /General #43/ })).toHaveAccessibleName(
+      expect.stringContaining("In progress"),
+    );
+  });
+
+  it("refetches with the chosen filter", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+
+    fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
+
+    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "unseen", ""));
+    expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("searches after a pause in typing, once", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+    vi.mocked(fetchQuestionList).mockClear();
+    vi.useFakeTimers();
+
+    const input = screen.getByRole("searchbox", { name: "Search question or number" });
+    fireEvent.change(input, { target: { value: "4" } });
+    act(() => void vi.advanceTimersByTime(100));
+    fireEvent.change(input, { target: { value: "43" } });
+    act(() => void vi.advanceTimersByTime(100));
+    expect(fetchQuestionList).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(300));
+
+    expect(fetchQuestionList).toHaveBeenCalledTimes(1);
+    expect(fetchQuestionList).toHaveBeenCalledWith("init", "all", "43");
+  });
+
+  it("shows only the latest answer when responses arrive out of order", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+    let resolveSlow!: (v: QuestionListResponse) => void;
+    vi.mocked(fetchQuestionList)
+      .mockReturnValueOnce(new Promise((r) => (resolveSlow = r)))
+      .mockResolvedValueOnce({ ...LIST, rows: [row({ question_id: 9, catalog_number: 9, text_de: "Neu" })] });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seen · 53" }));
+    await screen.findByText("Neu");
+    await act(async () => resolveSlow(LIST));
+
+    expect(screen.getByText("Neu")).toBeInTheDocument();
+    expect(screen.queryByText("Welche Partei?")).not.toBeInTheDocument();
+  });
+
+  it("tells when nothing matches", async () => {
+    vi.mocked(fetchQuestionList).mockResolvedValue({ ...LIST, rows: [] });
+    renderScreen();
+
+    expect(await screen.findByText("No questions found.")).toBeInTheDocument();
+  });
+
+  it("opens the tapped question, and Back returns to the same search, filter and scroll", async () => {
+    const memory = newQuestionsMemory();
+    const { container } = renderScreen(memory);
+    await screen.findByText("General #43");
+    fireEvent.click(screen.getByRole("button", { name: "Seen · 53" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "partei" } });
+    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "seen", "partei"));
+    await screen.findByText("General #43");
+    const list = container.querySelector(".questions__list") as HTMLElement;
+    list.scrollTop = 420;
+    fireEvent.scroll(list);
+
+    fireEvent.click(screen.getByRole("button", { name: /General #43/ }));
+
+    expect(fetchBrowseQuestion).toHaveBeenCalledWith("init", 43);
+    expect(container.querySelector(".questions__list")).toBeNull();
+    expect(backButton.show).toHaveBeenCalled();
+
+    pressBack();
+
+    await screen.findByText("General #43");
+    expect(screen.getByRole("searchbox")).toHaveValue("partei");
+    expect(screen.getByRole("button", { name: "Seen · 53" })).toHaveAttribute("aria-pressed", "true");
+    expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(420);
+    expect(backHandlers.size).toBe(0);
+  });
+
+  it("keeps the view when the screen is left and opened again", async () => {
+    const memory = newQuestionsMemory();
+    const first = renderScreen(memory);
+    await screen.findByText("General #43");
+    fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
+    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "unseen", ""));
+    first.unmount();
+
+    renderScreen(memory);
+
+    expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("General #43")).toBeInTheDocument();
+  });
+
+  it("offers an on-screen Back button when Telegram has none", async () => {
+    delete (window as { Telegram?: unknown }).Telegram;
+    renderScreen();
+    await screen.findByText("General #43");
+
+    fireEvent.click(screen.getByRole("button", { name: /General #43/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(await screen.findByText("General #43")).toBeInTheDocument();
+  });
+});

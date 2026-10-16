@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
-import { BrowseScreen } from "./components/BrowseScreen";
 import { Home } from "./components/Home";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
 import { MarkedScreen } from "./components/MarkedScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
+import { QuestionsScreen, newQuestionsMemory } from "./components/QuestionsScreen";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { TabBar, type Tab } from "./components/TabBar";
@@ -31,6 +31,8 @@ export default function App() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("home");
   const [flow, setFlow] = useState<Flow | null>(null);
+  // The Questions tab keeps its search, filter and scroll while other tabs are open.
+  const questionsMemory = useRef(newQuestionsMemory());
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
@@ -166,7 +168,9 @@ export default function App() {
           onOpenSettings={() => selectTab("settings")}
         />
       )}
-      {tab === "questions" && <BrowseScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "questions" && (
+        <QuestionsScreen initData={initData} uiLang={data.ui_lang} memory={questionsMemory.current} />
+      )}
       {tab === "saved" && <MarkedScreen initData={initData} uiLang={data.ui_lang} />}
       {tab === "settings" && (
         <SettingsScreen

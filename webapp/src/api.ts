@@ -8,6 +8,8 @@ import type {
   MarksResponse,
   PracticeAnswerResponse,
   PracticeNextResponse,
+  QuestionFilter,
+  QuestionListResponse,
   SettingsPatch,
   SettingsResponse,
 } from "./types";
@@ -69,6 +71,16 @@ export function submitPracticeAnswer(
 // GET /api/questions/browse?index=N (backend/api/routes/browse.py, issue #33).
 export function fetchBrowseQuestion(initData: string, index: number): Promise<BrowseResponse> {
   return authedJson<BrowseResponse>(`/api/questions/browse?index=${index}`, initData);
+}
+
+// GET /api/questions/list (backend/api/routes/browse.py): the Questions tab.
+export function fetchQuestionList(
+  initData: string,
+  filter: QuestionFilter,
+  query: string,
+): Promise<QuestionListResponse> {
+  const params = new URLSearchParams({ filter, q: query });
+  return authedJson<QuestionListResponse>(`/api/questions/list?${params}`, initData);
 }
 
 // POST /api/exam/start (backend/api/routes/exam.py). Resumes an in-progress

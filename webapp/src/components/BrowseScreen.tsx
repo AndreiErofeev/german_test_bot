@@ -25,9 +25,11 @@ type BrowseState =
 export function BrowseScreen({
   initData,
   uiLang,
+  initialIndex = 1,
 }: {
   initData: string;
   uiLang: string | null;
+  initialIndex?: number;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<BrowseState>({ status: "loading" });
@@ -44,8 +46,8 @@ export function BrowseScreen({
   );
 
   useEffect(() => {
-    loadAt(1);
-  }, [loadAt]);
+    loadAt(initialIndex);
+  }, [loadAt, initialIndex]);
 
   function handlePrev() {
     if (state.status !== "question" || state.data.index <= 1) return;

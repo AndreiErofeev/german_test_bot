@@ -6,6 +6,7 @@ import {
   fetchDashboard,
   fetchMarks,
   fetchPracticeNext,
+  fetchQuestionList,
   fetchSettings,
   patchSettings,
 } from "./api";
@@ -20,6 +21,7 @@ vi.mock("./api", async (importOriginal) => {
     fetchDashboard: vi.fn(),
     fetchMarks: vi.fn(),
     fetchPracticeNext: vi.fn(),
+    fetchQuestionList: vi.fn(),
     fetchSettings: vi.fn(),
     patchSettings: vi.fn(),
   };
@@ -286,6 +288,7 @@ describe("App navigation", () => {
     vi.mocked(fetchSettings).mockResolvedValue(settings);
     vi.mocked(fetchMarks).mockResolvedValue({ marks: [] } as never);
     vi.mocked(fetchBrowseQuestion).mockReturnValue(new Promise(() => {}));
+    vi.mocked(fetchQuestionList).mockReturnValue(new Promise(() => {}));
     vi.mocked(fetchPracticeNext).mockReturnValue(new Promise(() => {}));
   });
 
@@ -310,7 +313,7 @@ describe("App navigation", () => {
     await screen.findByRole("navigation");
 
     fireEvent.click(tab("Questions"));
-    await waitFor(() => expect(container.querySelector(".browse-screen, .notice")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(".questions")).not.toBeNull());
     expect(tab("Questions")).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(tab(/Saved/));

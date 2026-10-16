@@ -117,6 +117,18 @@ export interface Strings {
   browsePrevButton: string;
   browseNextButton: string;
   browsePositionLabel: string;
+  // Questions tab: {total} and {explored} are numbers.
+  questionsSubtitle: string;
+  questionsSearchPlaceholder: string;
+  questionsFiltersLabel: string;
+  questionsLegendLabel: string;
+  filterAll: string;
+  filterUnseen: string;
+  filterSeen: string;
+  statusLearned: string;
+  statusInProgress: string;
+  statusNotSeen: string;
+  questionsEmpty: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -210,6 +222,17 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Zurück",
     browseNextButton: "Weiter",
     browsePositionLabel: "von",
+    questionsSubtitle: "{total} Fragen · {explored} entdeckt",
+    questionsSearchPlaceholder: "Frage oder Nummer suchen",
+    questionsFiltersLabel: "Filter",
+    questionsLegendLabel: "Status",
+    filterAll: "Alle",
+    filterUnseen: "Ungesehen",
+    filterSeen: "Gesehen",
+    statusLearned: "Gelernt",
+    statusInProgress: "In Arbeit",
+    statusNotSeen: "Nicht gesehen",
+    questionsEmpty: "Keine Fragen gefunden.",
   },
   en: {
     readinessLabel: "Readiness",
@@ -297,6 +320,17 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Previous",
     browseNextButton: "Next",
     browsePositionLabel: "of",
+    questionsSubtitle: "{total} questions · {explored} explored",
+    questionsSearchPlaceholder: "Search question or number",
+    questionsFiltersLabel: "Filter",
+    questionsLegendLabel: "Status",
+    filterAll: "All",
+    filterUnseen: "Unseen",
+    filterSeen: "Seen",
+    statusLearned: "Learned",
+    statusInProgress: "In progress",
+    statusNotSeen: "Not seen",
+    questionsEmpty: "No questions found.",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -385,6 +419,17 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Назад",
     browseNextButton: "Далее",
     browsePositionLabel: "из",
+    questionsSubtitle: "{total} вопросов · изучено {explored}",
+    questionsSearchPlaceholder: "Поиск по вопросу или номеру",
+    questionsFiltersLabel: "Фильтр",
+    questionsLegendLabel: "Статус",
+    filterAll: "Все",
+    filterUnseen: "Новые",
+    filterSeen: "Просмотренные",
+    statusLearned: "Выучено",
+    statusInProgress: "В процессе",
+    statusNotSeen: "Не просмотрено",
+    questionsEmpty: "Вопросы не найдены.",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -472,6 +517,17 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Önceki",
     browseNextButton: "Sonraki",
     browsePositionLabel: "/",
+    questionsSubtitle: "{total} soru · {explored} keşfedildi",
+    questionsSearchPlaceholder: "Soru veya numara ara",
+    questionsFiltersLabel: "Filtre",
+    questionsLegendLabel: "Durum",
+    filterAll: "Tümü",
+    filterUnseen: "Görülmemiş",
+    filterSeen: "Görülmüş",
+    statusLearned: "Öğrenildi",
+    statusInProgress: "Devam ediyor",
+    statusNotSeen: "Görülmedi",
+    questionsEmpty: "Soru bulunamadı.",
   },
 };
 
