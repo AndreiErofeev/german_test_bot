@@ -245,4 +245,17 @@ describe("QuestionsScreen", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("part");
     expect(rowRenders.count).toBe(0);
   });
+
+  it("drops a list response that lands while a question is open", async () => {
+    const memory = newQuestionsMemory();
+    memory.data = LIST;
+    let resolveList!: (v: QuestionListResponse) => void;
+    vi.mocked(fetchQuestionList).mockReturnValueOnce(new Promise((r) => (resolveList = r)));
+    renderScreen(memory);
+
+    fireEvent.click(screen.getByRole("button", { name: /General #43/ }));
+    await act(async () => resolveList({ ...LIST, rows: [row({ question_id: 9, text_de: "Spät" })] }));
+
+    expect(memory.data).toBe(LIST);
+  });
 });

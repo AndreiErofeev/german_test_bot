@@ -71,7 +71,10 @@ export function QuestionsScreen({
   }, [input, query, scrollToTop]);
 
   useEffect(() => {
-    if (openIndex !== null) return;
+    if (openIndex !== null) {
+      requestSeq.current += 1; // a response still in flight is dropped
+      return;
+    }
     const seq = ++requestSeq.current;
     fetchQuestionList(initData, filter, query)
       .then((response) => {
