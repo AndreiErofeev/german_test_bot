@@ -19,4 +19,7 @@ git rev-parse HEAD > "$export_dir/REVISION"
 rsync -az --delete --exclude /.env "$export_dir/" "$DEPLOY_HOST:$APP_DIR/"
 ssh "$DEPLOY_HOST" "cd $APP_DIR && $COMPOSE up -d --build --remove-orphans && $COMPOSE ps"
 echo "deployed $(git rev-parse --short HEAD)"
-deploy/verify.sh "$(git rev-parse HEAD)"
+deploy/verify.sh "$(git rev-parse HEAD)" "$APP_DIR" || {
+  echo "deployed, but the prod check FAILED (nothing was rolled back)" >&2
+  exit 1
+}

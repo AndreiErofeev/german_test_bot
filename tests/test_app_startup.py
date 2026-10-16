@@ -321,6 +321,7 @@ async def test_dev_leaves_a_prod_owned_bot_untouched(monkeypatch, caplog, fresh_
     bot_writes = (SetChatMenuButton, SetMyCommands, SetMyDescription, SetMyShortDescription)
     assert not [c for c in fake_bot.session.calls if isinstance(c, bot_writes)]
     start_polling.assert_not_called()
+    assert fake_bot.session.closed
     assert any("prod owns" in record.getMessage().lower() for record in caplog.records)
 
 
