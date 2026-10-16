@@ -181,7 +181,7 @@ async def test_stats_for_a_fresh_user_says_finish_start(db_sessionmaker, no_weba
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].text == t("en", "needs_onboarding")
     await bot.session.close()
 
 

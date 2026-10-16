@@ -130,7 +130,7 @@ async def test_language_command_works_for_fresh_user(db_session, db_sessionmaker
     await dp.feed_update(bot, message_update(update_id=1, chat_id=77, text="/language"))
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].text == t("en", "needs_onboarding")
     result = await db_session.execute(select(User).where(User.tg_user_id == 77))
     assert result.scalar_one_or_none() is None
     await bot.session.close()
@@ -143,7 +143,7 @@ async def test_land_command_for_fresh_user_says_finish_start(db_session, db_sess
     await dp.feed_update(bot, message_update(update_id=1, chat_id=78, text="/land"))
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].text == t("en", "needs_onboarding")
     await bot.session.close()
 
 

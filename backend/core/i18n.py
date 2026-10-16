@@ -494,21 +494,21 @@ _STRINGS: dict[str, dict[str, str]] = {
 }
 
 
-def effective_lang(ui_lang: str | None, client_language_code: str | None) -> str:
-    """The language for a reply: the UI language if set, else the Telegram
-    client language if we have it, else German.
-    """
-    if ui_lang in UI_LANGS:
-        return ui_lang
-    return client_language_code if client_language_code in UI_LANGS else "de"
-
-
 def welcome_lang(client_language_code: str | None) -> str:
     """The language of the first welcome: the Telegram client language if it
     is a UI language (region tags like "en-US" count), else English.
     """
     base = (client_language_code or "").replace("_", "-").split("-")[0].lower()
     return base if base in UI_LANGS else "en"
+
+
+def effective_lang(ui_lang: str | None, client_language_code: str | None) -> str:
+    """The language for a reply: the UI language if set, else the Telegram
+    client language (see `welcome_lang`), else English.
+    """
+    if ui_lang in UI_LANGS:
+        return ui_lang
+    return welcome_lang(client_language_code)
 
 
 def t(lang: str | None, key: str) -> str:

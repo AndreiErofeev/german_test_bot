@@ -49,7 +49,7 @@ async def test_feedback_command_for_a_fresh_user_says_finish_start(db_sessionmak
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
     # fresh user (no UI language): "finish /start", no prompt
-    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].text == t("en", "needs_onboarding")
     assert sent[0].reply_markup is None
     await bot.session.close()
 
@@ -288,7 +288,7 @@ async def test_feedback_reply_from_a_user_without_ui_language_says_finish_start(
     )
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert [(c.chat_id, c.text) for c in sent] == [(42, t("de", "needs_onboarding"))]
+    assert [(c.chat_id, c.text) for c in sent] == [(42, t("en", "needs_onboarding"))]
     assert (await db_session.execute(select(Feedback))).scalars().all() == []
     users = (await db_session.execute(select(User))).scalars().all()
     assert len(users) == (1 if bare_row else 0)

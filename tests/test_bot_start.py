@@ -416,3 +416,23 @@ async def test_double_tap_on_an_editing_button_is_absorbed_and_answered(
     acks = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
     assert len(acks) == 2
     await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    ("client_code", "expected_lang"),
+    [("en-US", "en"), ("ru-RU", "ru"), ("de", "de"), ("uk", "en"), (None, "en")],
+)
+async def test_unonboarded_command_replies_in_the_welcome_language(
+    client_code, expected_lang, db_sessionmaker
+):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=42, text="/exam", language_code=client_code),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [m.text for m in sent] == [t(expected_lang, "needs_onboarding")]
+    await bot.session.close()
