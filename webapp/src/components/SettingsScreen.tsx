@@ -94,20 +94,37 @@ export function SettingsScreen({
   const effectiveUiLang = state.status === "ready" ? state.data.ui_lang : uiLang;
   const strings = stringsFor(effectiveUiLang);
 
-  useEffect(() => () => clearTimeout(hideTimer.current), []);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(hideTimer.current);
+    };
+  }, []);
+
+  // Only the latest save may change the state; an older answer is ignored.
+  const saveSeq = useRef(0);
 
   function save(patch: SettingsPatch) {
+    const id = ++saveSeq.current;
     clearTimeout(hideTimer.current);
     setSaveState("saving");
     patchSettings(initData, patch)
       .then((data) => {
+        if (!alive.current || id !== saveSeq.current) return;
         setState({ status: "ready", data });
         setSaveState("saved");
+        clearTimeout(hideTimer.current);
         hideTimer.current = setTimeout(() => setSaveState("idle"), SAVED_VISIBLE_MS);
         if ("ui_lang" in patch) onUiLangChange(data.ui_lang);
         if ("bg_color" in patch) onBgColorChange(data.bg_color);
       })
-      .catch(() => setSaveState("error"));
+      .catch(() => {
+        if (!alive.current || id !== saveSeq.current) return;
+        clearTimeout(hideTimer.current);
+        setSaveState("error");
+      });
   }
 
   if (state.status === "loading") {

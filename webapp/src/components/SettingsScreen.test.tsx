@@ -561,4 +561,69 @@ describe("SettingsScreen save confirmation", () => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  function deferredSave() {
+    let resolve: (value: SettingsResponse) => void = () => {};
+    let reject: (reason: unknown) => void = () => {};
+    const promise = new Promise<SettingsResponse>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("keeps Saving while a newer save runs when an older one resolves late", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+    await act(async () => void vi.advanceTimersByTime(5000));
+
+    expect(status()).toHaveTextContent("Saving");
+  });
+
+  it("keeps the error of a newer save after an older one resolved late", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+    await act(async () => second.reject(new Error("offline")));
+    await act(async () => void vi.advanceTimersByTime(5000));
+
+    expect(status()).toHaveTextContent("Couldn't save");
+  });
+
+  it("does not let a late older save overwrite the newer data", async () => {
+    const first = deferredSave();
+    const second = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await renderReady();
+
+    await pickState("BY");
+    await pickState("NW");
+    await act(async () => second.resolve({ ...baseSettings, bundesland: "NW" }));
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+
+    expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("NW");
+  });
+
+  it("arms no timer when a save resolves after unmount", async () => {
+    const first = deferredSave();
+    vi.mocked(patchSettings).mockReturnValueOnce(first.promise);
+    const { unmount } = await renderReady();
+    await pickState("BY");
+
+    unmount();
+    await act(async () => first.resolve({ ...baseSettings, bundesland: "BY" }));
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
