@@ -156,6 +156,7 @@ export function QuestionsScreen({
         </svg>
         <input
           type="search"
+          maxLength={100}
           value={input}
           placeholder={strings.questionsSearchPlaceholder}
           aria-label={strings.questionsSearchPlaceholder}

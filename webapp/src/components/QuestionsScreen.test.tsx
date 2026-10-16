@@ -281,4 +281,11 @@ describe("QuestionsScreen", () => {
     expect(screen.queryByText("General #43")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unseen · 257" })).toBeInTheDocument();
   });
+
+  it("limits the search text to the 100 characters the server accepts", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "100");
+  });
 });
