@@ -37,8 +37,12 @@
   --c-accent-text: var(--app-accent-text, var(--tg-theme-button-text-color));
   --c-link: var(--app-accent, var(--tg-theme-link-color));
   /* secondary-button fill and progress track; bgColor.ts derives them for
-     a chosen colour, Default mixes them from the Telegram theme below */
+     a chosen colour. Default: the fill is mixed from the Telegram theme
+     below, the track stays the Telegram secondary colour. */
   --c-tint: var(--app-tint, var(--tg-theme-secondary-bg-color));
+  /* text on the tint: the accent for a chosen colour; Default uses the
+     Telegram text colour, since its link colour is too weak on the tint */
+  --c-pill-text: var(--app-accent, var(--tg-theme-text-color));
   --c-track: var(--app-track, var(--tg-theme-secondary-bg-color));
 }
 
@@ -49,10 +53,6 @@
     --c-tint: var(
       --app-tint,
       color-mix(in srgb, var(--tg-theme-link-color) 14%, var(--tg-theme-secondary-bg-color))
-    );
-    --c-track: var(
-      --app-track,
-      color-mix(in srgb, var(--tg-theme-hint-color) 35%, var(--tg-theme-bg-color))
     );
   }
 }
@@ -241,7 +241,7 @@ body {
   border-radius: 999px;
   font-size: 14px;
   background: var(--c-tint);
-  color: var(--c-link);
+  color: var(--c-pill-text);
 }
 
 .marked-screen > .btn--text,

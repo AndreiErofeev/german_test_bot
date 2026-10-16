@@ -1,7 +1,7 @@
 // A chosen colour reaches every control and the Telegram chrome: no screen
 // keeps a Telegram theme colour on a coloured page.
 import { BG_COLORS } from "../src/bgColor";
-import { expect, saveBgColor, test } from "./fixtures";
+import { TG_THEMES, expect, saveBgColor, test } from "./fixtures";
 import { finishExam, themeLeftovers, walkScreens } from "./screens";
 
 const CASES = [
@@ -46,3 +46,16 @@ for (const { key, scheme } of CASES) {
     });
   });
 }
+
+test.describe("Default in a light Telegram theme", () => {
+  test.use({ tgScheme: "light", colorScheme: "light" });
+
+  test("keeps the Telegram track colour and gives pills the Telegram text colour", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".mastery__bar-track").first()).toHaveCSS(
+      "background-color",
+      rgb(TG_THEMES.light.secondary_bg_color),
+    );
+    await expect(page.getByTestId("settings-link")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
+  });
+});
