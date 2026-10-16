@@ -4,6 +4,19 @@ import { fetchBrowseQuestion, fetchQuestionList } from "../api";
 import type { QuestionListResponse, QuestionRowData } from "../types";
 import { QuestionsScreen, newQuestionsMemory } from "./QuestionsScreen";
 
+const rowRenders = vi.hoisted(() => ({ count: 0 }));
+
+// Counts how often the screen asks a row to render.
+vi.mock("./QuestionRow", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./QuestionRow")>();
+  return {
+    QuestionRow: (props: React.ComponentProps<typeof actual.QuestionRow>) => {
+      rowRenders.count += 1;
+      return <actual.QuestionRow {...props} />;
+    },
+  };
+});
+
 vi.mock("../api");
 
 function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
@@ -164,11 +177,13 @@ describe("QuestionsScreen", () => {
     const first = renderScreen(memory);
     await screen.findByText("General #43");
     fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
-    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "unseen", ""));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "partei" } });
+    await waitFor(() => expect(fetchQuestionList).toHaveBeenLastCalledWith("init", "unseen", "partei"));
     first.unmount();
 
     renderScreen(memory);
 
+    expect(screen.getByRole("searchbox")).toHaveValue("partei");
     expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("General #43")).toBeInTheDocument();
   });
@@ -216,5 +231,18 @@ describe("QuestionsScreen", () => {
 
     await screen.findByText("General #43");
     expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(0);
+  });
+
+  it("does not render the rows again while typing in the search", async () => {
+    renderScreen();
+    await screen.findByText("General #43");
+    rowRenders.count = 0;
+
+    for (const text of ["p", "pa", "par", "part"]) {
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
+    }
+
+    expect(screen.getByRole("searchbox")).toHaveValue("part");
+    expect(rowRenders.count).toBe(0);
   });
 });
