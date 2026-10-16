@@ -183,4 +183,38 @@ describe("QuestionsScreen", () => {
 
     expect(await screen.findByText("General #43")).toBeInTheDocument();
   });
+
+  it("scrolls to the top when the filter changes", async () => {
+    const memory = newQuestionsMemory();
+    const { container } = renderScreen(memory);
+    await screen.findByText("General #43");
+    const list = container.querySelector(".questions__list") as HTMLElement;
+    list.scrollTop = 500;
+    fireEvent.scroll(list);
+
+    fireEvent.click(screen.getByRole("button", { name: "Unseen · 257" }));
+
+    await screen.findByText("General #43");
+    expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(0);
+    expect(memory.scrollTop).toBe(0);
+  });
+
+  it("forgets the old scroll position after a search with no hits", async () => {
+    const { container } = renderScreen();
+    await screen.findByText("General #43");
+    const list = container.querySelector(".questions__list") as HTMLElement;
+    list.scrollTop = 500;
+    fireEvent.scroll(list);
+    vi.mocked(fetchQuestionList).mockResolvedValueOnce({ ...LIST, rows: [] });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    await screen.findByText("No questions found.");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await screen.findByText("General #43");
+
+    fireEvent.click(screen.getByRole("button", { name: /General #43/ }));
+    pressBack();
+
+    await screen.findByText("General #43");
+    expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(0);
+  });
 });

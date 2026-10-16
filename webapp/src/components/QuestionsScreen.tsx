@@ -54,12 +54,21 @@ export function QuestionsScreen({
   memory.query = input;
   memory.data = data;
 
+  // A new filter or search shows a new list: back to the top.
+  const scrollToTop = useCallback(() => {
+    memory.scrollTop = 0;
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [memory]);
+
   // Debounce: the list is searched after a pause in typing.
   useEffect(() => {
     if (input === query) return;
-    const timer = setTimeout(() => setQuery(input.trim()), SEARCH_DELAY_MS);
+    const timer = setTimeout(() => {
+      scrollToTop();
+      setQuery(input.trim());
+    }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [input, query]);
+  }, [input, query, scrollToTop]);
 
   useEffect(() => {
     if (openIndex !== null) return;
@@ -158,7 +167,11 @@ export function QuestionsScreen({
             key={value}
             className={`questions__pill${value === filter ? " questions__pill--active" : ""}`}
             aria-pressed={value === filter}
-            onClick={() => setFilter(value)}
+            onClick={() => {
+              if (value === filter) return;
+              scrollToTop();
+              setFilter(value);
+            }}
           >
             {counts ? `${pillLabels[value]} · ${counts[value]}` : pillLabels[value]}
           </button>
