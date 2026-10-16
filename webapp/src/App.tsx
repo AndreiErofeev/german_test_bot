@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
-import { BrowseScreen } from "./components/BrowseScreen";
 import { DueScreen } from "./components/DueScreen";
 import { Home } from "./components/Home";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
 import { MarkedScreen } from "./components/MarkedScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
+import { QuestionsScreen, newQuestionsMemory } from "./components/QuestionsScreen";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { TabBar, type Tab } from "./components/TabBar";
@@ -36,6 +36,8 @@ export default function App() {
   // The reviews-due queue is a sub-screen of the Home tab, not a flow: the tab
   // bar stays (Home active) and Telegram's Back button returns to Home.
   const [dueOpen, setDueOpen] = useState(false);
+  // The Questions tab keeps its search, filter and scroll while other tabs are open.
+  const questionsMemory = useRef(newQuestionsMemory());
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
@@ -206,7 +208,9 @@ export default function App() {
           onOpenDue={() => setDueOpen(true)}
         />
       )}
-      {tab === "questions" && <BrowseScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "questions" && (
+        <QuestionsScreen initData={initData} uiLang={data.ui_lang} memory={questionsMemory.current} />
+      )}
       {tab === "saved" && <MarkedScreen initData={initData} uiLang={data.ui_lang} />}
       {tab === "settings" && (
         <SettingsScreen

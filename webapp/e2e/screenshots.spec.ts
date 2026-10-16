@@ -90,7 +90,7 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
       }
     }
 
-    // One Home and one Reviews-due sheet in Russian, so the owner sees a non-English layout.
+    // One Home, Reviews-due and Questions sheet in Russian, so the owner sees a non-English layout.
     expect((await patch({ ui_lang: "ru" })).ok()).toBe(true);
     for (const key of COLORS) {
       const context = await browser.newContext({
@@ -113,6 +113,11 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
       const dueFile = path.join(OUT, "light", key, "due-ru.png");
       await page.screenshot({ path: dueFile, fullPage: true });
       shots.set("due-ru/light", [...(shots.get("due-ru/light") ?? []), dueFile]);
+      await page.getByTestId("tab-questions").click();
+      await expect(page.locator(".questions__list li").first()).toBeVisible();
+      const questionsFile = path.join(OUT, "light", key, "questions-ru.png");
+      await page.screenshot({ path: questionsFile, fullPage: true });
+      shots.set("questions-ru/light", [...(shots.get("questions-ru/light") ?? []), questionsFile]);
       await context.close();
     }
 

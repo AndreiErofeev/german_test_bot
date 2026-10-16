@@ -76,8 +76,17 @@ export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await pressBack(page);
 
   await page.getByTestId("tab-questions").click();
+  await expect(page.getByTestId("questions")).toBeVisible();
+  await expect(page.locator(".questions__list li").first()).toBeVisible();
+  await shot("questions");
+  await page.getByRole("searchbox").fill("partei");
+  await expect(page.locator(".questions__list li").first()).toContainText(/partei/i);
+  await shot("questions-search");
+  await page.getByRole("searchbox").fill("");
+  await page.getByTestId("question-row-5").click();
   await expect(page.locator(".browse-screen")).toBeVisible();
   await shot("browse");
+  await pressBack(page);
 
   await page.getByTestId("tab-saved").click();
   await expect(page.locator(".marked-screen")).toBeVisible();
