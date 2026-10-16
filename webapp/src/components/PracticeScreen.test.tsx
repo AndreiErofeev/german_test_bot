@@ -73,6 +73,9 @@ describe("PracticeScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
     expect(fetchPracticeNext).toHaveBeenCalledWith("x", "due");
+    expect(screen.getByText("Reviews cleared")).toBeInTheDocument();
+    expect(screen.getByText("Nothing else is due right now.")).toBeInTheDocument();
+    expect(screen.queryByText("All done!")).not.toBeInTheDocument();
   });
 
   it("does not render the AdBanner on the done state when ads are disabled", async () => {

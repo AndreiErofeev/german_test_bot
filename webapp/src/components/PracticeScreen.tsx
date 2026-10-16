@@ -148,8 +148,12 @@ export function PracticeScreen({
   if (state.status === "done") {
     return (
       <div className="practice-screen practice-screen--done" data-testid="practice-done">
-        <p className="notice__title">{strings.practiceDoneTitle}</p>
-        <p className="notice__body">{strings.practiceDoneBody}</p>
+        <p className="notice__title">
+          {source === "due" ? strings.dueDoneTitle : strings.practiceDoneTitle}
+        </p>
+        <p className="notice__body">
+          {source === "due" ? strings.dueDoneBody : strings.practiceDoneBody}
+        </p>
         <AdBanner adsEnabled={adsEnabled} />
       </div>
     );
