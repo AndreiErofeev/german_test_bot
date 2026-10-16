@@ -194,6 +194,23 @@ describe("applyBgColor and the Telegram chrome", () => {
     expect(webApp.setBottomBarColor).not.toHaveBeenCalled();
   });
 
+  it("calls the chrome setters as methods of WebApp", () => {
+    const painted: Record<string, string> = {};
+    window.Telegram = {
+      WebApp: {
+        colorScheme: "light",
+        isVersionAtLeast: () => true,
+        setHeaderColor(this: { header?: string }, color: string) {
+          painted.header = color;
+          this.header = color;
+        },
+      } as never,
+    };
+    applyBgColor("mint");
+    expect(painted.header).toBe(mint.light.bg);
+    expect((window.Telegram.WebApp as unknown as { header?: string }).header).toBe(mint.light.bg);
+  });
+
   it("still paints the rest of the chrome when one call throws", () => {
     const webApp = installWebApp("8.0");
     webApp.setHeaderColor.mockImplementation(() => {

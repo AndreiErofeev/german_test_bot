@@ -211,10 +211,10 @@ export function colorTokens(color: (typeof BG_COLORS)[number]): ColorTokens {
 // Telegram keys after a custom colour and leaves the chrome alone otherwise.
 let chromePainted = false;
 
-// Calls one chrome setter; an unsupported call must not stop the others.
-function tryCall(setter: ((color: string) => void) | undefined, color: string): void {
+// Runs one chrome call; an unsupported call must not stop the others.
+function tryCall(call: () => void): void {
   try {
-    setter?.(color);
+    call();
   } catch {
     // older clients throw WebAppMethodUnsupported or reject the value
   }
@@ -228,9 +228,9 @@ function paintChrome(color: string | null): void {
   if (!webApp || !atLeast("6.1")) return;
   if (color === null && !chromePainted) return;
   chromePainted = color !== null;
-  if (color === null || atLeast("6.9")) tryCall(webApp.setHeaderColor, color ?? "bg_color");
-  tryCall(webApp.setBackgroundColor, color ?? "bg_color");
-  if (atLeast("7.10")) tryCall(webApp.setBottomBarColor, color ?? "bottom_bar_bg_color");
+  if (color === null || atLeast("6.9")) tryCall(() => webApp.setHeaderColor?.(color ?? "bg_color"));
+  tryCall(() => webApp.setBackgroundColor?.(color ?? "bg_color"));
+  if (atLeast("7.10")) tryCall(() => webApp.setBottomBarColor?.(color ?? "bottom_bar_bg_color"));
 }
 
 /**
