@@ -355,4 +355,39 @@ describe("PracticeScreen", () => {
     expect(screen.queryByText("Как называется конституция?")).not.toBeInTheDocument();
     resolvePatch({ show_translations: false } as SettingsResponse);
   });
+
+  it("ignores a /next that started while a toggle PATCH was in flight, even after the PATCH lands", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce(translatedQuestion);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+      marked: false,
+    });
+    let resolvePatch: (value: SettingsResponse) => void = () => {};
+    vi.mocked(patchSettings).mockReturnValue(
+      new Promise<SettingsResponse>((resolve) => {
+        resolvePatch = resolve;
+      }),
+    );
+    let resolveNext: (value: PracticeNextResponse) => void = () => {};
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off
+    fireEvent.click(screen.getByText("Satzung"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    vi.mocked(fetchPracticeNext).mockReturnValueOnce(
+      new Promise<PracticeNextResponse>((resolve) => {
+        resolveNext = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByText("Next")); // /next starts while the PATCH is pending
+    resolvePatch({ show_translations: false } as SettingsResponse);
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    resolveNext({ ...translatedQuestion, question_id: 43 }); // read before the commit: still "on"
+
+    await screen.findByRole("switch", { name: "Translate" });
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "false");
+  });
 });

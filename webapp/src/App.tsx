@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
@@ -31,10 +31,23 @@ export default function App() {
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
+  // Counts colour changes made in Settings. A dashboard load that started
+  // before the latest change must not overwrite it with its older value.
+  const bgEpoch = useRef(0);
+  function changeBgColor(key: string | null) {
+    bgEpoch.current += 1;
+    setBgColor(key);
+  }
+
   const loadDashboard = useCallback(() => {
     if (!initData) return;
+    const epochAtStart = bgEpoch.current;
     fetchDashboard(initData)
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => {
+        setState({ status: "ready", data });
+        // The colour rides on the dashboard payload, which App loads anyway.
+        if (bgEpoch.current === epochAtStart) setBgColor(data.bg_color);
+      })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
 
@@ -43,12 +56,6 @@ export default function App() {
     applyTelegramTheme();
     loadDashboard();
   }, [initData, loadDashboard]);
-
-  // The colour rides on the dashboard payload, which App loads anyway.
-  const dashboardBgColor = state.status === "ready" ? state.data.bg_color : null;
-  useEffect(() => {
-    setBgColor(dashboardBgColor);
-  }, [dashboardBgColor]);
 
   useEffect(() => {
     applyBgColor(bgColor);
@@ -111,7 +118,7 @@ export default function App() {
         uiLang={state.data.ui_lang}
         onExit={exitToDashboard}
         onOpenFeedback={() => setView("feedback")}
-        onBgColorChange={setBgColor}
+        onBgColorChange={changeBgColor}
         onUiLangChange={(lang) =>
           setState((prev) =>
             prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,

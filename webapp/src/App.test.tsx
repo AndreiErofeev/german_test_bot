@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { fetchDashboard, fetchPracticeNext, fetchSettings, patchSettings } from "./api";
@@ -116,6 +116,48 @@ describe("App background colour", () => {
     fireEvent.click(await screen.findByText("Settings"));
 
     await waitFor(() => expect(appBg()).toBe(mint.light));
+  });
+
+  it("keeps the colour when the dashboard reload after leaving Settings fails", async () => {
+    vi.mocked(fetchDashboard).mockResolvedValueOnce({ ...dashboard, bg_color: "mint" });
+    vi.mocked(fetchSettings).mockResolvedValue({ ...settings, bg_color: "mint" });
+
+    render(<App />);
+    fireEvent.click(await screen.findByText("Settings"));
+    await screen.findByRole("radiogroup", { name: "Color" });
+    vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    await screen.findByText(/Fehler beim Laden/);
+    await act(async () => {});
+    expect(appBg()).toBe(mint.light);
+  });
+
+  it("ignores a late dashboard response that started before a newer pick in Settings", async () => {
+    const sky = BG_COLORS.find((c) => c.key === "sky")!;
+    vi.mocked(fetchSettings).mockResolvedValue(settings);
+    vi.mocked(patchSettings)
+      .mockResolvedValueOnce({ ...settings, bg_color: "mint" })
+      .mockResolvedValueOnce({ ...settings, bg_color: "sky" });
+
+    render(<App />);
+    fireEvent.click(await screen.findByText("Settings"));
+    fireEvent.click(await screen.findByRole("radio", { name: "Mint" }));
+    await waitFor(() => expect(appBg()).toBe(mint.light));
+    let resolveDashboard: (value: DashboardResponse) => void = () => {};
+    vi.mocked(fetchDashboard).mockReturnValueOnce(
+      new Promise<DashboardResponse>((resolve) => {
+        resolveDashboard = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" })); // reload starts, will say mint
+    fireEvent.click(await screen.findByText("Settings")); // old dashboard data still shown
+    fireEvent.click(await screen.findByRole("radio", { name: "Sky" }));
+    await waitFor(() => expect(appBg()).toBe(sky.light));
+
+    await act(async () => resolveDashboard({ ...dashboard, bg_color: "mint" }));
+
+    expect(appBg()).toBe(sky.light);
   });
 
   it("re-applies the theme variables and the matching shade on Telegram themeChanged", async () => {

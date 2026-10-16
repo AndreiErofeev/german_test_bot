@@ -62,6 +62,7 @@ export function PracticeScreen({
   const loadNext = useCallback(() => {
     setState({ status: "loading" });
     const epochAtStart = toggleEpoch.current;
+    const pendingAtStart = translatePending.current;
     fetchPracticeNext(initData)
       .then((response) => {
         if (response.no_more) {
@@ -70,7 +71,7 @@ export function PracticeScreen({
         }
         setState({ status: "question", question: response });
         setMarked(response.marked);
-        if (!translatePending.current && toggleEpoch.current === epochAtStart) {
+        if (!pendingAtStart && !translatePending.current && toggleEpoch.current === epochAtStart) {
           setShowTranslations(response.show_translations);
         }
         setTranslationLang(response.translation_lang);
