@@ -406,6 +406,15 @@ _STRINGS: dict[str, dict[str, str]] = {
 }
 
 
+def effective_lang(ui_lang: str | None, client_language_code: str | None) -> str:
+    """The language for a reply: the UI language if set, else the Telegram
+    client language if we have it, else German.
+    """
+    if ui_lang in UI_LANGS:
+        return ui_lang
+    return client_language_code if client_language_code in UI_LANGS else "de"
+
+
 def t(lang: str | None, key: str) -> str:
     """Look up a UI string; falls back to German for unknown/unset languages."""
     strings = _STRINGS.get(lang or "de", _STRINGS["de"])

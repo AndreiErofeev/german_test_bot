@@ -11,9 +11,9 @@ one of them must not bring back a user row (``get_or_create_user`` in the
 handlers would) or serve a question; it only gets a "send /start" toast.
 The same holds for a bare row with no UI language yet (see below). The
 UI-language button is exempt: it is onboarding step 1, same as /start.
-So is the /delete_me Yes button: a Mini-App-only user has a bare row and
-must still be able to delete it (its handler copes with no row). The No
-button is not exempt: its handler would create a row.
+So are the /delete_me Yes and No buttons: /delete_me shows its dialog to
+every user, including a Mini-App-only one with a bare row, and both
+handlers cope with no row.
 
 Registered as an outer middleware on the callback-query observer, so it
 runs after ``DbSessionMiddleware`` has put the ``session`` in ``data``.
@@ -32,11 +32,12 @@ from aiogram.types import User as TgUser
 from sqlalchemy import select
 
 from backend.bot.handlers.feedback import is_feedback_reply
-from backend.core.i18n import UI_LANGS, t
+from backend.core.i18n import effective_lang, t
 from backend.core.models import User
 
 ONBOARDING_ENTRY_PREFIX = "onb:ui:"
 DELETE_CONFIRM_YES = "delme:yes"
+DELETE_CONFIRM_NO = "delme:no"
 
 
 # Commands that need a user with a UI language. /start,
@@ -58,9 +59,8 @@ async def _ui_lang_or_none(data: dict[str, Any], tg_user_id: int) -> str | None:
 
 
 def _needs_onboarding_text(tg_user: TgUser) -> str:
-    """Same language for the message and the toast: the Telegram client's."""
-    code = tg_user.language_code
-    return t(code if code in UI_LANGS else None, "needs_onboarding")
+    """The user has no UI language here, so the client language decides."""
+    return t(effective_lang(None, tg_user.language_code), "needs_onboarding")
 
 
 class KnownUserMessageMiddleware(BaseMiddleware):
@@ -108,7 +108,7 @@ class KnownUserMiddleware(BaseMiddleware):
         callback_data = event.data or ""
         if not (
             callback_data.startswith(ONBOARDING_ENTRY_PREFIX)
-            or callback_data == DELETE_CONFIRM_YES
+            or callback_data in (DELETE_CONFIRM_YES, DELETE_CONFIRM_NO)
         ):
             # None for no row and for a bare row (no UI language yet): the
             # Mini App API creates a bare row on first contact, also after

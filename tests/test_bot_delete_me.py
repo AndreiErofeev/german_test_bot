@@ -435,9 +435,27 @@ async def test_command_toast_and_message_use_the_same_language_for_a_deleted_use
     await bot.session.close()
 
 
-async def test_delete_me_still_works_for_a_bare_row_user(db_session, db_sessionmaker):
+async def test_delete_me_for_a_bare_row_user_uses_the_client_language(
+    db_session, db_sessionmaker
+):
     db_session.add(User(tg_user_id=TG_USER_ID))
     await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me", language_code="ru"),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t("ru", "delete_confirm_prompt")]
+    buttons = [(b.text, b.callback_data) for b in sent[0].reply_markup.inline_keyboard[0]]
+    assert buttons == [(t("ru", "yes"), "delme:yes"), (t("ru", "no"), "delme:no")]
+    await bot.session.close()
+
+
+async def test_delete_me_command_creates_no_row_for_an_unknown_user(db_session, db_sessionmaker):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
@@ -447,6 +465,61 @@ async def test_delete_me_still_works_for_a_bare_row_user(db_session, db_sessionm
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert [c.text for c in sent] == [t(None, "delete_confirm_prompt")]
+    assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()
+
+
+async def test_delete_me_no_works_for_a_bare_row_user(db_session, db_sessionmaker):
+    db_session.add(User(tg_user_id=TG_USER_ID))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=50,
+            data="delme:no",
+            text="x",
+            language_code="en",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert [c.text for c in edits] == [t("en", "delete_cancelled")]
+    toasts = [c.text for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert t("en", "needs_onboarding") not in toasts
+    assert len((await db_session.execute(select(User))).scalars().all()) == 1
+    await bot.session.close()
+
+
+async def test_delete_me_then_no_for_an_unknown_user_cancels_and_creates_no_row(
+    db_session, db_sessionmaker
+):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me", language_code="tr"),
+    )
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2,
+            chat_id=TG_USER_ID,
+            message_id=50,
+            data="delme:no",
+            text="x",
+            language_code="tr",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert [c.text for c in edits] == [t("tr", "delete_cancelled")]
+    assert (await db_session.execute(select(User))).scalars().all() == []
     await bot.session.close()
 
 
@@ -504,3 +577,4 @@ async def test_gate_does_not_answer_in_group_chats(db_sessionmaker):
         c.text for c in bot.session.calls if isinstance(c, SendMessage)
     ]
     await bot.session.close()
+

@@ -26,9 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
 from backend.bot.keyboards import EMPTY_KEYBOARD
-from backend.core.i18n import t
+from backend.core.i18n import effective_lang, t
 from backend.core.models import User
-from backend.core.users import get_or_create_user
 
 
 def delete_confirm_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
@@ -42,11 +41,16 @@ def delete_confirm_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
     )
 
 
+async def _reply_lang(session: AsyncSession, tg_user) -> str:
+    """Language of the /delete_me flow; reads the row, never creates one."""
+    ui_lang = await session.scalar(select(User.ui_lang).where(User.tg_user_id == tg_user.id))
+    return effective_lang(ui_lang, tg_user.language_code)
+
+
 async def handle_delete_me_command(message: Message, session: AsyncSession) -> None:
-    user = await get_or_create_user(session, message.from_user.id)
+    lang = await _reply_lang(session, message.from_user)
     await message.answer(
-        t(user.ui_lang, "delete_confirm_prompt"),
-        reply_markup=delete_confirm_keyboard(user.ui_lang),
+        t(lang, "delete_confirm_prompt"), reply_markup=delete_confirm_keyboard(lang)
     )
 
 
@@ -56,8 +60,9 @@ async def handle_delete_confirm_yes(callback: CallbackQuery, session: AsyncSessi
     if user is None:  # duplicate tap: already deleted, nothing to do
         await callback.answer()
         return
+    lang = effective_lang(user.ui_lang, callback.from_user.language_code)
     applied = await try_edit(
-        callback.message.edit_text(t(user.ui_lang, "delete_done"), reply_markup=EMPTY_KEYBOARD)
+        callback.message.edit_text(t(lang, "delete_done"), reply_markup=EMPTY_KEYBOARD)
     )
     if applied:  # a racing duplicate tap must not run a second delete
         await session.delete(user)
@@ -66,11 +71,9 @@ async def handle_delete_confirm_yes(callback: CallbackQuery, session: AsyncSessi
 
 
 async def handle_delete_confirm_no(callback: CallbackQuery, session: AsyncSession) -> None:
-    user = await get_or_create_user(session, callback.from_user.id)
+    lang = await _reply_lang(session, callback.from_user)
     await try_edit(
-        callback.message.edit_text(
-            t(user.ui_lang, "delete_cancelled"), reply_markup=EMPTY_KEYBOARD
-        )
+        callback.message.edit_text(t(lang, "delete_cancelled"), reply_markup=EMPTY_KEYBOARD)
     )
     await callback.answer()
 
