@@ -1098,13 +1098,17 @@ body {
 
 .questions__pills {
   display: flex;
-  flex-wrap: wrap;
   gap: 7px;
 }
 
 .questions__pill {
+  flex: 0 1 auto;
+  min-width: 0;
   height: 34px;
-  padding: 0 16px;
+  padding: 0 clamp(8px, 4vw, 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: none;
   border-radius: 17px;
   background: var(--c-tint);
@@ -1217,4 +1221,16 @@ body {
   position: absolute;
   right: 7px;
   bottom: 12px;
+}
+
+/* Narrow phones: the three filter pills share one row. */
+@media (max-width: 359px) {
+  .questions__pills {
+    gap: 5px;
+  }
+
+  .questions__pill {
+    padding: 0 6px;
+    font-size: 11px;
+  }
 }

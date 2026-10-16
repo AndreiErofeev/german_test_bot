@@ -46,6 +46,33 @@ for (const lang of ["de", "ru", "tr"]) {
       return found;
     });
 
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    expect(problems).toEqual([]);
+  });
+
+  test(`${lang}: Questions filter pills fit at 320px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openHome(page, lang);
+    await page.getByTestId("tab-questions").click();
+    await expect(page.locator(".questions__pill").first()).toBeVisible();
+
+    const problems = await page.evaluate(() => {
+      const found: string[] = [];
+      const pills = [...document.querySelectorAll<HTMLElement>(".questions__pill")];
+      for (const pill of pills) {
+        if (pill.scrollWidth > pill.clientWidth + 1) found.push(`pill "${pill.textContent}" is cut off`);
+        if (pill.getClientRects()[0].height > 40) found.push(`pill "${pill.textContent}" wraps`);
+      }
+      if (new Set(pills.map((p) => Math.round(p.getBoundingClientRect().top))).size > 1) {
+        found.push("pills use more than one row");
+      }
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
+        found.push("page scrolls sideways");
+      }
+      return found;
+    });
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     expect(problems).toEqual([]);
   });
 }
