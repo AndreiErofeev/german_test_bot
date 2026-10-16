@@ -112,4 +112,30 @@ describe("Home", () => {
 
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    [53, 7],
+    [1, 1],
+    [0, 0],
+    [310, 40],
+  ])("fills the progress bar proportionally: %i explored of 310 lights %i of 40 segments", (explored, lit) => {
+    const { container } = renderHome({ explored_count: explored });
+
+    expect(container.querySelectorAll(".home__segment--on")).toHaveLength(lit);
+    expect(container.querySelectorAll(".home__segment")).toHaveLength(40);
+  });
+
+  it("clamps explored to the pool size", () => {
+    const { container } = renderHome({ explored_count: 400 });
+
+    expect(screen.getByText("310 / 310")).toBeInTheDocument();
+    expect(screen.getByText("100% explored · 0 questions still to discover")).toBeInTheDocument();
+    expect(container.querySelectorAll(".home__segment--on")).toHaveLength(40);
+  });
+
+  it("uses the singular when one question is left to discover", () => {
+    renderHome({ explored_count: 309 });
+
+    expect(screen.getByText("100% explored · 1 question still to discover")).toBeInTheDocument();
+  });
 });

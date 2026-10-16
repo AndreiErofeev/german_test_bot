@@ -91,7 +91,7 @@ export function Home({
           ))}
         </div>
         <p className="home__explored-note">
-          {strings.homeExploredProgress
+          {(total - explored === 1 ? strings.homeExploredProgressOne : strings.homeExploredProgress)
             .replace("{percent}", String(exploredPercent))
             .replace("{remaining}", String(total - explored))}
         </p>

@@ -277,7 +277,6 @@ export function SettingsScreen({
       <button className="btn btn--text" onClick={onOpenFeedback} data-testid="feedback-link">
         {strings.feedbackLinkLabel}
       </button>
-
     </div>
   );
 }

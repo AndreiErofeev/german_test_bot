@@ -35,6 +35,7 @@ export interface Strings {
   homeDueLabel: string;
   homeExploredTitle: string;
   homeExploredProgress: string;
+  homeExploredProgressOne: string;
   homeReviewDueTitle: string;
   homeReviewDueOneTitle: string;
   homeReviewDueSubtitle: string;
@@ -137,6 +138,7 @@ export const STRINGS: Record<Lang, Strings> = {
     homeDueLabel: "Zu wiederholen",
     homeExploredTitle: "Entdeckte Fragen",
     homeExploredProgress: "{percent} % entdeckt · noch {remaining} Fragen zu entdecken",
+    homeExploredProgressOne: "{percent} % entdeckt · noch 1 Frage zu entdecken",
     homeReviewDueTitle: "{count} Fragen zur Wiederholung fällig",
     homeReviewDueOneTitle: "1 Frage zur Wiederholung fällig",
     homeReviewDueSubtitle: "Wiederholungsliste öffnen",
@@ -225,6 +227,7 @@ export const STRINGS: Record<Lang, Strings> = {
     homeDueLabel: "Review due",
     homeExploredTitle: "Questions explored",
     homeExploredProgress: "{percent}% explored · {remaining} questions still to discover",
+    homeExploredProgressOne: "{percent}% explored · 1 question still to discover",
     homeReviewDueTitle: "{count} questions due for review",
     homeReviewDueOneTitle: "1 question due for review",
     homeReviewDueSubtitle: "Open your review queue",
@@ -302,7 +305,7 @@ export const STRINGS: Record<Lang, Strings> = {
     backButton: "Назад",
     tabHome: "Главная",
     tabQuestions: "Вопросы",
-    tabSaved: "Сохранённые",
+    tabSaved: "Отмеченные",
     tabSettings: "Настройки",
     tabBarLabel: "Основная навигация",
     homeEyebrow: "EINBÜRGERUNGSTEST",
@@ -311,6 +314,7 @@ export const STRINGS: Record<Lang, Strings> = {
     homeDueLabel: "К повторению",
     homeExploredTitle: "Изучено вопросов",
     homeExploredProgress: "Изучено {percent}% · осталось открыть вопросов: {remaining}",
+    homeExploredProgressOne: "Изучено {percent}% · осталось открыть вопросов: 1",
     homeReviewDueTitle: "К повторению: вопросов — {count}",
     homeReviewDueOneTitle: "К повторению: 1 вопрос",
     homeReviewDueSubtitle: "Открыть очередь повторения",
@@ -398,6 +402,7 @@ export const STRINGS: Record<Lang, Strings> = {
     homeDueLabel: "Tekrar edilecek",
     homeExploredTitle: "Keşfedilen sorular",
     homeExploredProgress: "%{percent} keşfedildi · keşfedilecek {remaining} soru kaldı",
+    homeExploredProgressOne: "%{percent} keşfedildi · keşfedilecek 1 soru kaldı",
     homeReviewDueTitle: "Tekrar bekleyen soru: {count}",
     homeReviewDueOneTitle: "Tekrar bekleyen 1 soru",
     homeReviewDueSubtitle: "Tekrar sırasını aç",

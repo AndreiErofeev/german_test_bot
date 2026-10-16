@@ -625,14 +625,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--c-border);
 }
 
 .home__dial {
   position: relative;
-  width: 111px;
-  height: 111px;
+  flex: 1 1 0;
+  max-width: 111px;
+  aspect-ratio: 1;
 }
 
 .home__dial svg {
@@ -669,8 +671,9 @@ body {
 }
 
 .home__circle {
-  width: 97px;
-  height: 97px;
+  flex: 1 1 0;
+  max-width: 97px;
+  aspect-ratio: 1;
   border-radius: 50%;
 }
 
@@ -685,14 +688,19 @@ body {
 }
 
 .home__circle-value {
-  font-size: 30px;
+  font-size: clamp(22px, 8vw, 30px);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .home__circle-label {
-  font-size: 11px;
+  max-width: 86%;
+  text-wrap: balance;
+  font-size: 10px;
   font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .home__dial .home__circle-label {
@@ -786,8 +794,12 @@ body {
 
 .home > .btn--text {
   align-self: stretch;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
 }
 
 /* Tab bar: fixed at the bottom; the page content scrolls above it. */
@@ -805,7 +817,7 @@ body {
   gap: 0;
   max-width: 480px;
   margin: 0 auto;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
   background: var(--c-bg);
   border-top: 1px solid var(--c-border);
 }
@@ -818,7 +830,7 @@ body {
   justify-content: center;
   gap: 3px;
   min-height: 52px;
-  padding: 4px 2px;
+  padding: 4px 0;
   border: none;
   border-radius: 12px;
   background: transparent;
@@ -826,6 +838,17 @@ body {
   font-size: 10px;
   font-weight: 400;
   cursor: pointer;
+}
+
+.tab-bar__tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-bar__tab {
+  min-width: 0;
 }
 
 .tab-bar__tab svg {
