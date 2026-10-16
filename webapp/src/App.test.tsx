@@ -345,7 +345,7 @@ describe("App navigation", () => {
   describe("reviews due", () => {
     const dueRows = {
       questions: [
-        { question_id: 1, catalog_number: 43, scope: "general", text_de: "Erste Frage?", marked: false },
+        { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Erste Frage?", status: "not_seen" as const, marked: false },
       ],
     };
 
@@ -368,6 +368,37 @@ describe("App navigation", () => {
       expect(await screen.findByTestId("home")).toBeInTheDocument();
       expect(screen.queryByText("Due for review")).not.toBeInTheDocument();
       expect(backHandlers.size).toBe(0);
+    });
+
+    it("opens a tapped row in the browse detail; Back returns to the list with its scroll kept", async () => {
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      fireEvent.click(await screen.findByTestId("question-row-43"));
+
+      expect(fetchBrowseQuestion).toHaveBeenCalledWith("init", 43);
+      expect(screen.queryByText("Due for review")).not.toBeInTheDocument();
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+
+      pressBack();
+
+      expect(await screen.findByText("Due for review")).toBeInTheDocument();
+      expect(screen.queryByTestId("home")).not.toBeInTheDocument();
+      expect(container.querySelector(".due-screen__list")).not.toBeNull();
+    });
+
+    it("keeps the list scroll position over a detail visit", async () => {
+      const { container } = render(<App />);
+      fireEvent.click(await screen.findByTestId("home-review"));
+      await screen.findByTestId("question-row-43");
+      const list = () => container.querySelector(".due-screen__list") as HTMLElement;
+      list().scrollTop = 120;
+      fireEvent.scroll(list());
+      fireEvent.click(screen.getByTestId("question-row-43"));
+
+      pressBack();
+
+      await screen.findByText("Due for review");
+      expect(list().scrollTop).toBe(120);
     });
 
     it("opens from the due circle", async () => {

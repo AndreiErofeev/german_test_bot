@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchDueQuestions } from "../api";
 import type { DueQuestionsResponse } from "../types";
-import { DueScreen } from "./DueScreen";
+import { DueScreen, newDueMemory } from "./DueScreen";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
@@ -11,16 +11,22 @@ vi.mock("../api", async (importOriginal) => {
 
 const due: DueQuestionsResponse = {
   questions: [
-    { question_id: 1, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", marked: false },
-    { question_id: 2, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", marked: true },
+    { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", status: "learned", marked: false },
+    { question_id: 2, index: 303, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", status: "in_progress", marked: true },
   ],
 };
 
-function renderScreen(uiLang = "en", handlers: { onReview?: () => void; onPractice?: () => void } = {}) {
+function renderScreen(
+  uiLang = "en",
+  handlers: { onReview?: () => void; onPractice?: () => void; onOpen?: (index: number) => void } = {},
+) {
   return render(
     <DueScreen
       initData="init-data"
       uiLang={uiLang}
+      memory={newDueMemory()}
+      detailIndex={null}
+      onOpen={handlers.onOpen ?? (() => {})}
       onReview={handlers.onReview ?? (() => {})}
       onPractice={handlers.onPractice ?? (() => {})}
     />,
@@ -46,6 +52,19 @@ describe("DueScreen", () => {
     expect(screen.getByText("Wann kann eine Partei verboten werden?")).toBeInTheDocument();
     expect(screen.getByText("Your review schedule is separate from Saved.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review due questions · 2" })).toBeInTheDocument();
+  });
+
+  it("shows a status dot and a chevron per row, and a tap opens the question by its pool index", async () => {
+    vi.mocked(fetchDueQuestions).mockResolvedValue(due);
+    const onOpen = vi.fn();
+    const { container } = renderScreen("en", { onOpen });
+
+    await screen.findByText("Due for review");
+    expect(container.querySelector(".status-dot--learned")).not.toBeNull();
+    expect(container.querySelector(".status-dot--in_progress")).not.toBeNull();
+    fireEvent.click(screen.getByTestId("question-row-303"));
+
+    expect(onOpen).toHaveBeenCalledWith(303);
   });
 
   it("uses the singular for one due question", async () => {

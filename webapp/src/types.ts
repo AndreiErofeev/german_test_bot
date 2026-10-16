@@ -67,9 +67,11 @@ export type PracticeNextResponse =
 // GET /api/practice/due (backend/api/routes/practice.py).
 export interface DueQuestion {
   question_id: number;
-  catalog_number: number;
+  index: number; // browse position, for fetchBrowseQuestion
   scope: string;
+  catalog_number: number;
   text_de: string;
+  status: QuestionStatus;
   marked: boolean;
 }
 

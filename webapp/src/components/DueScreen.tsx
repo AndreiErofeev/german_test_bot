@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchDueQuestions } from "../api";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { DueQuestion } from "../types";
+import { BrowseScreen } from "./BrowseScreen";
 import { QuestionRow } from "./QuestionRow";
 
 type LoadState =
@@ -9,32 +10,90 @@ type LoadState =
   | { status: "ready"; questions: DueQuestion[] }
   | { status: "error" };
 
+// What the screen keeps while a question is open: the last list and its scroll.
+export interface DueMemory {
+  questions: DueQuestion[] | null;
+  scrollTop: number;
+}
+
+export function newDueMemory(): DueMemory {
+  return { questions: null, scrollTop: 0 };
+}
+
+const STATUS_LABEL = {
+  learned: "statusLearned",
+  in_progress: "statusInProgress",
+  not_seen: "statusNotSeen",
+} as const;
+
 // Reviews-due queue: the questions whose SRS review is due now, a button to
-// practise only those, and an empty state that points at normal practice.
+// practise only those, and an empty state that points at normal practice. A
+// tap on a row opens the question in the browse detail (`detailIndex`, owned
+// by the caller, who also handles Back); the list comes back with its scroll.
 export function DueScreen({
   initData,
   uiLang,
+  memory,
+  detailIndex,
+  onOpen,
   onReview,
   onPractice,
 }: {
   initData: string;
   uiLang: string | null;
+  memory: DueMemory;
+  detailIndex: number | null;
+  onOpen: (index: number) => void;
   onReview: () => void;
   onPractice: () => void;
 }) {
   const strings = stringsFor(uiLang);
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [state, setState] = useState<LoadState>(
+    memory.questions ? { status: "ready", questions: memory.questions } : { status: "loading" },
+  );
+  const listRef = useRef<HTMLUListElement>(null);
 
+  // The remembered list stays on screen while a fresh one loads.
   const load = useCallback(() => {
-    setState({ status: "loading" });
+    setState((prev) => (prev.status === "ready" ? prev : { status: "loading" }));
     fetchDueQuestions(initData)
-      .then((data) => setState({ status: "ready", questions: data.questions }))
-      .catch(() => setState({ status: "error" }));
-  }, [initData]);
+      .then((data) => {
+        memory.questions = data.questions;
+        setState({ status: "ready", questions: data.questions });
+      })
+      .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
+  }, [initData, memory]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (detailIndex === null) load();
+  }, [load, detailIndex]);
+
+  const hasList = state.status === "ready" && detailIndex === null;
+  useLayoutEffect(() => {
+    if (hasList && listRef.current) listRef.current.scrollTop = memory.scrollTop;
+  }, [hasList, memory]);
+
+  const rows = useMemo(
+    () =>
+      state.status === "ready"
+        ? state.questions.map((q) => (
+            <QuestionRow
+              key={q.question_id}
+              index={q.index}
+              label={`${scopeLabel(q.scope, strings)} #${q.catalog_number}`}
+              preview={q.text_de}
+              status={q.status}
+              statusLabel={strings[STATUS_LABEL[q.status]]}
+              onOpen={onOpen}
+            />
+          ))
+        : null,
+    [state, strings, onOpen],
+  );
+
+  if (detailIndex !== null) {
+    return <BrowseScreen initData={initData} uiLang={uiLang} initialIndex={detailIndex} />;
+  }
 
   if (state.status === "loading") {
     return <div className="notice">{strings.loading}</div>;
@@ -77,14 +136,14 @@ export function DueScreen({
         <h1 className="due-screen__title">{strings.dueTitle}</h1>
         <p className="due-screen__subtitle">{subtitle}</p>
       </header>
-      <ul className="due-screen__list">
-        {state.questions.map((q) => (
-          <QuestionRow
-            key={q.question_id}
-            label={`${scopeLabel(q.scope, strings)} #${q.catalog_number}`}
-            text={q.text_de}
-          />
-        ))}
+      <ul
+        className="due-screen__list"
+        ref={listRef}
+        onScroll={(event) => {
+          memory.scrollTop = event.currentTarget.scrollTop;
+        }}
+      >
+        {rows}
       </ul>
       <p className="due-screen__note">{strings.dueNote}</p>
       <button className="btn btn--primary due-screen__action" onClick={onReview}>
