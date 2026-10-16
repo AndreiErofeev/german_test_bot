@@ -36,7 +36,7 @@ describe("Home", () => {
   it("shows the title, the three circles and the explored progress", () => {
     renderHome();
 
-    expect(screen.getByText("Your preparation.")).toBeInTheDocument();
+    expect(screen.getByText("Your preparation")).toBeInTheDocument();
     expect(screen.getByTestId("home-readiness")).toHaveTextContent("83%Readiness");
     expect(screen.getByTestId("home-streak")).toHaveTextContent("4Day streak");
     expect(screen.getByTestId("home-due")).toHaveTextContent("12Review due");
@@ -56,7 +56,7 @@ describe("Home", () => {
   it("renders the German texts for a German user", () => {
     renderHome({ ui_lang: "de" });
 
-    expect(screen.getByText("Deine Vorbereitung.")).toBeInTheDocument();
+    expect(screen.getByText("Deine Vorbereitung")).toBeInTheDocument();
     expect(screen.getByText("12 Fragen zur Wiederholung fällig")).toBeInTheDocument();
   });
 
