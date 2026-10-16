@@ -17,9 +17,6 @@ export interface TelegramThemeParams {
 export interface TelegramWebApp {
   initData: string;
   themeParams: TelegramThemeParams;
-  colorScheme?: "light" | "dark";
-  onEvent?: (event: string, handler: () => void) => void;
-  offEvent?: (event: string, handler: () => void) => void;
   ready: () => void;
   expand: () => void;
 }
@@ -58,14 +55,6 @@ export function applyTelegramTheme(): void {
 
   webApp.ready();
   webApp.expand();
-  applyThemeVars();
-}
-
-// Copies Telegram's themeParams onto the CSS variables; also re-run when
-// Telegram reports a theme change.
-export function applyThemeVars(): void {
-  const webApp = getTelegramWebApp();
-  if (!webApp) return;
 
   const root = document.documentElement.style;
   (Object.keys(THEME_VAR_MAP) as (keyof TelegramThemeParams)[]).forEach((key) => {

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchDashboard } from "./api";
-import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
 import { Dashboard } from "./components/Dashboard";
 import { ExamScreen } from "./components/ExamScreen";
@@ -10,7 +9,7 @@ import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { stringsFor } from "./i18n";
-import { applyTelegramTheme, applyThemeVars, getInitData, getTelegramWebApp } from "./telegram";
+import { applyTelegramTheme, getInitData } from "./telegram";
 import type { DashboardResponse } from "./types";
 
 type LoadState =
@@ -28,26 +27,11 @@ export default function App() {
   const initData = getInitData();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [view, setView] = useState<View>("dashboard");
-  // Settings-owned page background; null = Telegram theme (Default).
-  const [bgColor, setBgColor] = useState<string | null>(null);
-
-  // Counts colour changes made in Settings. A dashboard load that started
-  // before the latest change must not overwrite it with its older value.
-  const bgEpoch = useRef(0);
-  function changeBgColor(key: string | null) {
-    bgEpoch.current += 1;
-    setBgColor(key);
-  }
 
   const loadDashboard = useCallback(() => {
     if (!initData) return;
-    const epochAtStart = bgEpoch.current;
     fetchDashboard(initData)
-      .then((data) => {
-        setState({ status: "ready", data });
-        // The colour rides on the dashboard payload, which App loads anyway.
-        if (bgEpoch.current === epochAtStart) setBgColor(data.bg_color);
-      })
+      .then((data) => setState({ status: "ready", data }))
       .catch(() => setState({ status: "error" }));
   }, [initData]);
 
@@ -56,18 +40,6 @@ export default function App() {
     applyTelegramTheme();
     loadDashboard();
   }, [initData, loadDashboard]);
-
-  useEffect(() => {
-    applyBgColor(bgColor);
-    const webApp = getTelegramWebApp();
-    if (!webApp?.onEvent) return;
-    const onThemeChanged = () => {
-      applyThemeVars();
-      applyBgColor(bgColor);
-    };
-    webApp.onEvent("themeChanged", onThemeChanged);
-    return () => webApp.offEvent?.("themeChanged", onThemeChanged);
-  }, [bgColor]);
 
   if (!initData) {
     return <OpenInTelegramNotice />;
@@ -118,7 +90,6 @@ export default function App() {
         uiLang={state.data.ui_lang}
         onExit={exitToDashboard}
         onOpenFeedback={() => setView("feedback")}
-        onBgColorChange={changeBgColor}
         onUiLangChange={(lang) =>
           setState((prev) =>
             prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,
