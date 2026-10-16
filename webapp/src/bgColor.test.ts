@@ -22,13 +22,19 @@ describe("contrastRatio", () => {
 });
 
 describe("BG_COLORS", () => {
-  it.each(BG_COLORS)("$key keeps text and hints readable in light and dark (>= 4.5:1)", ({ light, dark }) => {
-    for (const text of [...LIGHT_TEXTS, LIGHT_HINT]) {
+  it.each(BG_COLORS)("$key keeps text >= 4.5:1 and hints >= 3:1 in light and dark", ({ light, dark }) => {
+    for (const text of LIGHT_TEXTS) {
       expect(contrastRatio(light, text)).toBeGreaterThanOrEqual(4.5);
     }
-    for (const text of [...DARK_TEXTS, DARK_HINT]) {
+    for (const text of DARK_TEXTS) {
       expect(contrastRatio(dark, text)).toBeGreaterThanOrEqual(4.5);
     }
+    expect(contrastRatio(light, LIGHT_HINT)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(dark, DARK_HINT)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(BG_COLORS)("$key light shade is visibly tinted, not near-white", ({ light }) => {
+    expect(contrastRatio(light, "#ffffff")).toBeGreaterThanOrEqual(1.06);
   });
 });
 

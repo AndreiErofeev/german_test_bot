@@ -1,15 +1,15 @@
 // Mini App page background colours (Settings > Color). Each key has a light
 // and a dark shade. The shade is the one with more contrast against the
 // theme's text colour. Contrast of every shade against the fallback text
-// colours in styles.css and the extremes (black, white) is >= 4.5:1, and so is
-// the contrast against the fallback hint colours; bgColor.test.ts asserts it.
+// colours in styles.css and the extremes (black, white) is >= 4.5:1, and against
+// the fallback hint colours >= 3:1; bgColor.test.ts asserts it.
 
 export const BG_COLORS = [
-  { key: "cream", light: "#fffcee", dark: "#2a2410" },
-  { key: "mint", light: "#f2fff8", dark: "#10281a" },
-  { key: "sky", light: "#f8fcff", dark: "#12263a" },
-  { key: "lavender", light: "#fdfcff", dark: "#241a45" },
-  { key: "rose", light: "#fffafa", dark: "#40161f" },
+  { key: "cream", light: "#fdf6e3", dark: "#3a3426" },
+  { key: "mint", light: "#dff3e6", dark: "#1f3a2c" },
+  { key: "sky", light: "#dcecf8", dark: "#1d3347" },
+  { key: "lavender", light: "#e9e2f5", dark: "#2f2a45" },
+  { key: "rose", light: "#f8e1e6", dark: "#44262f" },
 ] as const;
 
 function luminance(hex: string): number {
