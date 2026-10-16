@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
-import { BG_COLORS, colorTokens } from "../bgColor";
+import { BG_COLORS, type ColorTokens, colorTokens } from "../bgColor";
 import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
 import type { SettingsPatch, SettingsResponse } from "../types";
 
@@ -31,6 +31,12 @@ const BUNDESLAND_OPTIONS: { code: string; name: string }[] = [
   { code: "SH", name: "Schleswig-Holstein" },
   { code: "TH", name: "Thüringen" },
 ];
+
+// Swatch circle: the page colour with a wedge of the accent, so the dark
+// shades stay distinguishable.
+function swatchStyle(tokens: ColorTokens) {
+  return { background: `linear-gradient(135deg, ${tokens.bg} 55%, ${tokens.accent} 55%)` };
+}
 
 function reminderOptionValue(hour: number): string {
   return `${String(hour).padStart(2, "0")}:00`;
@@ -210,7 +216,7 @@ export function SettingsScreen({
               disabled={saveState === "saving"}
               title={colorNames[color.key]}
               className="swatch"
-              style={{ background: colorTokens(color).bg }}
+              style={swatchStyle(colorTokens(color))}
               onClick={() => save({ bg_color: color.key })}
             />
           ))}

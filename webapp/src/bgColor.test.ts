@@ -39,9 +39,11 @@ describe("BG_COLORS tokens", () => {
     }
   });
 
-  it.each(SHADES)("$key/$scheme: button text >= 4.5:1 on the accent, accent >= 3:1 on the page", ({ tokens }) => {
+  it.each(SHADES)("$key/$scheme: button text >= 4.5:1 on the accent, accent as link text >= 4.5:1", ({ tokens }) => {
     expect(contrastRatio(tokens.accentText, tokens.accent)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(tokens.accent, tokens.bg)).toBeGreaterThanOrEqual(3);
+    for (const ground of [tokens.bg, tokens.surface]) {
+      expect(contrastRatio(tokens.accent, ground)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {
