@@ -239,7 +239,14 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
         .values(practice_message_id=None)
     )
     if claimed.rowcount == 0:
-        await callback.answer(t(user.ui_lang, "question_stale"))
+        # No live question left: the tapped one was just answered (a
+        # concurrent double tap), so [Next] is on screen.
+        # Re-read: the loaded `user` predates the winning tap's commit.
+        live_message_id = await session.scalar(
+            select(User.practice_message_id).where(User.id == user.id)
+        )
+        key = "question_already_answered" if live_message_id is None else "question_stale"
+        await callback.answer(t(user.ui_lang, key))
         return
 
     # `perm` came from the callback data itself (issue #15), so the reveal

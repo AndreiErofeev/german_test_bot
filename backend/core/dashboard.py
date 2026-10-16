@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from sqlalchemy import func, select
@@ -18,6 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
+
+# Calendar days (streak, reminders) are Europe/Berlin days.
+BERLIN_TZ = ZoneInfo("Europe/Berlin")
 
 # Recent-accuracy window (design §6): fraction correct over the user's last
 # N attempts, any mode.
@@ -84,7 +88,7 @@ def _truncate(text: str, limit: int = TEXT_TRUNCATE) -> str:
 
 
 def compute_streak(attempt_dates: set[date], today: date) -> int:
-    """Consecutive UTC calendar days with >=1 attempt, counting back from
+    """Consecutive calendar days (Europe/Berlin) with >=1 attempt, counting back from
     `today` (or from yesterday if nothing lands today yet); 0 if neither
     today nor yesterday has an attempt.
     """
@@ -162,8 +166,8 @@ async def build_dashboard(
         .scalars()
         .all()
     )
-    attempt_dates = {answered_at.astimezone(UTC).date() for answered_at in answered_ats}
-    streak_days = compute_streak(attempt_dates, now.astimezone(UTC).date())
+    attempt_dates = {answered_at.astimezone(BERLIN_TZ).date() for answered_at in answered_ats}
+    streak_days = compute_streak(attempt_dates, now.astimezone(BERLIN_TZ).date())
 
     mastery: list[MasteryEntry] = []
     if pool_ids:

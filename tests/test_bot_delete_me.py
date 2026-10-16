@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from sqlalchemy import select
 
@@ -18,7 +19,13 @@ from backend.core.db import get_session
 from backend.core.i18n import CHOOSE_UI_LANG_PROMPT, t
 from backend.core.models import Attempt, ExamSession, Feedback, Question, SrsState, User
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
-from tests.telegram_fakes import callback_update, make_bot, message_update, start_update
+from tests.telegram_fakes import (
+    FAKE_BOT_USERNAME,
+    callback_update,
+    make_bot,
+    message_update,
+    start_update,
+)
 
 TG_USER_ID = 4242
 
@@ -364,3 +371,210 @@ async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
     assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
     await bot.session.close()
     get_settings.cache_clear()
+
+
+# Commands answer "finish /start" for a user with no row or no
+# UI language, and create no data.
+GATED_COMMANDS = ["stats", "translations", "reminder", "land", "language", "exam", "feedback"]
+
+
+@pytest.mark.parametrize("command", GATED_COMMANDS)
+@pytest.mark.parametrize("bare_row", [False, True], ids=["no_row", "bare_row"])
+async def test_command_for_a_user_without_ui_language_says_finish_start(
+    db_session, db_sessionmaker, command, bare_row
+):
+    if bare_row:
+        db_session.add(User(tg_user_id=TG_USER_ID))
+        await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text=f"/{command}", language_code="ru"
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t("ru", "needs_onboarding")]
+    assert sent[0].reply_markup is None
+    users = (await db_session.execute(select(User))).scalars().all()
+    assert len(users) == (1 if bare_row else 0)
+    if bare_row:
+        assert (users[0].ui_lang, users[0].translation_lang, users[0].bundesland) == (
+            None,
+            None,
+            None,
+        )
+        assert users[0].show_translations is True  # /translations did not toggle
+    await bot.session.close()
+
+
+async def test_command_toast_and_message_use_the_same_language_for_a_deleted_user(
+    db_session, db_sessionmaker
+):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/stats", language_code="tr"),
+    )
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2, chat_id=TG_USER_ID, message_id=60, data="next", text="x",
+            language_code="tr",
+        ),
+    )
+
+    message = [c for c in bot.session.calls if isinstance(c, SendMessage)][0]
+    toast = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][0]
+    assert message.text == toast.text == t("tr", "needs_onboarding")
+    await bot.session.close()
+
+
+async def test_delete_me_for_a_bare_row_user_uses_the_client_language(
+    db_session, db_sessionmaker
+):
+    db_session.add(User(tg_user_id=TG_USER_ID))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me", language_code="ru"),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t("ru", "delete_confirm_prompt")]
+    buttons = [(b.text, b.callback_data) for b in sent[0].reply_markup.inline_keyboard[0]]
+    assert buttons == [(t("ru", "yes"), "delme:yes"), (t("ru", "no"), "delme:no")]
+    await bot.session.close()
+
+
+async def test_delete_me_command_creates_no_row_for_an_unknown_user(db_session, db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me")
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t(None, "delete_confirm_prompt")]
+    assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()
+
+
+async def test_delete_me_no_works_for_a_bare_row_user(db_session, db_sessionmaker):
+    db_session.add(User(tg_user_id=TG_USER_ID))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=TG_USER_ID,
+            message_id=50,
+            data="delme:no",
+            text="x",
+            language_code="en",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert [c.text for c in edits] == [t("en", "delete_cancelled")]
+    toasts = [c.text for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)]
+    assert t("en", "needs_onboarding") not in toasts
+    assert len((await db_session.execute(select(User))).scalars().all()) == 1
+    await bot.session.close()
+
+
+async def test_delete_me_then_no_for_an_unknown_user_cancels_and_creates_no_row(
+    db_session, db_sessionmaker
+):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(
+        bot,
+        message_update(update_id=1, chat_id=TG_USER_ID, text="/delete_me", language_code="tr"),
+    )
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=2,
+            chat_id=TG_USER_ID,
+            message_id=50,
+            data="delme:no",
+            text="x",
+            language_code="tr",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert [c.text for c in edits] == [t("tr", "delete_cancelled")]
+    assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()
+
+
+async def test_command_addressed_to_another_bot_is_left_alone(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/stats@SomeOtherBot")
+    )
+
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await bot.session.close()
+
+
+async def test_command_addressed_to_this_bot_is_gated_case_insensitively(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text=f"/stats@{FAKE_BOT_USERNAME.upper()}"
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [c.text for c in sent] == [t(None, "needs_onboarding")]
+    await bot.session.close()
+
+
+async def test_wrong_case_command_is_not_gated(db_sessionmaker):
+    """The Command filter is case-sensitive: "/Stats" is no command of ours."""
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(bot, message_update(update_id=1, chat_id=TG_USER_ID, text="/Stats"))
+
+    assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    await bot.session.close()
+
+
+async def test_gate_does_not_answer_in_group_chats(db_sessionmaker):
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1, chat_id=TG_USER_ID, text="/stats", chat_type="supergroup"
+        ),
+    )
+
+    assert t(None, "needs_onboarding") not in [
+        c.text for c in bot.session.calls if isinstance(c, SendMessage)
+    ]
+    await bot.session.close()
+

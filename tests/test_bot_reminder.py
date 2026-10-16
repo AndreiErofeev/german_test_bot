@@ -111,6 +111,8 @@ async def test_off_clears_the_reminder(db_session, db_sessionmaker):
 
 async def test_default_is_opted_out(db_session, db_sessionmaker):
     """A user who never ran /reminder has reminder_time NULL (opted out)."""
+    db_session.add(User(tg_user_id=77, ui_lang="de"))
+    await db_session.commit()
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 

@@ -24,7 +24,8 @@ from backend.core.users import get_or_create_user
 FEEDBACK_PROMPT_TEXTS = frozenset(t(lang, "feedback_prompt") for lang in UI_LANGS)
 
 
-def _is_feedback_reply(message: Message) -> bool:
+def is_feedback_reply(message: Message) -> bool:
+    """Whether the message replies to the bot's /feedback prompt."""
     reply = message.reply_to_message
     return (
         message.text is not None
@@ -63,4 +64,4 @@ async def handle_feedback_reply(message: Message, session: AsyncSession, bot: Bo
 
 def register_feedback_handlers(router: Router) -> None:
     router.message.register(handle_feedback_command, Command("feedback"))
-    router.message.register(handle_feedback_reply, _is_feedback_reply)
+    router.message.register(handle_feedback_reply, is_feedback_reply)

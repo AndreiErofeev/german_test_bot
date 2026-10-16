@@ -11,7 +11,6 @@ import logging
 
 import pytest
 from aiogram.methods import SendMessage
-from aiogram.types import ForceReply
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
@@ -41,7 +40,7 @@ def feedback_chat_id(monkeypatch):
     get_settings.cache_clear()
 
 
-async def test_feedback_command_sends_localized_force_reply_prompt(db_sessionmaker):
+async def test_feedback_command_for_a_fresh_user_says_finish_start(db_sessionmaker):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
@@ -49,8 +48,9 @@ async def test_feedback_command_sends_localized_force_reply_prompt(db_sessionmak
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text == t("de", "feedback_prompt")  # fresh user -> German fallback
-    assert isinstance(sent[0].reply_markup, ForceReply)
+    # fresh user (no UI language): "finish /start", no prompt
+    assert sent[0].text == t("de", "needs_onboarding")
+    assert sent[0].reply_markup is None
     await bot.session.close()
 
 
@@ -262,4 +262,34 @@ async def test_admin_post_html_escapes_name_and_text(
     assert "<Maria>" not in sent.text
     assert "&lt;Maria&gt;" in sent.text
     assert "&lt;b&gt;bug&lt;/b&gt; &amp; broken" in sent.text
+    await bot.session.close()
+
+
+@pytest.mark.parametrize("bare_row", [False, True], ids=["no_row", "bare_row"])
+async def test_feedback_reply_from_a_user_without_ui_language_says_finish_start(
+    db_session, db_sessionmaker, feedback_chat_id, bare_row
+):
+    if bare_row:
+        db_session.add(User(tg_user_id=42))
+        await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1,
+            chat_id=42,
+            text="old prompt reply",
+            reply_to_message=bot_message(
+                message_id=11, chat_id=42, text=t("en", "feedback_prompt")
+            ),
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert [(c.chat_id, c.text) for c in sent] == [(42, t("de", "needs_onboarding"))]
+    assert (await db_session.execute(select(Feedback))).scalars().all() == []
+    users = (await db_session.execute(select(User))).scalars().all()
+    assert len(users) == (1 if bare_row else 0)
     await bot.session.close()

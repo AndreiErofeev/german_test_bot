@@ -172,9 +172,8 @@ async def test_stats_without_webapp_url_has_no_button(db_session, db_sessionmake
     await bot.session.close()
 
 
-async def test_stats_is_localized_and_works_for_a_fresh_user(db_sessionmaker, no_webapp_url):
-    """A brand-new user (no onboarding, no history) still gets a valid
-    /stats reply - German fallback, all-zero numbers."""
+async def test_stats_for_a_fresh_user_says_finish_start(db_sessionmaker, no_webapp_url):
+    """A user with no UI language gets "finish /start"."""
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
@@ -182,8 +181,7 @@ async def test_stats_is_localized_and_works_for_a_fresh_user(db_sessionmaker, no
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    assert sent[0].text.startswith("📊")
-    assert t("de", "stats_text").split("{")[0] in sent[0].text
+    assert sent[0].text == t("de", "needs_onboarding")
     await bot.session.close()
 
 
@@ -205,12 +203,12 @@ async def test_stats_localized_reply_uses_users_ui_lang(db_session, db_sessionma
     await bot.session.close()
 
 
-async def test_fresh_user_stats_creates_bare_user_row(db_session, db_sessionmaker, no_webapp_url):
+async def test_fresh_user_stats_creates_no_user_row(db_session, db_sessionmaker, no_webapp_url):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
     await dp.feed_update(bot, message_update(update_id=1, chat_id=55, text="/stats"))
 
     result = await db_session.execute(select(User).where(User.tg_user_id == 55))
-    assert result.scalar_one_or_none() is not None
+    assert result.scalar_one_or_none() is None
     await bot.session.close()

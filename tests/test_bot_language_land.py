@@ -123,28 +123,27 @@ async def test_land_choice_after_command_updates_bundesland(db_session, db_sessi
 
 
 async def test_language_command_works_for_fresh_user(db_session, db_sessionmaker):
-    """/language before onboarding just starts the language step - no crash,
-    a bare user row is created."""
+    """/language before /start: "finish /start", no row created."""
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
     await dp.feed_update(bot, message_update(update_id=1, chat_id=77, text="/language"))
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[0].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[0].text == t("de", "needs_onboarding")
     result = await db_session.execute(select(User).where(User.tg_user_id == 77))
-    assert result.scalar_one_or_none() is not None
+    assert result.scalar_one_or_none() is None
     await bot.session.close()
 
 
-async def test_land_command_for_fresh_user_falls_back_to_german(db_session, db_sessionmaker):
+async def test_land_command_for_fresh_user_says_finish_start(db_session, db_sessionmaker):
     bot = make_bot()
     dp = build_dispatcher(sessionmaker=db_sessionmaker)
 
     await dp.feed_update(bot, message_update(update_id=1, chat_id=78, text="/land"))
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[0].text == t("de", "choose_bundesland")
+    assert sent[0].text == t("de", "needs_onboarding")
     await bot.session.close()
 
 
