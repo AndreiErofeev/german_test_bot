@@ -8,6 +8,13 @@
 	cert_issuer acme {
 		disable_tlsalpn_challenge
 	}
+	# Error logs carry request headers too: drop the webhook secret there.
+	log default {
+		format filter {
+			request>headers>X-Telegram-Bot-Api-Secret-Token delete
+			wrap json
+		}
+	}
 }
 
 # Caddy's automatic HTTP->HTTPS redirect drops the non-standard port.
@@ -16,6 +23,14 @@ http://{$PUBLIC_HOST} {
 }
 
 {$PUBLIC_HOST} {
+	# Access log (JSON, to the container log): shows whether a client reached
+	# us. Caddy hides Authorization and Cookie itself; drop the webhook secret.
+	log {
+		format filter {
+			request>headers>X-Telegram-Bot-Api-Secret-Token delete
+			wrap json
+		}
+	}
 	encode gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
