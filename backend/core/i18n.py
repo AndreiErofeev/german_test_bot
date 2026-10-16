@@ -43,7 +43,7 @@ CHOOSE_UI_LANG_PROMPT = (
 _STRINGS: dict[str, dict[str, str]] = {
     "de": {
         "welcome_new": (
-            "👋 Willkommen bei Germanoid! So bestehst du den Einbürgerungstest:\n"
+            "👋 Willkommen bei Germanoid! Bereite dich auf den Einbürgerungstest vor:\n"
             "📚 Die offiziellen Fragen, auch die deines Bundeslands\n"
             "🌍 Übersetzungen + 💡 Erklärungen zu jeder Frage\n"
             "📝 Prüfungssimulation, 🔥 Serie und Erinnerungen\n"
@@ -55,10 +55,10 @@ _STRINGS: dict[str, dict[str, str]] = {
             "📚 Die offiziellen Fragen: allgemeine + die deines Bundeslands\n"
             "🌍 Übersetzungen auf Englisch, Russisch oder Türkisch\n"
             "💡 Eine kurze Erklärung zu jeder Frage\n"
-            "📝 Prüfungssimulation: 33 Fragen, 17 zum Bestehen\n"
+            "📝 Prüfungssimulation: 33 Fragen, 17 richtige zum Bestehen\n"
             "🔥 Serie und tägliche Erinnerung\n"
             "\n"
-            "Die Einrichtung dauert 3 Taps. Tippe unten auf Start!"
+            "Die Einrichtung dauert 3 Taps. Tippe unten auf den Button und leg los!"
         ),
         "bot_short_description": (
             "Einbürgerungstest bestehen: offizielle Fragen, "
@@ -155,8 +155,8 @@ _STRINGS: dict[str, dict[str, str]] = {
     },
     "en": {
         "welcome_new": (
-            "👋 Welcome to Germanoid! Here is how you pass the Einbürgerungstest:\n"
-            "📚 The official questions, including your Bundesland's\n"
+            "👋 Welcome to Germanoid! Get ready for the Einbürgerungstest:\n"
+            "📚 The official questions, including your federal state's\n"
             "🌍 Translations + 💡 explanations for every question\n"
             "📝 Exam simulation, 🔥 streak and reminders\n"
             "⏱ Setup takes 3 taps."
@@ -164,7 +164,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "bot_description": (
             "Germanoid helps you pass the German citizenship test (Einbürgerungstest).\n"
             "\n"
-            "📚 The official questions: general + your Bundesland's\n"
+            "📚 The official questions: general + your federal state's\n"
             "🌍 Translations in English, Russian or Turkish\n"
             "💡 A short explanation for every question\n"
             "📝 Exam simulation: 33 questions, 17 to pass\n"
@@ -264,7 +264,7 @@ _STRINGS: dict[str, dict[str, str]] = {
     },
     "ru": {
         "welcome_new": (
-            "👋 Добро пожаловать в Germanoid! Так вы сдадите Einbürgerungstest:\n"
+            "👋 Добро пожаловать в Germanoid! Готовьтесь к Einbürgerungstest:\n"
             "📚 Официальные вопросы, в том числе вашей федеральной земли\n"
             "🌍 Переводы + 💡 объяснения к каждому вопросу\n"
             "📝 Пробный экзамен, 🔥 серия дней и напоминания\n"
@@ -279,7 +279,7 @@ _STRINGS: dict[str, dict[str, str]] = {
             "📝 Пробный экзамен: 33 вопроса, для сдачи нужно 17\n"
             "🔥 Серия дней и ежедневные напоминания\n"
             "\n"
-            "Настройка займёт 3 нажатия. Нажмите «Старт» внизу!"
+            "Настройка займёт 3 нажатия. Нажмите кнопку внизу, чтобы начать!"
         ),
         "bot_short_description": (
             "Сдайте тест на гражданство Германии: официальные вопросы, "
@@ -377,22 +377,22 @@ _STRINGS: dict[str, dict[str, str]] = {
     },
     "tr": {
         "welcome_new": (
-            "👋 Germanoid'e hoş geldiniz! Einbürgerungstest'i şöyle geçersiniz:\n"
+            "👋 Germanoid'e hoş geldiniz! Einbürgerungstest'e birlikte hazırlanalım:\n"
             "📚 Resmî sorular, eyaletinizin soruları dahil\n"
             "🌍 Çeviriler + 💡 her soru için açıklama\n"
-            "📝 Sınav simülasyonu, 🔥 seri ve hatırlatmalar\n"
+            "📝 Deneme sınavı, 🔥 seri ve hatırlatmalar\n"
             "⏱ Kurulum 3 dokunuş sürer."
         ),
         "bot_description": (
-            "Germanoid, Almanya vatandaşlık sınavını (Einbürgerungstest) geçmenize yardım eder.\n"
+            "Germanoid, Almanya vatandaşlık sınavını (Einbürgerungstest) geçmenize yardımcı olur.\n"
             "\n"
             "📚 Resmî sorular: genel sorular + eyaletinizin soruları\n"
             "🌍 İngilizce, Rusça veya Türkçe çeviriler\n"
             "💡 Her soru için kısa bir açıklama\n"
-            "📝 Sınav simülasyonu: 33 soru, geçmek için 17\n"
+            "📝 Deneme sınavı: 33 soru, geçmek için 17\n"
             "🔥 Günlük seri ve hatırlatmalar\n"
             "\n"
-            "Kurulum 3 dokunuş sürer. Aşağıdaki Başlat'a dokunun!"
+            "Kurulum 3 dokunuş sürer. Başlamak için aşağıdaki düğmeye dokunun!"
         ),
         "bot_short_description": (
             "Almanya vatandaşlık sınavını geçin: resmî sorular, "

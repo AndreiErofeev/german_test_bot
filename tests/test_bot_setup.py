@@ -5,6 +5,8 @@ the owner); this covers that the right Bot API call is made.
 
 from __future__ import annotations
 
+import logging
+
 from aiogram.methods import (
     SetChatMenuButton,
     SetMyCommands,
@@ -19,6 +21,7 @@ from backend.bot.setup import (
     set_bot_descriptions,
     set_webapp_menu_button,
 )
+from backend.core.exam import EXAM_PASS_MARK, EXAM_QUESTION_COUNT
 from backend.core.i18n import BOT_COMMANDS, UI_LANGS, t
 from tests.telegram_fakes import make_bot
 
@@ -72,23 +75,53 @@ async def test_set_bot_descriptions_registers_english_default_and_language_overr
 
     await set_bot_descriptions(bot)
 
-    for method, key, limit in (
-        (SetMyDescription, "bot_description", 512),
-        (SetMyShortDescription, "bot_short_description", 120),
+    for method, key, attr, limit in (
+        (SetMyDescription, "bot_description", "description", 512),
+        (SetMyShortDescription, "bot_short_description", "short_description", 120),
     ):
         calls = [c for c in bot.session.calls if isinstance(c, method)]
         by_lang_code = {c.language_code: c for c in calls}
         assert len(calls) == 5
         assert set(by_lang_code) == {None, "de", "en", "ru", "tr"}
-        text_of = {code: getattr(c, key.removeprefix("bot_")) for code, c in by_lang_code.items()}
-        assert text_of[None] == t("en", key)
-        for code, text in text_of.items():
+        for code, call in by_lang_code.items():
+            text = getattr(call, attr)
             assert text == t(code or "en", key)
             assert 0 < len(text) <= limit
 
 
-def test_every_language_has_distinct_descriptions_within_telegram_limits():
-    for lang in UI_LANGS:
-        assert 0 < len(t(lang, "bot_description")) <= 512
-        assert 0 < len(t(lang, "bot_short_description")) <= 120
+def test_every_language_has_distinct_descriptions():
     assert len({t(lang, "bot_description") for lang in UI_LANGS}) == len(UI_LANGS)
+
+
+def test_descriptions_state_the_real_exam_format():
+    for lang in UI_LANGS:
+        text = t(lang, "bot_description")
+        assert str(EXAM_QUESTION_COUNT) in text, lang
+        assert str(EXAM_PASS_MARK) in text, lang
+
+
+def test_welcome_texts_are_safe_for_html_parse_mode():
+    for lang in UI_LANGS:
+        assert not set("<>&") & set(t(lang, "welcome_new")), lang
+
+
+async def test_one_failing_description_call_does_not_skip_the_others(monkeypatch, caplog):
+    bot = make_bot()
+    real = bot.session.make_request
+    failed = []
+
+    async def flaky(bot_, method, timeout=None):
+        if isinstance(method, SetMyDescription) and method.language_code == "de":
+            failed.append(method)
+            raise RuntimeError("boom")
+        return await real(bot_, method, timeout)
+
+    monkeypatch.setattr(bot.session, "make_request", flaky)
+
+    with caplog.at_level(logging.WARNING):
+        await set_bot_descriptions(bot)
+
+    assert len(failed) == 1
+    assert len([c for c in bot.session.calls if isinstance(c, SetMyDescription)]) == 4
+    assert len([c for c in bot.session.calls if isinstance(c, SetMyShortDescription)]) == 5
+    assert any("de" in r.getMessage() and "escription" in r.getMessage() for r in caplog.records)

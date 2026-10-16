@@ -103,6 +103,25 @@ async def test_start_for_user_with_ui_lang_but_missing_steps_has_no_welcome(
     await bot.session.close()
 
 
+async def test_start_twice_before_choosing_a_language_shows_the_welcome_both_times(
+    db_session, db_sessionmaker
+):
+    db_session.add(User(tg_user_id=42))
+    await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    for update_id in (1, 2):
+        await dp.feed_update(
+            bot, message_update(update_id=update_id, chat_id=42, text="/start", language_code="de")
+        )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    expected = f"{t('de', 'welcome_new')}\n\n{CHOOSE_UI_LANG_PROMPT}"
+    assert [m.text for m in sent] == [expected, expected]
+    await bot.session.close()
+
+
 async def test_returning_user_start_has_no_welcome_text(db_session, db_sessionmaker):
     db_session.add(User(tg_user_id=42, ui_lang="en", translation_lang="ru", bundesland="BY"))
     await db_session.commit()
