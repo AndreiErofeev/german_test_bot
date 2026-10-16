@@ -188,15 +188,30 @@ export function colorTokens(color: (typeof BG_COLORS)[number]): ColorTokens {
   return color[resolveScheme()];
 }
 
+// True while the chrome shows a custom colour, so Default only restores the
+// Telegram keys after a custom colour and leaves the chrome alone otherwise.
+let chromePainted = false;
+
+// Calls one chrome setter; an unsupported call must not stop the others.
+function tryCall(setter: ((color: string) => void) | undefined, color: string): void {
+  try {
+    setter?.(color);
+  } catch {
+    // older clients throw WebAppMethodUnsupported or reject the value
+  }
+}
+
 // Paints the Telegram header, window background and bottom bar. Hex colours
 // need Bot API 6.9 for the header and 7.10 for the bottom bar.
 function paintChrome(color: string | null): void {
   const webApp = window.Telegram?.WebApp;
   const atLeast = (v: string) => webApp?.isVersionAtLeast?.(v) ?? false;
   if (!webApp || !atLeast("6.1")) return;
-  if (color === null || atLeast("6.9")) webApp.setHeaderColor?.(color ?? "bg_color");
-  webApp.setBackgroundColor?.(color ?? "bg_color");
-  if (atLeast("7.10")) webApp.setBottomBarColor?.(color ?? "bottom_bar_bg_color");
+  if (color === null && !chromePainted) return;
+  chromePainted = color !== null;
+  if (color === null || atLeast("6.9")) tryCall(webApp.setHeaderColor, color ?? "bg_color");
+  tryCall(webApp.setBackgroundColor, color ?? "bg_color");
+  if (atLeast("7.10")) tryCall(webApp.setBottomBarColor, color ?? "bottom_bar_bg_color");
 }
 
 /**

@@ -166,6 +166,31 @@ describe("applyBgColor and the Telegram chrome", () => {
     expect(webApp.setBottomBarColor).toHaveBeenLastCalledWith("bottom_bar_bg_color");
   });
 
+  it("leaves the chrome alone for Default when no colour was painted before", () => {
+    const webApp = installWebApp("8.0");
+    applyBgColor(null); // restores the chrome if an earlier test painted it
+    webApp.setHeaderColor.mockClear();
+    webApp.setBackgroundColor.mockClear();
+    webApp.setBottomBarColor.mockClear();
+
+    applyBgColor(null);
+
+    expect(webApp.setHeaderColor).not.toHaveBeenCalled();
+    expect(webApp.setBackgroundColor).not.toHaveBeenCalled();
+    expect(webApp.setBottomBarColor).not.toHaveBeenCalled();
+  });
+
+  it("still paints the rest of the chrome when one call throws", () => {
+    const webApp = installWebApp("8.0");
+    webApp.setHeaderColor.mockImplementation(() => {
+      throw new Error("WebAppMethodUnsupported");
+    });
+
+    expect(() => applyBgColor("mint")).not.toThrow();
+    expect(webApp.setBackgroundColor).toHaveBeenLastCalledWith(mint.light.bg);
+    expect(webApp.setBottomBarColor).toHaveBeenLastCalledWith(mint.light.bg);
+  });
+
   it("skips the bottom bar before Bot API 7.10 and a hex header before 6.9", () => {
     const webApp = installWebApp("6.2");
     applyBgColor("mint");
