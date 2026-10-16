@@ -1,16 +1,175 @@
-// Mini App page background colours (Settings > Color). Each key has a light
-// and a dark shade. The shade is the one with more contrast against the
-// theme's text colour. Contrast of every shade against the fallback text
-// colours in styles.css and the extremes (black, white) is >= 4.5:1, and against
-// the fallback hint colours >= 3:1; bgColor.test.ts asserts it.
+// Mini App colour themes (Settings > Color). Each key has a light and a dark
+// token set; the set is the one that matches the Telegram scheme. Graphite is
+// dark in both. styles.css reads the tokens as --app-* variables and falls
+// back to the Telegram theme for Default. bgColor.test.ts asserts contrast.
 
-export const BG_COLORS = [
-  { key: "cream", light: "#fdf6e3", dark: "#3a3426" },
-  { key: "mint", light: "#dff3e6", dark: "#1f3a2c" },
-  { key: "sky", light: "#dcecf8", dark: "#1d3347" },
-  { key: "lavender", light: "#e9e2f5", dark: "#2f2a45" },
-  { key: "rose", light: "#f8e1e6", dark: "#44262f" },
-] as const;
+export interface ColorTokens {
+  bg: string; // page
+  surface: string; // cards, inputs, selects, option buttons
+  border: string; // control outlines, progress tracks
+  text: string;
+  hint: string; // secondary text
+  accent: string; // primary buttons, checked toggles, progress fills, links
+  accentText: string; // text on the accent
+}
+
+export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorTokens }[] = [
+  {
+    key: "cream",
+    light: {
+      bg: "#f8f1e1",
+      surface: "#fffcf5",
+      border: "#e6d9bd",
+      text: "#2b2418",
+      hint: "#76674b",
+      accent: "#8a5814",
+      accentText: "#ffffff",
+    },
+    dark: {
+      bg: "#2a251c",
+      surface: "#373025",
+      border: "#4f4636",
+      text: "#f4ede0",
+      hint: "#b5a88e",
+      accent: "#e0ab55",
+      accentText: "#231a09",
+    },
+  },
+  {
+    key: "mint",
+    light: {
+      bg: "#e1f2e7",
+      surface: "#f7fcf9",
+      border: "#c2e0cd",
+      text: "#13291d",
+      hint: "#4d6b59",
+      accent: "#1b6e4a",
+      accentText: "#ffffff",
+    },
+    dark: {
+      bg: "#16271e",
+      surface: "#203529",
+      border: "#304d3d",
+      text: "#e4f4ea",
+      hint: "#95b6a3",
+      accent: "#5cc48d",
+      accentText: "#0a1f13",
+    },
+  },
+  {
+    key: "sky",
+    light: {
+      bg: "#e0edf9",
+      surface: "#f7fbff",
+      border: "#c3d9ef",
+      text: "#11243a",
+      hint: "#4b6178",
+      accent: "#1f5f9b",
+      accentText: "#ffffff",
+    },
+    dark: {
+      bg: "#15222f",
+      surface: "#1f2f40",
+      border: "#2f455c",
+      text: "#e3eef9",
+      hint: "#94abc2",
+      accent: "#6cb2f2",
+      accentText: "#09192a",
+    },
+  },
+  {
+    key: "lavender",
+    light: {
+      bg: "#ebe5f6",
+      surface: "#fbf9fe",
+      border: "#d5caec",
+      text: "#221a36",
+      hint: "#625879",
+      accent: "#6447ab",
+      accentText: "#ffffff",
+    },
+    dark: {
+      bg: "#1f1b2e",
+      surface: "#2b263f",
+      border: "#403959",
+      text: "#ede7f8",
+      hint: "#aba1c5",
+      accent: "#b29cf4",
+      accentText: "#170f2c",
+    },
+  },
+  {
+    key: "rose",
+    light: {
+      bg: "#f8e3e8",
+      surface: "#fff8fa",
+      border: "#eec7d1",
+      text: "#3a1820",
+      hint: "#7b5460",
+      accent: "#9c3454",
+      accentText: "#ffffff",
+    },
+    dark: {
+      bg: "#2c1a20",
+      surface: "#3b242c",
+      border: "#573741",
+      text: "#f9e5ea",
+      hint: "#c69ca8",
+      accent: "#ee84a3",
+      accentText: "#2a0d16",
+    },
+  },
+  {
+    key: "graphite",
+    light: {
+      bg: "#2c2e33",
+      surface: "#42454c",
+      border: "#585b64",
+      text: "#f2f3f5",
+      hint: "#acb0b8",
+      accent: "#8ab4f8",
+      accentText: "#0f1f3d",
+    },
+    dark: {
+      bg: "#1e1f22",
+      surface: "#2b2d31",
+      border: "#3f4248",
+      text: "#ececee",
+      hint: "#9ea1a8",
+      accent: "#8ab4f8",
+      accentText: "#0f1f3d",
+    },
+  },
+];
+
+const TOKEN_VARS: Record<keyof ColorTokens, string> = {
+  bg: "--app-bg",
+  surface: "--app-surface",
+  border: "--app-border",
+  text: "--app-text",
+  hint: "--app-hint",
+  accent: "--app-accent",
+  accentText: "--app-accent-text",
+};
+
+const DERIVED_VARS = { tint: "--app-tint", track: "--app-track" };
+
+// Per-channel mix of two #rrggbb colours, like CSS color-mix in srgb.
+function mix(a: string, b: string, share: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(channel(a, i) * share + channel(b, i) * (1 - share)))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * Colours derived from a token set: tint (secondary-button fill, accent on
+ * surface) and track (progress-bar track, hint on page).
+ */
+export function derivedTokens(tokens: ColorTokens): { tint: string; track: string } {
+  return { tint: mix(tokens.accent, tokens.bg, 0.12), track: mix(tokens.hint, tokens.bg, 0.35) };
+}
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => {
@@ -26,33 +185,85 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// A colour is dark when white text on it reads better than black text.
+function isDark(hex: string): boolean {
+  return contrastRatio(hex, "#ffffff") > contrastRatio(hex, "#000000");
+}
+
 // Light or dark: from the theme's text colour when Telegram supplies one
 // (light text -> dark scheme), else Telegram's colorScheme, else the OS.
 function resolveScheme(): "light" | "dark" {
   const webApp = window.Telegram?.WebApp;
   const text = webApp?.themeParams?.text_color;
   if (text && /^#[0-9a-f]{6}$/i.test(text)) {
-    return contrastRatio(text, "#000000") > contrastRatio(text, "#ffffff") ? "dark" : "light";
+    return isDark(text) ? "light" : "dark";
   }
   if (webApp?.colorScheme) return webApp.colorScheme;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-// The shade of one colour for the current scheme.
-export function bgShade(color: (typeof BG_COLORS)[number]): string {
+// The token set of one colour for the current scheme.
+export function colorTokens(color: (typeof BG_COLORS)[number]): ColorTokens {
   return color[resolveScheme()];
 }
 
-// Sets (or, for null/unknown = Default, clears) the --app-bg override that
-// styles.css puts on the body; without it the Telegram theme background shows.
-// Also records the scheme as data-scheme on the root for scheme-keyed CSS.
+// True while the chrome shows a custom colour, so Default only restores the
+// Telegram keys after a custom colour and leaves the chrome alone otherwise.
+let chromePainted = false;
+
+// Runs one chrome call; an unsupported call must not stop the others.
+function tryCall(call: () => void): void {
+  try {
+    call();
+  } catch {
+    // older clients throw WebAppMethodUnsupported or reject the value
+  }
+}
+
+// Paints the Telegram header, window background and bottom bar. Hex colours
+// need Bot API 6.9 for the header and 7.10 for the bottom bar.
+function paintChrome(color: string | null): void {
+  const webApp = window.Telegram?.WebApp;
+  const atLeast = (v: string) => webApp?.isVersionAtLeast?.(v) ?? false;
+  if (!webApp || !atLeast("6.1")) return;
+  if (color === null && !chromePainted) return;
+  chromePainted = color !== null;
+  if (color === null || atLeast("6.9")) tryCall(() => webApp.setHeaderColor?.(color ?? "bg_color"));
+  tryCall(() => webApp.setBackgroundColor?.(color ?? "bg_color"));
+  if (atLeast("7.10")) tryCall(() => webApp.setBottomBarColor?.(color ?? "bottom_bar_bg_color"));
+}
+
+/**
+ * Applies a colour theme to the whole Mini App.
+ *
+ * Sets the --app-* token variables on the root element and paints the
+ * Telegram chrome. For null or an unknown key (Default) it removes the
+ * tokens, so styles.css falls back to the Telegram theme, and gives the
+ * chrome back to the theme. Records the effective scheme as data-scheme.
+ *
+ * @param key colour key from BG_COLORS, or null for Default.
+ */
 export function applyBgColor(key: string | null): void {
   const color = BG_COLORS.find((c) => c.key === key);
   const root = document.documentElement;
-  root.dataset.scheme = resolveScheme();
   if (!color) {
-    root.style.removeProperty("--app-bg");
+    root.dataset.scheme = resolveScheme();
+    for (const name of [...Object.values(TOKEN_VARS), ...Object.values(DERIVED_VARS)]) {
+      root.style.removeProperty(name);
+    }
+    root.style.removeProperty("color-scheme");
+    paintChrome(null);
     return;
   }
-  root.style.setProperty("--app-bg", bgShade(color));
+  const tokens = colorTokens(color);
+  const scheme = isDark(tokens.bg) ? "dark" : "light";
+  root.dataset.scheme = scheme;
+  root.style.colorScheme = scheme;
+  for (const [field, name] of Object.entries(TOKEN_VARS)) {
+    root.style.setProperty(name, tokens[field as keyof ColorTokens]);
+  }
+  const derived = derivedTokens(tokens);
+  root.style.setProperty(DERIVED_VARS.tint, derived.tint);
+  root.style.setProperty(DERIVED_VARS.track, derived.track);
+  paintChrome(tokens.bg);
 }

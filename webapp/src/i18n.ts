@@ -108,6 +108,7 @@ export interface Strings {
   colorSky: string;
   colorLavender: string;
   colorRose: string;
+  colorGraphite: string;
   markedLinkLabel: string;
   markedTitle: string;
   markedEmpty: string;
@@ -201,6 +202,7 @@ export const STRINGS: Record<Lang, Strings> = {
     colorSky: "Himmelblau",
     colorLavender: "Lavendel",
     colorRose: "Rosa",
+    colorGraphite: "Graphit",
     markedLinkLabel: "Markierte Fragen",
     markedTitle: "Markierte Fragen",
     markedEmpty: "Noch keine markierten Fragen.",
@@ -287,6 +289,7 @@ export const STRINGS: Record<Lang, Strings> = {
     colorSky: "Sky",
     colorLavender: "Lavender",
     colorRose: "Rose",
+    colorGraphite: "Graphite",
     markedLinkLabel: "Marked questions",
     markedTitle: "Marked questions",
     markedEmpty: "No marked questions yet.",
@@ -374,6 +377,7 @@ export const STRINGS: Record<Lang, Strings> = {
     colorSky: "Голубой",
     colorLavender: "Лавандовый",
     colorRose: "Розовый",
+    colorGraphite: "Графит",
     markedLinkLabel: "Отмеченные вопросы",
     markedTitle: "Отмеченные вопросы",
     markedEmpty: "Пока нет отмеченных вопросов.",
@@ -460,6 +464,7 @@ export const STRINGS: Record<Lang, Strings> = {
     colorSky: "Gökyüzü",
     colorLavender: "Lavanta",
     colorRose: "Gül",
+    colorGraphite: "Grafit",
     markedLinkLabel: "İşaretli sorular",
     markedTitle: "İşaretli sorular",
     markedEmpty: "Henüz işaretli soru yok.",

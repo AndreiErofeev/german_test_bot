@@ -17,6 +17,7 @@ dist/
 webapp/playwright-report/
 webapp/test-results/
 webapp/e2e/.auth-state.json
+webapp/e2e-screenshots/
 
 # Env / secrets
 .env

@@ -22,6 +22,10 @@ export interface TelegramWebApp {
   offEvent?: (event: string, handler: () => void) => void;
   ready: () => void;
   expand: () => void;
+  isVersionAtLeast?: (version: string) => boolean;
+  setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
+  setBottomBarColor?: (color: string) => void;
 }
 
 declare global {

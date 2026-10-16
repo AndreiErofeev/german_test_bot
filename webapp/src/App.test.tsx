@@ -87,7 +87,7 @@ describe("App background colour", () => {
 
     render(<App />);
 
-    await waitFor(() => expect(appBg()).toBe(mint.light));
+    await waitFor(() => expect(appBg()).toBe(mint.light.bg));
     expect(fetchSettings).not.toHaveBeenCalled();
   });
 
@@ -106,7 +106,7 @@ describe("App background colour", () => {
     fireEvent.click(await screen.findByText("Settings"));
     fireEvent.click(await screen.findByRole("radio", { name: "Mint" }));
 
-    await waitFor(() => expect(appBg()).toBe(mint.light));
+    await waitFor(() => expect(appBg()).toBe(mint.light.bg));
   });
 
   it("repaints from the settings screen when the dashboard colour was stale", async () => {
@@ -115,7 +115,7 @@ describe("App background colour", () => {
     render(<App />);
     fireEvent.click(await screen.findByText("Settings"));
 
-    await waitFor(() => expect(appBg()).toBe(mint.light));
+    await waitFor(() => expect(appBg()).toBe(mint.light.bg));
   });
 
   it("keeps the colour when the dashboard reload after leaving Settings fails", async () => {
@@ -130,7 +130,7 @@ describe("App background colour", () => {
 
     await screen.findByText(/Fehler beim Laden/);
     await act(async () => {});
-    expect(appBg()).toBe(mint.light);
+    expect(appBg()).toBe(mint.light.bg);
   });
 
   it("ignores a late dashboard response that started before a newer pick in Settings", async () => {
@@ -143,7 +143,7 @@ describe("App background colour", () => {
     render(<App />);
     fireEvent.click(await screen.findByText("Settings"));
     fireEvent.click(await screen.findByRole("radio", { name: "Mint" }));
-    await waitFor(() => expect(appBg()).toBe(mint.light));
+    await waitFor(() => expect(appBg()).toBe(mint.light.bg));
     let resolveDashboard: (value: DashboardResponse) => void = () => {};
     vi.mocked(fetchDashboard).mockReturnValueOnce(
       new Promise<DashboardResponse>((resolve) => {
@@ -153,11 +153,11 @@ describe("App background colour", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" })); // reload starts, will say mint
     fireEvent.click(await screen.findByText("Settings")); // old dashboard data still shown
     fireEvent.click(await screen.findByRole("radio", { name: "Sky" }));
-    await waitFor(() => expect(appBg()).toBe(sky.light));
+    await waitFor(() => expect(appBg()).toBe(sky.light.bg));
 
     await act(async () => resolveDashboard({ ...dashboard, bg_color: "mint" }));
 
-    expect(appBg()).toBe(sky.light);
+    expect(appBg()).toBe(sky.light.bg);
   });
 
   it("re-applies the theme variables and the matching shade on Telegram themeChanged", async () => {
@@ -172,7 +172,7 @@ describe("App background colour", () => {
     vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, bg_color: "mint" });
 
     render(<App />);
-    await waitFor(() => expect(appBg()).toBe(mint.light));
+    await waitFor(() => expect(appBg()).toBe(mint.light.bg));
 
     Object.assign(window.Telegram!.WebApp!, {
       colorScheme: "dark",
@@ -180,8 +180,30 @@ describe("App background colour", () => {
     });
     handler();
 
-    expect(appBg()).toBe(mint.dark);
+    expect(appBg()).toBe(mint.dark.bg);
     expect(document.documentElement.style.getPropertyValue("--tg-theme-text-color")).toBe("#ffffff");
+  });
+
+  it("repaints the Telegram header with the new shade on themeChanged", async () => {
+    let handler: () => void = () => {};
+    const setHeaderColor = vi.fn();
+    installTelegram({
+      onEvent: (_event: string, fn: () => void) => {
+        handler = fn;
+      },
+      offEvent: () => {},
+      isVersionAtLeast: () => true,
+      setHeaderColor,
+    });
+    vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, bg_color: "mint" });
+
+    render(<App />);
+    await waitFor(() => expect(setHeaderColor).toHaveBeenLastCalledWith(mint.light.bg));
+
+    Object.assign(window.Telegram!.WebApp!, { colorScheme: "dark" });
+    handler();
+
+    expect(setHeaderColor).toHaveBeenLastCalledWith(mint.dark.bg);
   });
 });
 
