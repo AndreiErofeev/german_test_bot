@@ -416,16 +416,17 @@ async def test_patch_settings_rejects_non_boolean_auto_unmark_correct(
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("color", ["mint", "graphite"])
 async def test_patch_settings_round_trips_bg_color_and_null_resets_to_default(
-    app, client, db_session, db_sessionmaker, fake_bot_token
+    app, client, db_session, db_sessionmaker, fake_bot_token, color
 ):
     _override_session(app, db_sessionmaker)
     headers = {"Authorization": f"tma {build_init_data(user_id=555)}"}
 
-    patched = await client.patch("/api/me/settings", json={"bg_color": "mint"}, headers=headers)
-    assert patched.json()["bg_color"] == "mint"
+    patched = await client.patch("/api/me/settings", json={"bg_color": color}, headers=headers)
+    assert patched.json()["bg_color"] == color
     fetched = await client.get("/api/me/settings", headers=headers)
-    assert fetched.json()["bg_color"] == "mint"
+    assert fetched.json()["bg_color"] == color
 
     reset = await client.patch("/api/me/settings", json={"bg_color": None}, headers=headers)
     assert reset.status_code == 200

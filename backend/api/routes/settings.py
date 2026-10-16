@@ -17,7 +17,7 @@ Response JSON (GET, and PATCH's updated echo):
   "reminder_hour_choices": [7, 8, 12, 18, 20, 21],
   "auto_mark_wrong": true,                    # issue #32, default on
   "auto_unmark_correct": true,                # issue #32, default on
-  "bg_color": "cream" | "mint" | "sky" | "lavender" | "rose" | null  # null = theme default
+  "bg_color": "cream" | "mint" | "sky" | "lavender" | "rose" | "graphite" | null  # null = theme default
 }
 ```
 `reminder_hour_choices` mirrors `backend.core.reminders.REMINDER_HOUR_CHOICES`
@@ -59,7 +59,7 @@ TRANSLATION_LANG_VALUES = {*TRANSLATION_LANG_CODES, "none"}
 
 # Mini App background colour keys; the client maps each to a light and a dark
 # shade. NULL (not a key) = the Telegram theme background.
-BG_COLORS = {"cream", "mint", "sky", "lavender", "rose"}
+BG_COLORS = {"cream", "mint", "sky", "lavender", "rose", "graphite"}
 
 
 def _settings_payload(user: User) -> dict:
