@@ -42,6 +42,28 @@ CHOOSE_UI_LANG_PROMPT = (
 
 _STRINGS: dict[str, dict[str, str]] = {
     "de": {
+        "welcome_new": (
+            "👋 Willkommen bei Germanoid! Bereite dich auf den Einbürgerungstest vor:\n"
+            "📚 Die offiziellen Fragen, auch die deines Bundeslands\n"
+            "🌍 Übersetzungen + 💡 Erklärungen zu jeder Frage\n"
+            "📝 Prüfungssimulation, 🔥 Serie und Erinnerungen\n"
+            "⏱ Die Einrichtung dauert 3 Taps."
+        ),
+        "bot_description": (
+            "Germanoid hilft dir, den Einbürgerungstest zu bestehen.\n"
+            "\n"
+            "📚 Die offiziellen Fragen: allgemeine + die deines Bundeslands\n"
+            "🌍 Übersetzungen auf Englisch, Russisch oder Türkisch\n"
+            "💡 Eine kurze Erklärung zu jeder Frage\n"
+            "📝 Prüfungssimulation: 33 Fragen, 17 richtige zum Bestehen\n"
+            "🔥 Serie und tägliche Erinnerung\n"
+            "\n"
+            "Die Einrichtung dauert 3 Taps. Tippe unten auf den Button und leg los!"
+        ),
+        "bot_short_description": (
+            "Einbürgerungstest bestehen: offizielle Fragen, "
+            "Übersetzungen, Erklärungen und Prüfungssimulation."
+        ),
         "choose_translation_lang": (
             "Möchtest du Übersetzungen? Wähle eine Sprache oder „Keine“."
         ),
@@ -132,6 +154,28 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "Das war's – weiter üben lohnt sich, dranbleiben! 💪",
     },
     "en": {
+        "welcome_new": (
+            "👋 Welcome to Germanoid! Get ready for the Einbürgerungstest:\n"
+            "📚 The official questions, including your federal state's\n"
+            "🌍 Translations + 💡 explanations for every question\n"
+            "📝 Exam simulation, 🔥 streak and reminders\n"
+            "⏱ Setup takes 3 taps."
+        ),
+        "bot_description": (
+            "Germanoid helps you pass the German citizenship test (Einbürgerungstest).\n"
+            "\n"
+            "📚 The official questions: general + your federal state's\n"
+            "🌍 Translations in English, Russian or Turkish\n"
+            "💡 A short explanation for every question\n"
+            "📝 Exam simulation: 33 questions, 17 to pass\n"
+            "🔥 Streak and daily reminders\n"
+            "\n"
+            "Setup takes 3 taps. Tap Start below!"
+        ),
+        "bot_short_description": (
+            "Pass the German citizenship test: official questions, "
+            "translations, explanations, exam simulation."
+        ),
         "choose_translation_lang": 'Would you like translations? Choose a language or "None".',
         "choose_bundesland": "Which federal state (Bundesland) do you live in?",
         "none": "None",
@@ -219,6 +263,28 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "That's it – keep practicing, you've got this! 💪",
     },
     "ru": {
+        "welcome_new": (
+            "👋 Добро пожаловать в Germanoid! Готовьтесь к Einbürgerungstest:\n"
+            "📚 Официальные вопросы, в том числе вашей федеральной земли\n"
+            "🌍 Переводы + 💡 объяснения к каждому вопросу\n"
+            "📝 Пробный экзамен, 🔥 серия дней и напоминания\n"
+            "⏱ Настройка займёт 3 нажатия."
+        ),
+        "bot_description": (
+            "Germanoid поможет сдать тест на гражданство Германии (Einbürgerungstest).\n"
+            "\n"
+            "📚 Официальные вопросы: общие + вашей федеральной земли\n"
+            "🌍 Переводы на английский, русский или турецкий\n"
+            "💡 Короткое объяснение к каждому вопросу\n"
+            "📝 Пробный экзамен: 33 вопроса, для сдачи нужно 17\n"
+            "🔥 Серия дней и ежедневные напоминания\n"
+            "\n"
+            "Настройка займёт 3 нажатия. Нажмите кнопку внизу, чтобы начать!"
+        ),
+        "bot_short_description": (
+            "Сдайте тест на гражданство Германии: официальные вопросы, "
+            "переводы, объяснения, пробный экзамен."
+        ),
         "choose_translation_lang": "Нужен перевод? Выберите язык или «Нет».",
         "choose_bundesland": "В какой федеральной земле вы живёте?",
         "none": "Нет",
@@ -310,6 +376,28 @@ _STRINGS: dict[str, dict[str, str]] = {
         "exam_review_done": "Это всё — продолжайте заниматься, у вас всё получится! 💪",
     },
     "tr": {
+        "welcome_new": (
+            "👋 Germanoid'e hoş geldiniz! Einbürgerungstest'e birlikte hazırlanalım:\n"
+            "📚 Resmî sorular, eyaletinizin soruları dahil\n"
+            "🌍 Çeviriler + 💡 her soru için açıklama\n"
+            "📝 Deneme sınavı, 🔥 seri ve hatırlatmalar\n"
+            "⏱ Kurulum 3 dokunuş sürer."
+        ),
+        "bot_description": (
+            "Germanoid, Almanya vatandaşlık sınavını (Einbürgerungstest) geçmenize yardımcı olur.\n"
+            "\n"
+            "📚 Resmî sorular: genel sorular + eyaletinizin soruları\n"
+            "🌍 İngilizce, Rusça veya Türkçe çeviriler\n"
+            "💡 Her soru için kısa bir açıklama\n"
+            "📝 Deneme sınavı: 33 soru, geçmek için 17\n"
+            "🔥 Günlük seri ve hatırlatmalar\n"
+            "\n"
+            "Kurulum 3 dokunuş sürer. Başlamak için aşağıdaki düğmeye dokunun!"
+        ),
+        "bot_short_description": (
+            "Almanya vatandaşlık sınavını geçin: resmî sorular, "
+            "çeviriler, açıklamalar, sınav simülasyonu."
+        ),
         "choose_translation_lang": 'Çeviri ister misiniz? Bir dil seçin ya da "Yok".',
         "choose_bundesland": "Hangi eyalette (Bundesland) yaşıyorsunuz?",
         "none": "Yok",
@@ -406,13 +494,21 @@ _STRINGS: dict[str, dict[str, str]] = {
 }
 
 
+def welcome_lang(client_language_code: str | None) -> str:
+    """The language of the first welcome: the Telegram client language if it
+    is a UI language (region tags like "en-US" count), else English.
+    """
+    base = (client_language_code or "").replace("_", "-").split("-")[0].lower()
+    return base if base in UI_LANGS else "en"
+
+
 def effective_lang(ui_lang: str | None, client_language_code: str | None) -> str:
     """The language for a reply: the UI language if set, else the Telegram
-    client language if we have it, else German.
+    client language (see `welcome_lang`), else English.
     """
     if ui_lang in UI_LANGS:
         return ui_lang
-    return client_language_code if client_language_code in UI_LANGS else "de"
+    return welcome_lang(client_language_code)
 
 
 def t(lang: str | None, key: str) -> str:

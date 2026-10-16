@@ -6,6 +6,8 @@ real handlers registered) without touching Telegram's network at all, and so
 without crashing the app.
 """
 
+import logging
+
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
@@ -20,6 +22,8 @@ from backend.bot.known_user_middleware import KnownUserMessageMiddleware, KnownU
 from backend.bot.session_middleware import DbSessionMiddleware
 from backend.core.db import AsyncSessionLocal
 from backend.core.i18n import BOT_COMMANDS, UI_LANGS, t
+
+logger = logging.getLogger(__name__)
 
 # Chat menu button label (issue #10): set once for all chats at startup, so
 # it can't be per-user-language; kept short and neutral.
@@ -90,3 +94,25 @@ async def set_bot_commands(bot: Bot) -> None:
         if lang == "de":
             continue
         await bot.set_my_commands(_bot_commands_for_lang(lang), language_code=lang)
+
+
+async def set_bot_descriptions(bot: Bot) -> None:
+    """Set the bot description (empty-chat text) and short description
+    (profile page, share links): English by default, plus a
+    `language_code`-scoped override per UI language. Called once at startup.
+    A failing call is logged and skipped so the other languages still go out.
+    """
+    for language_code in (None, *UI_LANGS):
+        lang = language_code or "en"
+        calls = (
+            ("description", bot.set_my_description(t(lang, "bot_description"), language_code)),
+            (
+                "short description",
+                bot.set_my_short_description(t(lang, "bot_short_description"), language_code),
+            ),
+        )
+        for name, call in calls:
+            try:
+                await call
+            except Exception:
+                logger.exception("Failed to set bot %s for language %s.", name, language_code)

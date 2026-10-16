@@ -226,7 +226,7 @@ async def test_deleted_user_gets_fresh_onboarding_on_next_start(db_session, db_s
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     # Fresh onboarding = step 1 (UI language), not the welcome-back prompt.
-    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[-1].text == f"{t('en', 'welcome_new')}\n\n{CHOOSE_UI_LANG_PROMPT}"
     await bot.session.close()
 
 
@@ -283,7 +283,7 @@ async def test_old_buttons_after_delete_do_not_recreate_the_user(db_session, db_
     assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
     toasts = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][1:]
     assert len(toasts) == len(old_taps)
-    assert all(c.text == t(None, "needs_onboarding") for c in toasts)
+    assert all(c.text == t("en", "needs_onboarding") for c in toasts)
 
 
 async def test_old_ui_language_button_after_delete_still_starts_onboarding(
@@ -363,12 +363,12 @@ async def test_mini_app_after_delete_sees_a_fresh_user_with_no_old_data(
         )
     assert not [c for c in bot.session.calls if isinstance(c, SendMessage)]
     toasts = [c for c in bot.session.calls if isinstance(c, AnswerCallbackQuery)][1:]
-    assert [c.text for c in toasts] == [t(None, "needs_onboarding")] * len(old_taps)
+    assert [c.text for c in toasts] == [t("en", "needs_onboarding")] * len(old_taps)
     assert (await _count_all_user_rows(db_session))["attempts"] == 0
 
     await dp.feed_update(bot, start_update(update_id=10, chat_id=TG_USER_ID))
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert sent[-1].text == CHOOSE_UI_LANG_PROMPT
+    assert sent[-1].text == f"{t('en', 'welcome_new')}\n\n{CHOOSE_UI_LANG_PROMPT}"
     await bot.session.close()
     get_settings.cache_clear()
 
@@ -464,7 +464,7 @@ async def test_delete_me_command_creates_no_row_for_an_unknown_user(db_session, 
     )
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert [c.text for c in sent] == [t(None, "delete_confirm_prompt")]
+    assert [c.text for c in sent] == [t("en", "delete_confirm_prompt")]
     assert (await db_session.execute(select(User))).scalars().all() == []
     await bot.session.close()
 
@@ -547,7 +547,7 @@ async def test_command_addressed_to_this_bot_is_gated_case_insensitively(db_sess
     )
 
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
-    assert [c.text for c in sent] == [t(None, "needs_onboarding")]
+    assert [c.text for c in sent] == [t("en", "needs_onboarding")]
     await bot.session.close()
 
 
@@ -573,7 +573,7 @@ async def test_gate_does_not_answer_in_group_chats(db_sessionmaker):
         ),
     )
 
-    assert t(None, "needs_onboarding") not in [
+    assert t("en", "needs_onboarding") not in [
         c.text for c in bot.session.calls if isinstance(c, SendMessage)
     ]
     await bot.session.close()
