@@ -1,0 +1,58 @@
+// Reviews-due queue against the real backend: opened from Home, tab bar kept,
+// the list equals the due set, and the review button practises due questions only.
+import { expect, pressBack, test } from "./fixtures";
+import { ensureDue } from "./screens";
+
+test.describe("reviews due", () => {
+  test("opens from Home with the tab bar, lists due questions, Back returns to Home", async ({ page }) => {
+    await page.goto("/");
+    await ensureDue(page, 3);
+    await page.goto("/");
+
+    await page.getByTestId("home-review").click();
+
+    await expect(page.getByTestId("due-screen")).toBeVisible();
+    await expect(page.getByRole("navigation")).toBeVisible();
+    await expect(page.getByTestId("tab-home")).toHaveAttribute("aria-current", "page");
+    expect(await page.locator(".question-row").count()).toBeGreaterThanOrEqual(3);
+
+    await pressBack(page);
+    await expect(page.getByTestId("home")).toBeVisible();
+  });
+
+  test("Review due questions serves a question from the due list", async ({ page }) => {
+    await page.goto("/");
+    await ensureDue(page, 3);
+    await page.goto("/");
+    await page.getByTestId("home-review").click();
+    await expect(page.getByTestId("due-screen")).toBeVisible();
+    const dueTexts = await page.locator(".question-row__text").allTextContents();
+    const button = page.getByRole("button", { name: /^Review due questions · \d+$/ });
+    await expect(button).toBeVisible();
+
+    await button.click();
+
+    await expect(page.locator(".option-button")).toHaveCount(4);
+    const shown = (await page.locator(".question-card").first().textContent()) ?? "";
+    expect(dueTexts.some((text) => shown.includes(text))).toBe(true);
+  });
+
+  test("a long list scrolls inside the screen while the button and tab bar stay in view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.goto("/");
+    await ensureDue(page, 10);
+    await page.goto("/");
+    await page.getByTestId("home-review").click();
+    await expect(page.getByTestId("due-screen")).toBeVisible();
+
+    const scrolls = await page
+      .locator(".due-screen__list")
+      .evaluate((el) => el.scrollHeight > el.clientHeight);
+    const button = await page.getByRole("button", { name: /^Review due questions/ }).boundingBox();
+    const bar = await page.getByRole("navigation").boundingBox();
+
+    expect(scrolls).toBe(true);
+    expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(640);
+  });
+});

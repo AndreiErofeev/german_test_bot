@@ -6,6 +6,30 @@ import { expect, pressBack } from "./fixtures";
 
 export type Shot = (name: string) => Promise<void>;
 
+// Makes at least `count` questions due: answers fresh ones wrongly (a wrong
+// answer is due again at once). Runs inside the page, so it uses the shim's
+// initData like the app does.
+export async function ensureDue(page: Page, count = 4): Promise<void> {
+  await page.evaluate(async (count) => {
+    const headers = {
+      Authorization: `tma ${(window as unknown as { Telegram: { WebApp: { initData: string } } }).Telegram.WebApp.initData}`,
+      "Content-Type": "application/json",
+    };
+    const answer = async (question_id: number, chosen_index: number) =>
+      (await (await fetch("/api/practice/answer", { method: "POST", headers, body: JSON.stringify({ question_id, chosen_index }) })).json()) as {
+        is_correct: boolean;
+        correct_index: number;
+      };
+    for (let guard = 0; guard < 60; guard++) {
+      const due = (await (await fetch("/api/practice/due", { headers })).json()) as { questions: unknown[] };
+      if (due.questions.length >= count) return;
+      const next = (await (await fetch("/api/practice/next", { headers })).json()) as { question_id: number };
+      const first = await answer(next.question_id, 0);
+      if (first.is_correct) await answer(next.question_id, 1);
+    }
+  }, count);
+}
+
 async function home(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
@@ -14,9 +38,23 @@ async function home(page: Page) {
 // Opens each screen from Home and calls shot(name) on it. The exam result and
 // review need a finished exam (finishExam).
 export async function walkScreens(page: Page, shot: Shot): Promise<void> {
+  await page.goto("/");
+  await ensureDue(page);
   await home(page);
   await expect(page.getByRole("navigation")).toBeVisible();
   await shot("home");
+
+  await page.getByTestId("home-review").click();
+  await expect(page.getByTestId("due-screen")).toBeVisible();
+  await shot("due");
+  await pressBack(page);
+  // The empty state, with the due list answered empty.
+  await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: [] } }));
+  await page.getByTestId("home-due").click();
+  await expect(page.getByTestId("due-empty")).toBeVisible();
+  await shot("due-empty");
+  await pressBack(page);
+  await page.unroute("**/api/practice/due");
 
   await page.getByTestId("tab-settings").click();
   await expect(page.getByRole("radiogroup", { name: "Color" })).toBeVisible();
