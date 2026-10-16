@@ -13,7 +13,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.browse import _SCOPE_ORDER, _pool_scopes
+from backend.core.browse import SCOPE_ORDER, pool_scopes
 from backend.core.models import Attempt, Question, QuestionMark, SrsState, User
 from backend.core.question_status import QuestionStatus, question_status
 
@@ -90,8 +90,8 @@ async def list_questions(
         (
             await session.execute(
                 select(Question)
-                .where(Question.scope.in_(_pool_scopes(user.bundesland)))
-                .order_by(_SCOPE_ORDER, Question.catalog_number)
+                .where(Question.scope.in_(pool_scopes(user.bundesland)))
+                .order_by(SCOPE_ORDER, Question.catalog_number)
             )
         )
         .scalars()
