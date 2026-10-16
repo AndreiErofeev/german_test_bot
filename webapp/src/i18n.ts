@@ -3,6 +3,9 @@
 
 export type Lang = "de" | "en" | "ru" | "tr";
 
+// Mirrors backend/bot/keyboards.py TRANSLATION_LANG_CODES.
+export const TRANSLATION_LANG_CODES = ["en", "ru", "tr"] as const;
+
 export const UI_LANGS: Lang[] = ["de", "en", "ru", "tr"];
 
 // Native display names for language pickers (issue #16 settings screen),
@@ -96,6 +99,15 @@ export interface Strings {
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
+  // Practice translate toggle, Settings colors
+  translateToggleLabel: string;
+  settingsColorLabel: string;
+  colorDefault: string;
+  colorCream: string;
+  colorMint: string;
+  colorSky: string;
+  colorLavender: string;
+  colorRose: string;
   markedLinkLabel: string;
   markedTitle: string;
   markedEmpty: string;
@@ -181,6 +193,14 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Fertig",
     markButton: "Markieren",
     unmarkButton: "Entmarkieren",
+    translateToggleLabel: "Übersetzen",
+    settingsColorLabel: "Farbe",
+    colorDefault: "Standard",
+    colorCream: "Creme",
+    colorMint: "Mint",
+    colorSky: "Himmelblau",
+    colorLavender: "Lavendel",
+    colorRose: "Rosa",
     markedLinkLabel: "Markierte Fragen",
     markedTitle: "Markierte Fragen",
     markedEmpty: "Noch keine markierten Fragen.",
@@ -259,6 +279,14 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Done",
     markButton: "Mark",
     unmarkButton: "Unmark",
+    translateToggleLabel: "Translate",
+    settingsColorLabel: "Color",
+    colorDefault: "Default",
+    colorCream: "Cream",
+    colorMint: "Mint",
+    colorSky: "Sky",
+    colorLavender: "Lavender",
+    colorRose: "Rose",
     markedLinkLabel: "Marked questions",
     markedTitle: "Marked questions",
     markedEmpty: "No marked questions yet.",
@@ -338,6 +366,14 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Готово",
     markButton: "Отметить",
     unmarkButton: "Снять отметку",
+    translateToggleLabel: "Перевод",
+    settingsColorLabel: "Цвет",
+    colorDefault: "По умолчанию",
+    colorCream: "Кремовый",
+    colorMint: "Мятный",
+    colorSky: "Голубой",
+    colorLavender: "Лавандовый",
+    colorRose: "Розовый",
     markedLinkLabel: "Отмеченные вопросы",
     markedTitle: "Отмеченные вопросы",
     markedEmpty: "Пока нет отмеченных вопросов.",
@@ -416,6 +452,14 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsDoneButton: "Tamam",
     markButton: "İşaretle",
     unmarkButton: "İşareti kaldır",
+    translateToggleLabel: "Çeviri",
+    settingsColorLabel: "Renk",
+    colorDefault: "Varsayılan",
+    colorCream: "Krem",
+    colorMint: "Nane",
+    colorSky: "Gökyüzü",
+    colorLavender: "Lavanta",
+    colorRose: "Gül",
     markedLinkLabel: "İşaretli sorular",
     markedTitle: "İşaretli sorular",
     markedEmpty: "Henüz işaretli soru yok.",

@@ -69,6 +69,7 @@ async def _upsert_e2e_user() -> None:
             ui_lang="en",
             show_translations=True,
             translation_lang="en",
+            bg_color=None,
         )
         stmt = stmt.on_conflict_do_update(
             index_elements=["tg_user_id"],
@@ -77,6 +78,7 @@ async def _upsert_e2e_user() -> None:
                 "ui_lang": stmt.excluded.ui_lang,
                 "show_translations": stmt.excluded.show_translations,
                 "translation_lang": stmt.excluded.translation_lang,
+                "bg_color": stmt.excluded.bg_color,
             },
         )
         await session.execute(stmt)

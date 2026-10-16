@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
-import { UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
+import { BG_COLORS, bgShade } from "../bgColor";
+import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
 import type { SettingsPatch, SettingsResponse } from "../types";
 
 type LoadState =
@@ -9,9 +10,6 @@ type LoadState =
   | { status: "error" };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
-
-// Mirrors backend/bot/keyboards.py TRANSLATION_LANG_CODES.
-const TRANSLATION_LANG_CODES = ["en", "ru", "tr"] as const;
 
 // Mirrors backend/core/bundesland.py BUNDESLAENDER (code -> German name);
 // shown as-is in every UI language, same as the bot's Bundesland keyboard.
@@ -49,19 +47,24 @@ export function SettingsScreen({
   onExit,
   onOpenFeedback,
   onUiLangChange,
+  onBgColorChange,
 }: {
   initData: string;
   uiLang: string | null;
   onExit: () => void;
   onOpenFeedback: () => void;
   onUiLangChange: (lang: string | null) => void;
+  onBgColorChange: (key: string | null) => void;
 }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [saveState, setSaveState] = useState<SaveState>("idle");
 
   useEffect(() => {
     fetchSettings(initData)
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => {
+        setState({ status: "ready", data });
+        onBgColorChange(data.bg_color);
+      })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
 
@@ -79,6 +82,7 @@ export function SettingsScreen({
         setState({ status: "ready", data });
         setSaveState("saved");
         if ("ui_lang" in patch) onUiLangChange(data.ui_lang);
+        if ("bg_color" in patch) onBgColorChange(data.bg_color);
       })
       .catch(() => setSaveState("error"));
   }
@@ -97,6 +101,13 @@ export function SettingsScreen({
   }
 
   const data = state.data;
+  const colorNames: Record<string, string> = {
+    cream: strings.colorCream,
+    mint: strings.colorMint,
+    sky: strings.colorSky,
+    lavender: strings.colorLavender,
+    rose: strings.colorRose,
+  };
   // With translation language "none" there is nothing to show, so the toggle
   // reads off and is disabled (the stored flag is kept for a later pick).
   const hasTranslationLang = (TRANSLATION_LANG_CODES as readonly string[]).includes(
@@ -174,6 +185,36 @@ export function SettingsScreen({
           onChange={(event) => save({ auto_unmark_correct: event.target.checked })}
         />
       </label>
+
+      <div className="settings-screen__field">
+        <span>{strings.settingsColorLabel}</span>
+        <div className="swatches" role="radiogroup" aria-label={strings.settingsColorLabel}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={data.bg_color === null}
+            aria-label={strings.colorDefault}
+            disabled={saveState === "saving"}
+            title={strings.colorDefault}
+            className="swatch swatch--default"
+            onClick={() => save({ bg_color: null })}
+          />
+          {BG_COLORS.map((color) => (
+            <button
+              key={color.key}
+              type="button"
+              role="radio"
+              aria-checked={data.bg_color === color.key}
+              aria-label={colorNames[color.key]}
+              disabled={saveState === "saving"}
+              title={colorNames[color.key]}
+              className="swatch"
+              style={{ background: bgShade(color) }}
+              onClick={() => save({ bg_color: color.key })}
+            />
+          ))}
+        </div>
+      </div>
 
       <label className="settings-screen__field">
         <span>{strings.settingsBundeslandLabel}</span>

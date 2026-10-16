@@ -26,6 +26,7 @@ export interface DashboardResponse {
   has_attempts: boolean; // cold-start signal (issue #20): false -> empty state instead of the readiness hero
   bundesland: string | null; // null -> settings nudge (issue #20)
   marked_count: number; // issue #32: size of the user's manual mark set
+  bg_color: string | null; // background colour key (see SettingsResponse); null = Telegram theme
 }
 
 // Mirrors the JSON contract documented in backend/api/routes/practice.py /
@@ -55,7 +56,12 @@ export interface QuestionPayload {
 // QuestionPayload is also used by the exam routes, which never mark.
 export type PracticeNextResponse =
   | { no_more: true }
-  | ({ no_more: false; marked: boolean } & QuestionPayload);
+  | ({
+      no_more: false;
+      marked: boolean;
+      show_translations: boolean; // the user's flag; the translation in the payload is shown only when true
+      translation_lang: string | null;
+    } & QuestionPayload);
 
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
@@ -68,6 +74,7 @@ export interface SettingsResponse {
   reminder_hour_choices: number[];
   auto_mark_wrong: boolean; // issue #32, default true
   auto_unmark_correct: boolean; // issue #32, default true
+  bg_color: string | null; // "cream" | "mint" | "sky" | "lavender" | "rose"; null = Telegram theme background
 }
 
 export type SettingsPatch = Partial<{
@@ -78,6 +85,7 @@ export type SettingsPatch = Partial<{
   reminder_time: string | null;
   auto_mark_wrong: boolean;
   auto_unmark_correct: boolean;
+  bg_color: string | null;
 }>;
 
 // Mirrors the JSON contract documented in backend/api/routes/browse.py

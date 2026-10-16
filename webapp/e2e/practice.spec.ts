@@ -33,3 +33,24 @@ test.describe("practice", () => {
     await expect(page.getByRole("button", { name: "Exam", exact: true })).toBeVisible();
   });
 });
+
+test.describe("practice translate toggle", () => {
+  test("Translate on shows the translation on the current card, off hides it", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Practice", exact: true }).click();
+    await expect(page.locator(".option-button")).toHaveCount(4);
+
+    const toggle = page.getByRole("switch", { name: "Translate" });
+    const translation = page.locator(".question-card__translation-text");
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(translation).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(translation).toHaveCount(0);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(translation).toBeVisible();
+  });
+});
