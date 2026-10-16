@@ -40,7 +40,7 @@ describe("ExamReview", () => {
   it("shows loading, then the first missed question with reveal markers and explanation", async () => {
     vi.mocked(fetchExamReview).mockResolvedValue({ items: [reviewItem()] });
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
     expect(screen.getByText("1/1")).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("ExamReview", () => {
       items: [reviewItem({ chosen_index: null })],
     });
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
     expect(screen.queryByText("❌")).not.toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("ExamReview", () => {
       items: [reviewItem({ explanation: null })],
     });
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
     expect(screen.queryByTestId("explanation")).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("ExamReview", () => {
       ],
     });
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
     expect(screen.getByText("1/2")).toBeInTheDocument();
@@ -94,45 +94,37 @@ describe("ExamReview", () => {
     expect(screen.getByText("2/2")).toBeInTheDocument();
   });
 
-  it("shows a back-to-dashboard button instead of Next on the last card, which exits", async () => {
+  it("shows no Next and no back button on the last card", async () => {
     vi.mocked(fetchExamReview).mockResolvedValue({ items: [reviewItem()] });
-    const onExit = vi.fn();
 
-    render(<ExamReview initData="x" uiLang="en" onExit={onExit} />);
+    render(<ExamReview initData="x" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
 
     expect(screen.queryByText("Next")).not.toBeInTheDocument();
-    const exitButtons = screen.getAllByText("Back to dashboard");
-    expect(exitButtons).toHaveLength(2); // persistent top exit + bottom "done" action
-    fireEvent.click(exitButtons[1]);
-
-    expect(onExit).toHaveBeenCalled();
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 
-  it("has a persistent back-to-dashboard exit at the top, reachable at any point", async () => {
+  it("has no in-page back button, Telegram Back leaves the flow", async () => {
     vi.mocked(fetchExamReview).mockResolvedValue({
       items: [
         reviewItem(),
         reviewItem({ question: { ...reviewItem().question, question_id: 2, text_de: "Frage 2?" } }),
       ],
     });
-    const onExit = vi.fn();
 
-    render(<ExamReview initData="x" uiLang="en" onExit={onExit} />);
+    render(<ExamReview initData="x" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
 
-    fireEvent.click(screen.getAllByText("Back to dashboard")[0]);
-
-    expect(onExit).toHaveBeenCalled();
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 
-  it("shows an error screen with a back-to-dashboard exit when the fetch fails", async () => {
+  it("shows an error screen when the fetch fails", async () => {
     vi.mocked(fetchExamReview).mockRejectedValue(new Error("boom"));
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
-    expect(screen.getByText("Back to dashboard")).toBeInTheDocument();
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 
   it("shows the error notice instead of crashing when items comes back empty", async () => {
@@ -141,9 +133,9 @@ describe("ExamReview", () => {
     // must not be dereferenced without a guard.
     vi.mocked(fetchExamReview).mockResolvedValue({ items: [] });
 
-    render(<ExamReview initData="x" uiLang="en" onExit={() => {}} />);
+    render(<ExamReview initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
-    expect(screen.getByText("Back to dashboard")).toBeInTheDocument();
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 });

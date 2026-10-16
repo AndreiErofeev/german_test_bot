@@ -17,11 +17,9 @@ type LoadState =
 export function MarkedScreen({
   initData,
   uiLang,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -59,9 +57,6 @@ export function MarkedScreen({
 
   return (
     <div className="marked-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.backToDashboardButton}
-      </button>
       <p className="section-title">{strings.markedTitle}</p>
 
       {state.marks.length === 0 ? (

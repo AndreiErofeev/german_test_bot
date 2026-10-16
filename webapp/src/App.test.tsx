@@ -1,13 +1,28 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { fetchDashboard, fetchPracticeNext, fetchSettings, patchSettings } from "./api";
+import {
+  fetchBrowseQuestion,
+  fetchDashboard,
+  fetchMarks,
+  fetchPracticeNext,
+  fetchSettings,
+  patchSettings,
+} from "./api";
 import { BG_COLORS } from "./bgColor";
 import type { DashboardResponse, SettingsResponse } from "./types";
 
 vi.mock("./api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api")>();
-  return { ...actual, fetchDashboard: vi.fn(), fetchPracticeNext: vi.fn(), fetchSettings: vi.fn(), patchSettings: vi.fn() };
+  return {
+    ...actual,
+    fetchBrowseQuestion: vi.fn(),
+    fetchDashboard: vi.fn(),
+    fetchMarks: vi.fn(),
+    fetchPracticeNext: vi.fn(),
+    fetchSettings: vi.fn(),
+    patchSettings: vi.fn(),
+  };
 });
 
 const dashboard: DashboardResponse = {
@@ -20,6 +35,7 @@ const dashboard: DashboardResponse = {
   weakest_questions: [],
   ads_enabled: false,
   has_attempts: true,
+  explored_count: 4,
   bundesland: "BY",
   marked_count: 0,
   bg_color: null,
@@ -66,6 +82,15 @@ function installTelegram(extra: Record<string, unknown> = {}) {
     } as never,
   };
 }
+
+const backHandlers = new Set<() => void>();
+const backButton = {
+  show: vi.fn(),
+  hide: vi.fn(),
+  onClick: vi.fn((h: () => void) => backHandlers.add(h)),
+  offClick: vi.fn((h: () => void) => backHandlers.delete(h)),
+};
+const pressBack = () => act(() => [...backHandlers].forEach((h) => h()));
 
 describe("App background colour", () => {
   const mint = BG_COLORS.find((c) => c.key === "mint")!;
@@ -126,7 +151,7 @@ describe("App background colour", () => {
     fireEvent.click(await screen.findByText("Settings"));
     await screen.findByRole("radiogroup", { name: "Color" });
     vi.mocked(fetchDashboard).mockRejectedValueOnce(new Error("offline"));
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
 
     await screen.findByText(/Fehler beim Laden/);
     await act(async () => {});
@@ -150,7 +175,7 @@ describe("App background colour", () => {
         resolveDashboard = resolve;
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Done" })); // reload starts, will say mint
+    fireEvent.click(screen.getByRole("button", { name: "Home" })); // reload starts, will say mint
     fireEvent.click(await screen.findByText("Settings")); // old dashboard data still shown
     fireEvent.click(await screen.findByRole("radio", { name: "Sky" }));
     await waitFor(() => expect(appBg()).toBe(sky.light.bg));
@@ -215,7 +240,7 @@ describe("App practice translate toggle and Settings", () => {
   });
 
   it("shows in Settings the value set with the practice toggle", async () => {
-    installTelegram();
+    installTelegram({ BackButton: backButton, isVersionAtLeast: () => true });
     vi.mocked(fetchDashboard).mockResolvedValue(dashboard);
     let server: SettingsResponse = { ...settings, translation_lang: "ru", show_translations: true };
     vi.mocked(fetchSettings).mockImplementation(async () => server);
@@ -242,9 +267,97 @@ describe("App practice translate toggle and Settings", () => {
     fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
     await waitFor(() => expect(patchSettings).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole("switch", { name: "Translate" })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    pressBack();
     fireEvent.click(await screen.findByText("Settings"));
 
     expect(await screen.findByLabelText("Show translation on questions")).not.toBeChecked();
+  });
+});
+
+describe("App navigation", () => {
+  const tab = (name: RegExp | string) => screen.getByRole("button", { name });
+
+  beforeEach(() => {
+    backHandlers.clear();
+    backButton.show.mockClear();
+    backButton.hide.mockClear();
+    installTelegram({ BackButton: backButton, isVersionAtLeast: () => true });
+    vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, marked_count: 5 });
+    vi.mocked(fetchSettings).mockResolvedValue(settings);
+    vi.mocked(fetchMarks).mockResolvedValue({ marks: [] } as never);
+    vi.mocked(fetchBrowseQuestion).mockReturnValue(new Promise(() => {}));
+    vi.mocked(fetchPracticeNext).mockReturnValue(new Promise(() => {}));
+  });
+
+  afterEach(() => {
+    delete (window as { Telegram?: unknown }).Telegram;
+  });
+
+  it("shows the tab bar on Home with the Home tab active and the saved count", async () => {
+    render(<App />);
+
+    const nav = await screen.findByRole("navigation");
+    expect(nav).toBeInTheDocument();
+    expect(tab("Home")).toHaveAttribute("aria-current", "page");
+    expect(tab("Questions")).not.toHaveAttribute("aria-current");
+    expect(tab(/Saved/)).toHaveTextContent("5");
+    expect(tab("Settings")).toBeInTheDocument();
+    expect(backButton.show).not.toHaveBeenCalled();
+  });
+
+  it("switches to the Questions, Saved and Settings tab roots and marks the active tab", async () => {
+    const { container } = render(<App />);
+    await screen.findByRole("navigation");
+
+    fireEvent.click(tab("Questions"));
+    await waitFor(() => expect(container.querySelector(".browse-screen, .notice")).not.toBeNull());
+    expect(tab("Questions")).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(tab(/Saved/));
+    await waitFor(() => expect(container.querySelector(".marked-screen")).not.toBeNull());
+    expect(tab(/Saved/)).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(tab("Settings"));
+    await waitFor(() => expect(container.querySelector(".settings-screen")).not.toBeNull());
+    expect(tab("Settings")).toHaveAttribute("aria-current", "page");
+    expect(backButton.show).not.toHaveBeenCalled();
+  });
+
+  it("opens practice without the tab bar, shows Back, and Back returns to Home", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(backButton.show).toHaveBeenCalled();
+
+    pressBack();
+
+    expect(await screen.findByRole("navigation")).toBeInTheDocument();
+    expect(tab("Home")).toHaveAttribute("aria-current", "page");
+    expect(backHandlers.size).toBe(0);
+  });
+
+  it("returns from Feedback to the Settings tab", async () => {
+    render(<App />);
+    await screen.findByRole("navigation");
+    fireEvent.click(tab("Settings"));
+    fireEvent.click(await screen.findByTestId("feedback-link"));
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(backHandlers.size).toBe(1);
+
+    pressBack();
+
+    expect(await screen.findByRole("radiogroup", { name: "Color" })).toBeInTheDocument();
+    expect(tab("Settings")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("reloads the dashboard when a flow ends so the saved count is fresh", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+    vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, marked_count: 9 });
+
+    pressBack();
+
+    await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("9"));
   });
 });

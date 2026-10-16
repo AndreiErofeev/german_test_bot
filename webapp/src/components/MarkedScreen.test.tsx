@@ -9,7 +9,6 @@ vi.mock("../api", async (importOriginal) => {
   return { ...actual, fetchMarks: vi.fn(), unmarkQuestion: vi.fn() };
 });
 
-const noop = () => {};
 
 const marksResponse: MarksResponse = {
   marks: [
@@ -27,7 +26,7 @@ describe("MarkedScreen", () => {
   it("loads and renders the marked questions", async () => {
     vi.mocked(fetchMarks).mockResolvedValue(marksResponse);
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={noop} />);
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
 
     expect(screen.getByText("Loading…")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/Erste Frage\?/)).toBeInTheDocument());
@@ -41,7 +40,7 @@ describe("MarkedScreen", () => {
   it("shows the empty state when nothing is marked", async () => {
     vi.mocked(fetchMarks).mockResolvedValue({ marks: [] });
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={noop} />);
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("No marked questions yet.")).toBeInTheDocument());
   });
@@ -49,7 +48,7 @@ describe("MarkedScreen", () => {
   it("shows an error notice when the fetch fails", async () => {
     vi.mocked(fetchMarks).mockRejectedValue(new Error("network error"));
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={noop} />);
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
   });
@@ -58,7 +57,7 @@ describe("MarkedScreen", () => {
     vi.mocked(fetchMarks).mockResolvedValue(marksResponse);
     vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={noop} />);
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByTestId("unmark-1")).toBeInTheDocument());
 
     fireEvent.click(screen.getByTestId("unmark-1"));
@@ -72,7 +71,7 @@ describe("MarkedScreen", () => {
     vi.mocked(fetchMarks).mockResolvedValue(marksResponse);
     vi.mocked(unmarkQuestion).mockRejectedValue(new Error("network error"));
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={noop} />);
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByTestId("unmark-1")).toBeInTheDocument());
 
     fireEvent.click(screen.getByTestId("unmark-1"));
@@ -81,15 +80,12 @@ describe("MarkedScreen", () => {
     expect(screen.getByText(/Erste Frage\?/)).toBeInTheDocument();
   });
 
-  it("calls onExit when the back button is clicked", async () => {
+  it("has no in-page back button, since Saved is a tab root", async () => {
     vi.mocked(fetchMarks).mockResolvedValue(marksResponse);
-    const onExit = vi.fn();
 
-    render(<MarkedScreen initData="init-data" uiLang="en" onExit={onExit} />);
-    await waitFor(() => expect(screen.getByText("Back to dashboard")).toBeInTheDocument());
+    render(<MarkedScreen initData="init-data" uiLang="en" />);
+    await waitFor(() => expect(screen.getByText("Marked questions")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText("Back to dashboard"));
-
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 });

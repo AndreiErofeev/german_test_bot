@@ -42,7 +42,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -70,7 +70,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -89,7 +89,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -107,7 +107,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -132,7 +132,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -166,7 +166,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -192,7 +192,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -218,7 +218,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={onUiLangChange}
         onBgColorChange={noop}
@@ -241,7 +241,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -267,7 +267,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -293,7 +293,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={onOpenFeedback}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -306,49 +306,22 @@ describe("SettingsScreen", () => {
     expect(onOpenFeedback).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onExit when the back button is clicked", async () => {
+  it("has no back or Done button, since Settings is a tab root", async () => {
     vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    const onExit = vi.fn();
 
     render(
       <SettingsScreen
         initData="x"
         uiLang="en"
-        onExit={onExit}
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
       />,
     );
-    await waitFor(() => expect(screen.getByText("Back to dashboard")).toBeInTheDocument());
+    await screen.findByRole("radiogroup", { name: "Color" });
 
-    fireEvent.click(screen.getByText("Back to dashboard"));
-
-    expect(onExit).toHaveBeenCalledTimes(1);
-  });
-
-  it("calls onExit when the Done button at the bottom is clicked", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    const onExit = vi.fn();
-
-    render(
-      <SettingsScreen
-        initData="x"
-        uiLang="en"
-        onExit={onExit}
-        onOpenFeedback={noop}
-        onUiLangChange={noop}
-        onBgColorChange={noop}
-      />,
-    );
-    const done = await screen.findByRole("button", { name: "Done" });
-    // it is the screen's last control
-    const buttons = screen.getAllByRole("button");
-    expect(buttons[buttons.length - 1]).toBe(done);
-
-    fireEvent.click(done);
-
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
   });
 
   it("renders localized strings for a non-English uiLang", async () => {
@@ -358,7 +331,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="x"
         uiLang="de"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={noop}
@@ -368,7 +341,6 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(screen.getByText("Einstellungen")).toBeInTheDocument());
     expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
     expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
   });
 
   // --- background colour ------------------------------------------------------------
@@ -378,7 +350,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         initData="init-data"
         uiLang="en"
-        onExit={noop}
+       
         onOpenFeedback={noop}
         onUiLangChange={noop}
         onBgColorChange={onBgColorChange}

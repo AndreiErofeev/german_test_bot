@@ -40,7 +40,7 @@ describe("BrowseScreen", () => {
   it("fetches position 1 on mount and shows the N von TOTAL indicator", async () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion());
 
-    render(<BrowseScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="init-data" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     expect(fetchBrowseQuestion).toHaveBeenCalledWith("init-data", 1);
@@ -54,7 +54,7 @@ describe("BrowseScreen", () => {
       makeQuestion({ chosen_index: null, correct_index: null }),
     );
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     const correctButton = screen.getByText("Grundgesetz").closest("button")!;
@@ -68,7 +68,7 @@ describe("BrowseScreen", () => {
       makeQuestion({ chosen_index: 1, correct_index: 0 }), // chose Charta (1), correct is Grundgesetz (0)
     );
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     const correctButton = screen.getByText("Grundgesetz").closest("button")!;
@@ -82,7 +82,7 @@ describe("BrowseScreen", () => {
       makeQuestion({ chosen_index: 0, correct_index: 0 }),
     );
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     const correctButton = screen.getByText("Grundgesetz").closest("button")!;
@@ -95,7 +95,7 @@ describe("BrowseScreen", () => {
   it("fetches index+1 on Next and index-1 on Previous", async () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion({ index: 55, total: 310 }));
 
-    render(<BrowseScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
     vi.mocked(fetchBrowseQuestion).mockResolvedValueOnce(
@@ -114,7 +114,7 @@ describe("BrowseScreen", () => {
   it("disables Previous at the first position and Next at the last", async () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion({ index: 1, total: 1 }));
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     expect(screen.getByText("Previous")).toBeDisabled();
@@ -124,7 +124,7 @@ describe("BrowseScreen", () => {
   it("enables Previous once past the first position", async () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion({ index: 2, total: 5 }));
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
     expect(screen.getByText("Previous")).not.toBeDisabled();
@@ -145,7 +145,7 @@ describe("BrowseScreen", () => {
     };
     vi.mocked(submitPracticeAnswer).mockResolvedValue(answerResponse);
 
-    render(<BrowseScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
     fireEvent.click(screen.getByText("Charta")); // catalog index 1
@@ -162,7 +162,7 @@ describe("BrowseScreen", () => {
       makeQuestion({ chosen_index: 0, correct_index: 0 }),
     );
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
     fireEvent.click(screen.getByText("Satzung"));
@@ -176,7 +176,7 @@ describe("BrowseScreen", () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion({ marked: false }));
     vi.mocked(markQuestion).mockResolvedValue({ marked: true });
 
-    render(<BrowseScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
 
     fireEvent.click(screen.getByTestId("mark-toggle"));
@@ -189,7 +189,7 @@ describe("BrowseScreen", () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion({ marked: true }));
     vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
 
-    render(<BrowseScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="init-data" uiLang="en" />);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
 
     fireEvent.click(screen.getByTestId("mark-toggle"));
@@ -200,22 +200,19 @@ describe("BrowseScreen", () => {
 
   // --- exit --------------------------------------------------------------------
 
-  it("calls onExit when Stop is clicked", async () => {
+  it("has no Stop button, since Questions is a tab root", async () => {
     vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion());
-    const onExit = vi.fn();
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={onExit} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
     await waitFor(() => expect(screen.getByText("Satzung")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText("Stop"));
-
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Stop")).not.toBeInTheDocument();
   });
 
   it("renders an error notice when the initial fetch fails", async () => {
     vi.mocked(fetchBrowseQuestion).mockRejectedValue(new Error("network error"));
 
-    render(<BrowseScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<BrowseScreen initData="x" uiLang="en" />);
 
     await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
   });

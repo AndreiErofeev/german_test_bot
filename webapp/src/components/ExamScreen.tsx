@@ -30,20 +30,17 @@ type ExamScreenState =
 export function ExamScreen({
   initData,
   uiLang,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<ExamScreenState>({ status: "loading" });
   const [submitting, setSubmitting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
-  // The review flow (issue #22) renders on top of the result screen; exiting
-  // it always goes straight to the dashboard (onExit), not back to the
-  // result screen.
+  // The review renders on top of the result screen; Telegram's Back button
+  // leaves the whole exam flow, not just the review.
   const [reviewing, setReviewing] = useState(false);
   // GET /state at mount is safe to run twice, but the guard is kept anyway
   // (issue #18) to avoid a redundant duplicate fetch under React StrictMode's
@@ -200,9 +197,6 @@ export function ExamScreen({
       <div className="notice" data-testid="exam-onboarding-required">
         <p className="notice__title">{strings.examOnboardingTitle}</p>
         <p className="notice__body">{strings.examOnboardingBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -212,9 +206,6 @@ export function ExamScreen({
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -223,7 +214,7 @@ export function ExamScreen({
     const { result } = state;
 
     if (reviewing) {
-      return <ExamReview initData={initData} uiLang={uiLang} onExit={onExit} />;
+      return <ExamReview initData={initData} uiLang={uiLang} />;
     }
 
     // `weakest` is capped server-side; every question not scored is missed.
@@ -262,9 +253,6 @@ export function ExamScreen({
             {strings.examReviewButton}
           </button>
         )}
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -272,9 +260,6 @@ export function ExamScreen({
   const { data } = state;
   return (
     <div className="exam-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.examExitButton}
-      </button>
       <ExamProgress
         current={data.current_index}
         total={data.question_count}

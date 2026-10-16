@@ -59,6 +59,15 @@ describe("BG_COLORS tokens", () => {
     expect(contrastRatio(derivedTokens(tokens).track, tokens.bg)).toBeGreaterThanOrEqual(1.5);
   });
 
+  it.each(SHADES)("$key/$scheme: Home and tab bar - progress fill and dial arc stand out from the track", ({ tokens }) => {
+    expect(contrastRatio(tokens.accent, derivedTokens(tokens).track)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(SHADES)("$key/$scheme: Home and tab bar - inactive labels >= 3:1 on the bar, Exam button text >= 4.5:1 on its fill", ({ tokens }) => {
+    expect(contrastRatio(tokens.hint, tokens.bg)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(tokens.bg, tokens.text)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {
     expect(contrastRatio(tokens.surface, tokens.bg)).toBeGreaterThanOrEqual(1.08);
   });

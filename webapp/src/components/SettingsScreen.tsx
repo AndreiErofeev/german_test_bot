@@ -51,14 +51,12 @@ function reminderOptionValue(hour: number): string {
 export function SettingsScreen({
   initData,
   uiLang,
-  onExit,
   onOpenFeedback,
   onUiLangChange,
   onBgColorChange,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
   onOpenFeedback: () => void;
   onUiLangChange: (lang: string | null) => void;
   onBgColorChange: (key: string | null) => void;
@@ -134,9 +132,6 @@ export function SettingsScreen({
 
   return (
     <div className="settings-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.backToDashboardButton}
-      </button>
       <p className="section-title">{strings.settingsTitle}</p>
 
       {saveState !== "idle" && (
@@ -284,9 +279,6 @@ export function SettingsScreen({
       </button>
 
       {/* Settings save on change; Done just leaves, same as the top back link. */}
-      <button className="btn btn--primary" onClick={onExit}>
-        {strings.settingsDoneButton}
-      </button>
     </div>
   );
 }

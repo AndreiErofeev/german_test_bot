@@ -11,11 +11,9 @@ type SubmitState = "idle" | "submitting" | "error" | "success";
 export function FeedbackScreen({
   initData,
   uiLang,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [text, setText] = useState("");
@@ -35,18 +33,12 @@ export function FeedbackScreen({
       <div className="notice" data-testid="feedback-success">
         <p className="notice__title">{strings.feedbackSuccessTitle}</p>
         <p className="notice__body">{strings.feedbackSuccessBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
 
   return (
     <div className="feedback-screen">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.backToDashboardButton}
-      </button>
       <p className="section-title">{strings.feedbackTitle}</p>
       <textarea
         className="feedback-screen__textarea"
