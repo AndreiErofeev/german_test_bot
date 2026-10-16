@@ -843,8 +843,19 @@ async def test_due_questions_with_equal_due_time_come_in_question_id_order(
     user = await _seed_user(db_session, AUTH_TG_ID)
     questions = [await _seed_question(db_session, catalog_number=n) for n in (1, 2, 3)]
     past = datetime.now(tz=UTC) - timedelta(days=1)
-    for question in reversed(questions):  # insert the highest id first
-        db_session.add(SrsState(user_id=user.id, question_id=question.id, due_at=past))
+    rows = [
+        SrsState(user_id=user.id, question_id=question.id, due_at=past) for question in questions
+    ]
+    db_session.add_all(rows)
+    await db_session.commit()
+    # Rewrite the lowest-id question and its SRS row last, so they are stored after the
+    # others and an unordered query would return that question last.
+    await db_session.execute(
+        update(SrsState).where(SrsState.id == rows[0].id).values(due_at=past)
+    )
+    await db_session.execute(
+        update(Question).where(Question.id == questions[0].id).values(text_de="Geändert?")
+    )
     await db_session.commit()
     headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
 
