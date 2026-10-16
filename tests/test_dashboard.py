@@ -160,6 +160,33 @@ async def test_has_attempts_true_after_a_single_attempt(db_session):
     assert dashboard.has_attempts is True
 
 
+# --- explored_count (Home progress bar) ---------------------------------------------
+
+
+async def test_explored_count_counts_distinct_pool_questions_with_any_attempt(db_session):
+    general = await _seed_questions(db_session, "general", 5)
+    other_land = await _seed_questions(db_session, "BY", 2, start=301)
+    user = await _seed_user(db_session)
+
+    await _seed_attempt(db_session, user, general[0], is_correct=True, when=NOW)
+    await _seed_attempt(db_session, user, general[0], is_correct=False, when=NOW)
+    await _seed_attempt(db_session, user, general[1], is_correct=False, when=NOW)
+    await _seed_attempt(db_session, user, other_land[0], is_correct=True, when=NOW)
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.explored_count == 2
+
+
+async def test_explored_count_is_zero_for_a_new_user(db_session):
+    await _seed_questions(db_session, "general", 5)
+    user = await _seed_user(db_session)
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.explored_count == 0
+
+
 # --- recent accuracy window ---------------------------------------------------------
 
 

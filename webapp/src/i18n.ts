@@ -20,20 +20,25 @@ export const UI_LANG_NATIVE_LABELS: Record<Lang, string> = {
 
 export interface Strings {
   readinessLabel: string;
-  readinessSubtitle: string;
-  // Cold-start empty state (issue #20, UX review F7): shown instead of the
-  // readiness hero while the user has zero attempts.
-  readinessEmptyTitle: string;
-  readinessEmptyBody: string;
   // Nudge to Settings when the user's Bundesland is unset (issue #20).
   bundeslandNudge: string;
-  streakLabel: string;
-  streakUnit: string;
-  dueLabel: string;
-  masteryTitle: string;
-  masteryOverall: string;
-  weakestTitle: string;
-  weakestEmpty: string;
+  retryButton: string;
+  backButton: string;
+  tabHome: string;
+  tabQuestions: string;
+  tabSaved: string;
+  tabSettings: string;
+  tabBarLabel: string;
+  homeEyebrow: string;
+  homeTitle: string;
+  homeStreakLabel: string;
+  homeDueLabel: string;
+  homeExploredTitle: string;
+  homeExploredProgress: string;
+  homeExploredProgressOne: string;
+  homeReviewDueTitle: string;
+  homeReviewDueOneTitle: string;
+  homeReviewDueSubtitle: string;
   // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
   scopeGeneral: string;
   loading: string;
@@ -44,9 +49,7 @@ export interface Strings {
   // Dashboard navigation (issue #11)
   practiceButton: string;
   examButton: string;
-  backToDashboardButton: string;
   // Practice + exam shared chrome
-  stopButton: string;
   nextButton: string;
   whyButton: string;
   // Practice screen
@@ -57,7 +60,6 @@ export interface Strings {
   examFramingRules: string;
   examStartButton: string;
   examLastResultButton: string; // issue #26: reopen the last finished exam's result
-  examExitButton: string;
   examOnboardingTitle: string;
   examOnboardingBody: string;
   examQuestionLabel: string;
@@ -82,7 +84,6 @@ export interface Strings {
   feedbackSuccessBody: string;
   feedbackErrorBody: string;
   // Settings (issue #16)
-  settingsLinkLabel: string;
   settingsTitle: string;
   settingsUiLangLabel: string;
   settingsTranslationLangLabel: string;
@@ -95,7 +96,6 @@ export interface Strings {
   settingsSavingLabel: string;
   settingsSavedLabel: string;
   settingsSaveErrorLabel: string;
-  settingsDoneButton: string;
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
@@ -109,13 +109,11 @@ export interface Strings {
   colorLavender: string;
   colorRose: string;
   colorGraphite: string;
-  markedLinkLabel: string;
   markedTitle: string;
   markedEmpty: string;
   settingsAutoMarkWrongLabel: string;
   settingsAutoUnmarkCorrectLabel: string;
   // Browse mode (issue #33): "N <browsePositionLabel> TOTAL", e.g. "55 von 310".
-  browseButton: string;
   browsePrevButton: string;
   browseNextButton: string;
   browsePositionLabel: string;
@@ -126,17 +124,24 @@ const DEFAULT_LANG: Lang = "de";
 export const STRINGS: Record<Lang, Strings> = {
   de: {
     readinessLabel: "Bereitschaft",
-    readinessSubtitle: "Geschätzte Bestehenswahrscheinlichkeit",
-    readinessEmptyTitle: "Noch keine Übung",
-    readinessEmptyBody: "Übe ein paar Fragen, um deine Bestehenschance freizuschalten.",
     bundeslandNudge: "Wähle dein Bundesland in den Einstellungen für genauere Ergebnisse.",
-    streakLabel: "Serie",
-    streakUnit: "Tage",
-    dueLabel: "Fällige Wiederholungen",
-    masteryTitle: "Gesehene Fragen",
-    masteryOverall: "Gesamt",
-    weakestTitle: "Schwächste Fragen",
-    weakestEmpty: "Noch keine Schwachstellen – weiter so!",
+    retryButton: "Erneut versuchen",
+    backButton: "Zurück",
+    tabHome: "Start",
+    tabQuestions: "Fragen",
+    tabSaved: "Gemerkt",
+    tabSettings: "Einstellungen",
+    tabBarLabel: "Hauptnavigation",
+    homeEyebrow: "EINBÜRGERUNGSTEST",
+    homeTitle: "Deine Vorbereitung",
+    homeStreakLabel: "Tage in Folge",
+    homeDueLabel: "Zu wiederholen",
+    homeExploredTitle: "Entdeckte Fragen",
+    homeExploredProgress: "{percent} % entdeckt · noch {remaining} Fragen zu entdecken",
+    homeExploredProgressOne: "{percent} % entdeckt · noch 1 Frage zu entdecken",
+    homeReviewDueTitle: "{count} Fragen zur Wiederholung fällig",
+    homeReviewDueOneTitle: "1 Frage zur Wiederholung fällig",
+    homeReviewDueSubtitle: "Wiederholungsliste öffnen",
     scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
@@ -146,8 +151,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "Diese App funktioniert nur innerhalb von Telegram. Öffne sie über den Menü-Button im Bot.",
     practiceButton: "Üben",
     examButton: "Prüfung",
-    backToDashboardButton: "Zur Übersicht",
-    stopButton: "Stopp",
     nextButton: "Weiter",
     whyButton: "Warum?",
     practiceDoneTitle: "Geschafft!",
@@ -158,7 +161,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "• 33 Fragen\n• 60 Minuten\n• 17 zum Bestehen\n• Keine Rückmeldung bis zum Ende\n• Fragen nur auf Deutsch",
     examStartButton: "▶️ Start",
     examLastResultButton: "Letztes Ergebnis ansehen",
-    examExitButton: "Beenden (Fortschritt bleibt erhalten)",
     examOnboardingTitle: "Bitte zuerst einrichten",
     examOnboardingBody: "Schließe /start im Bot ab, um die Prüfung zu starten.",
     examQuestionLabel: "Frage",
@@ -178,7 +180,6 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Danke!",
     feedbackSuccessBody: "Wir haben dein Feedback erhalten und lesen alles.",
     feedbackErrorBody: "Dein Feedback konnte nicht gesendet werden. Versuche es später erneut.",
-    settingsLinkLabel: "Einstellungen",
     settingsTitle: "Einstellungen",
     settingsUiLangLabel: "Sprache",
     settingsTranslationLangLabel: "Übersetzungssprache",
@@ -191,7 +192,6 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Speichert…",
     settingsSavedLabel: "Gespeichert",
     settingsSaveErrorLabel: "Konnte nicht gespeichert werden. Versuche es erneut.",
-    settingsDoneButton: "Fertig",
     markButton: "Markieren",
     unmarkButton: "Entmarkieren",
     translateToggleLabel: "Übersetzen",
@@ -203,29 +203,34 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavendel",
     colorRose: "Rosa",
     colorGraphite: "Graphit",
-    markedLinkLabel: "Markierte Fragen",
     markedTitle: "Markierte Fragen",
     markedEmpty: "Noch keine markierten Fragen.",
     settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
     settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
-    browseButton: "Alle Fragen",
     browsePrevButton: "Zurück",
     browseNextButton: "Weiter",
     browsePositionLabel: "von",
   },
   en: {
     readinessLabel: "Readiness",
-    readinessSubtitle: "Estimated chance of passing",
-    readinessEmptyTitle: "No practice yet",
-    readinessEmptyBody: "Practice a few questions to unlock your pass-chance estimate.",
     bundeslandNudge: "Choose your federal state in Settings for more accurate results.",
-    streakLabel: "Streak",
-    streakUnit: "days",
-    dueLabel: "Due for review",
-    masteryTitle: "Questions seen",
-    masteryOverall: "Overall",
-    weakestTitle: "Questions to review",
-    weakestEmpty: "No weak spots yet — keep practicing!",
+    retryButton: "Try again",
+    backButton: "Back",
+    tabHome: "Home",
+    tabQuestions: "Questions",
+    tabSaved: "Saved",
+    tabSettings: "Settings",
+    tabBarLabel: "Main navigation",
+    homeEyebrow: "EINBÜRGERUNGSTEST",
+    homeTitle: "Your preparation",
+    homeStreakLabel: "Day streak",
+    homeDueLabel: "Review due",
+    homeExploredTitle: "Questions explored",
+    homeExploredProgress: "{percent}% explored · {remaining} questions still to discover",
+    homeExploredProgressOne: "{percent}% explored · 1 question still to discover",
+    homeReviewDueTitle: "{count} questions due for review",
+    homeReviewDueOneTitle: "1 question due for review",
+    homeReviewDueSubtitle: "Open your review queue",
     scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
@@ -234,8 +239,6 @@ export const STRINGS: Record<Lang, Strings> = {
     openInTelegramBody: "This app only works inside Telegram. Open it from the bot's menu button.",
     practiceButton: "Practice",
     examButton: "Exam",
-    backToDashboardButton: "Back to dashboard",
-    stopButton: "Stop",
     nextButton: "Next",
     whyButton: "Why?",
     practiceDoneTitle: "All done!",
@@ -245,7 +248,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "• 33 questions\n• 60 minutes\n• 17 to pass\n• No feedback until the end\n• Questions in German only",
     examStartButton: "▶️ Start",
     examLastResultButton: "View last result",
-    examExitButton: "Quit (progress is kept)",
     examOnboardingTitle: "Please finish setup first",
     examOnboardingBody: "Complete /start in the bot to start the exam.",
     examQuestionLabel: "Question",
@@ -265,7 +267,6 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Thanks!",
     feedbackSuccessBody: "We've received your feedback and read everything.",
     feedbackErrorBody: "Couldn't send your feedback. Please try again later.",
-    settingsLinkLabel: "Settings",
     settingsTitle: "Settings",
     settingsUiLangLabel: "Language",
     settingsTranslationLangLabel: "Translation language",
@@ -278,7 +279,6 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Saving…",
     settingsSavedLabel: "Saved",
     settingsSaveErrorLabel: "Couldn't save. Please try again.",
-    settingsDoneButton: "Done",
     markButton: "Mark",
     unmarkButton: "Unmark",
     translateToggleLabel: "Translate",
@@ -290,29 +290,34 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavender",
     colorRose: "Rose",
     colorGraphite: "Graphite",
-    markedLinkLabel: "Marked questions",
     markedTitle: "Marked questions",
     markedEmpty: "No marked questions yet.",
     settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
     settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
-    browseButton: "All questions",
     browsePrevButton: "Previous",
     browseNextButton: "Next",
     browsePositionLabel: "of",
   },
   ru: {
     readinessLabel: "Готовность",
-    readinessSubtitle: "Оценка вероятности сдачи",
-    readinessEmptyTitle: "Пока нет практики",
-    readinessEmptyBody: "Порешайте несколько вопросов, чтобы узнать свои шансы на успех.",
     bundeslandNudge: "Укажите свою федеральную землю в настройках для более точных результатов.",
-    streakLabel: "Серия",
-    streakUnit: "дней",
-    dueLabel: "К повторению",
-    masteryTitle: "Просмотренные вопросы",
-    masteryOverall: "Всего",
-    weakestTitle: "Сложные вопросы",
-    weakestEmpty: "Слабых мест пока нет — продолжайте практиковаться!",
+    retryButton: "Повторить",
+    backButton: "Назад",
+    tabHome: "Главная",
+    tabQuestions: "Вопросы",
+    tabSaved: "Отмеченные",
+    tabSettings: "Настройки",
+    tabBarLabel: "Основная навигация",
+    homeEyebrow: "EINBÜRGERUNGSTEST",
+    homeTitle: "Ваша подготовка",
+    homeStreakLabel: "Дней подряд",
+    homeDueLabel: "К повторению",
+    homeExploredTitle: "Изучено вопросов",
+    homeExploredProgress: "Изучено {percent}% · осталось открыть вопросов: {remaining}",
+    homeExploredProgressOne: "Изучено {percent}% · осталось открыть вопросов: 1",
+    homeReviewDueTitle: "К повторению: вопросов — {count}",
+    homeReviewDueOneTitle: "К повторению: 1 вопрос",
+    homeReviewDueSubtitle: "Открыть очередь повторения",
     scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
@@ -322,8 +327,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "Это приложение работает только внутри Telegram. Откройте его через кнопку меню в боте.",
     practiceButton: "Практика",
     examButton: "Экзамен",
-    backToDashboardButton: "Назад на главную",
-    stopButton: "Стоп",
     nextButton: "Дальше",
     whyButton: "Почему?",
     practiceDoneTitle: "Готово!",
@@ -333,7 +336,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "• 33 вопроса\n• 60 минут\n• 17 для сдачи\n• Без обратной связи до конца\n• Вопросы только на немецком",
     examStartButton: "▶️ Начать",
     examLastResultButton: "Последний результат",
-    examExitButton: "Завершить (прогресс сохранится)",
     examOnboardingTitle: "Сначала завершите настройку",
     examOnboardingBody: "Чтобы начать экзамен, завершите команду /start в боте.",
     examQuestionLabel: "Вопрос",
@@ -353,7 +355,6 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Спасибо!",
     feedbackSuccessBody: "Мы получили ваш отзыв и читаем всё.",
     feedbackErrorBody: "Не удалось отправить отзыв. Попробуйте позже.",
-    settingsLinkLabel: "Настройки",
     settingsTitle: "Настройки",
     settingsUiLangLabel: "Язык",
     settingsTranslationLangLabel: "Язык перевода",
@@ -366,7 +367,6 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Сохранение…",
     settingsSavedLabel: "Сохранено",
     settingsSaveErrorLabel: "Не удалось сохранить. Попробуйте ещё раз.",
-    settingsDoneButton: "Готово",
     markButton: "Отметить",
     unmarkButton: "Снять отметку",
     translateToggleLabel: "Перевод",
@@ -378,29 +378,34 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Лавандовый",
     colorRose: "Розовый",
     colorGraphite: "Графит",
-    markedLinkLabel: "Отмеченные вопросы",
     markedTitle: "Отмеченные вопросы",
     markedEmpty: "Пока нет отмеченных вопросов.",
     settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
     settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
-    browseButton: "Все вопросы",
     browsePrevButton: "Назад",
     browseNextButton: "Далее",
     browsePositionLabel: "из",
   },
   tr: {
     readinessLabel: "Hazır Olma",
-    readinessSubtitle: "Tahmini geçme olasılığı",
-    readinessEmptyTitle: "Henüz pratik yok",
-    readinessEmptyBody: "Geçme şansınızı görmek için birkaç soru çözün.",
     bundeslandNudge: "Daha doğru sonuçlar için Ayarlar'dan eyaletinizi seçin.",
-    streakLabel: "Seri",
-    streakUnit: "gün",
-    dueLabel: "Tekrar edilecek",
-    masteryTitle: "Görülen sorular",
-    masteryOverall: "Genel",
-    weakestTitle: "Zayıf sorular",
-    weakestEmpty: "Henüz zayıf nokta yok — pratiğe devam!",
+    retryButton: "Tekrar dene",
+    backButton: "Geri",
+    tabHome: "Ana sayfa",
+    tabQuestions: "Sorular",
+    tabSaved: "Kayıtlı",
+    tabSettings: "Ayarlar",
+    tabBarLabel: "Ana gezinme",
+    homeEyebrow: "EINBÜRGERUNGSTEST",
+    homeTitle: "Hazırlığınız",
+    homeStreakLabel: "Gün serisi",
+    homeDueLabel: "Tekrar edilecek",
+    homeExploredTitle: "Keşfedilen sorular",
+    homeExploredProgress: "%{percent} keşfedildi · keşfedilecek {remaining} soru kaldı",
+    homeExploredProgressOne: "%{percent} keşfedildi · keşfedilecek 1 soru kaldı",
+    homeReviewDueTitle: "Tekrar bekleyen soru: {count}",
+    homeReviewDueOneTitle: "Tekrar bekleyen 1 soru",
+    homeReviewDueSubtitle: "Tekrar sırasını aç",
     scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
@@ -409,8 +414,6 @@ export const STRINGS: Record<Lang, Strings> = {
     openInTelegramBody: "Bu uygulama yalnızca Telegram içinde çalışır. Botun menü düğmesinden açın.",
     practiceButton: "Alıştırma",
     examButton: "Sınav",
-    backToDashboardButton: "Panoya dön",
-    stopButton: "Dur",
     nextButton: "Devam",
     whyButton: "Neden?",
     practiceDoneTitle: "Tamamlandı!",
@@ -420,7 +423,6 @@ export const STRINGS: Record<Lang, Strings> = {
       "• 33 soru\n• 60 dakika\n• Geçmek için 17\n• Sonuna kadar geri bildirim yok\n• Sorular yalnızca Almanca",
     examStartButton: "▶️ Başlat",
     examLastResultButton: "Son sonucu görüntüleyin",
-    examExitButton: "Bitir (ilerleme korunur)",
     examOnboardingTitle: "Önce kurulumu tamamlayın",
     examOnboardingBody: "Sınavı başlatmak için bottaki /start komutunu tamamlayın.",
     examQuestionLabel: "Soru",
@@ -440,7 +442,6 @@ export const STRINGS: Record<Lang, Strings> = {
     feedbackSuccessTitle: "Teşekkürler!",
     feedbackSuccessBody: "Geri bildiriminizi aldık ve her şeyi okuyoruz.",
     feedbackErrorBody: "Geri bildiriminiz gönderilemedi. Lütfen daha sonra tekrar deneyin.",
-    settingsLinkLabel: "Ayarlar",
     settingsTitle: "Ayarlar",
     settingsUiLangLabel: "Dil",
     settingsTranslationLangLabel: "Çeviri dili",
@@ -453,7 +454,6 @@ export const STRINGS: Record<Lang, Strings> = {
     settingsSavingLabel: "Kaydediliyor…",
     settingsSavedLabel: "Kaydedildi",
     settingsSaveErrorLabel: "Kaydedilemedi. Lütfen tekrar deneyin.",
-    settingsDoneButton: "Tamam",
     markButton: "İşaretle",
     unmarkButton: "İşareti kaldır",
     translateToggleLabel: "Çeviri",
@@ -465,12 +465,10 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavanta",
     colorRose: "Gül",
     colorGraphite: "Grafit",
-    markedLinkLabel: "İşaretli sorular",
     markedTitle: "İşaretli sorular",
     markedEmpty: "Henüz işaretli soru yok.",
     settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
     settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
-    browseButton: "Tüm sorular",
     browsePrevButton: "Önceki",
     browseNextButton: "Sonraki",
     browsePositionLabel: "/",

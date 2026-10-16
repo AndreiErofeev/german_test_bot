@@ -14,6 +14,13 @@ export interface TelegramThemeParams {
   secondary_bg_color?: string;
 }
 
+export interface TelegramBackButton {
+  show: () => void;
+  hide: () => void;
+  onClick: (handler: () => void) => void;
+  offClick: (handler: () => void) => void;
+}
+
 export interface TelegramWebApp {
   initData: string;
   themeParams: TelegramThemeParams;
@@ -26,6 +33,7 @@ export interface TelegramWebApp {
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
+  BackButton?: TelegramBackButton;
 }
 
 declare global {
@@ -76,4 +84,12 @@ export function applyThemeVars(): void {
     const value = webApp.themeParams[key];
     if (value) root.setProperty(THEME_VAR_MAP[key], value);
   });
+}
+
+// Telegram's native Back button exists from Bot API 6.1.
+export function getBackButton(): TelegramBackButton | undefined {
+  const webApp = getTelegramWebApp();
+  if (!webApp?.BackButton) return undefined;
+  if (webApp.isVersionAtLeast && !webApp.isVersionAtLeast("6.1")) return undefined;
+  return webApp.BackButton;
 }

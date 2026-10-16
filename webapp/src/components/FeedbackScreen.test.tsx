@@ -14,7 +14,7 @@ beforeEach(() => {
 
 describe("FeedbackScreen", () => {
   it("disables submit until text is entered", () => {
-    render(<FeedbackScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<FeedbackScreen initData="x" uiLang="en" />);
 
     expect(screen.getByText("Send")).toBeDisabled();
 
@@ -28,7 +28,7 @@ describe("FeedbackScreen", () => {
   it("submits trimmed text with the dashboard context and shows the success state", async () => {
     vi.mocked(submitFeedback).mockResolvedValue({ ok: true });
 
-    render(<FeedbackScreen initData="init-data" uiLang="en" onExit={() => {}} />);
+    render(<FeedbackScreen initData="init-data" uiLang="en" />);
     fireEvent.change(screen.getByPlaceholderText("What would you like to tell us?"), {
       target: { value: "  Great app!  " },
     });
@@ -43,7 +43,7 @@ describe("FeedbackScreen", () => {
   it("shows an error message and keeps the form when submission fails", async () => {
     vi.mocked(submitFeedback).mockRejectedValue(new Error("network error"));
 
-    render(<FeedbackScreen initData="x" uiLang="en" onExit={() => {}} />);
+    render(<FeedbackScreen initData="x" uiLang="en" />);
     fireEvent.change(screen.getByPlaceholderText("What would you like to tell us?"), {
       target: { value: "hello" },
     });
@@ -55,16 +55,14 @@ describe("FeedbackScreen", () => {
     expect(screen.getByPlaceholderText("What would you like to tell us?")).toBeInTheDocument();
   });
 
-  it("calls onExit when the back button (or success back button) is clicked", async () => {
-    const onExit = vi.fn();
-    render(<FeedbackScreen initData="x" uiLang="en" onExit={onExit} />);
+  it("has no in-page back button", () => {
+    render(<FeedbackScreen initData="x" uiLang="en" />);
 
-    fireEvent.click(screen.getByText("Back to dashboard"));
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Back to dashboard")).not.toBeInTheDocument();
   });
 
   it("renders localized strings for a non-English uiLang", () => {
-    render(<FeedbackScreen initData="x" uiLang="de" onExit={() => {}} />);
+    render(<FeedbackScreen initData="x" uiLang="de" />);
 
     expect(screen.getByText("Dein Feedback")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Was möchtest du uns mitteilen?")).toBeInTheDocument();

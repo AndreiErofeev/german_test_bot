@@ -25,11 +25,9 @@ type BrowseState =
 export function BrowseScreen({
   initData,
   uiLang,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<BrowseState>({ status: "loading" });
@@ -100,9 +98,6 @@ export function BrowseScreen({
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -116,9 +111,6 @@ export function BrowseScreen({
   return (
     <div className="browse-screen">
       <div className="browse-screen__header">
-        <button className="btn btn--text" onClick={onExit}>
-          {strings.stopButton}
-        </button>
         <button
           className="btn btn--text"
           onClick={handleToggleMark}

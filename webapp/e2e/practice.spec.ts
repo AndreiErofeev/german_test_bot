@@ -2,11 +2,11 @@
 // no API mocking. Answers two questions, checking the reveal (correct/chosen
 // markers) and the Why? explanation (every seeded question has one for
 // every language - backend/core/explanations.py), then returns to the
-// dashboard via Stop.
-import { expect, test } from "./fixtures";
+// Home via Telegram's Back button.
+import { backVisible, expect, pressBack, test } from "./fixtures";
 
 test.describe("practice", () => {
-  test("answer two questions, see a reveal and an explanation, then stop back to the dashboard", async ({
+  test("answer two questions, see a reveal and an explanation, then go Back to Home", async ({
     page,
   }) => {
     await page.goto("/");
@@ -28,7 +28,9 @@ test.describe("practice", () => {
       await page.getByRole("button", { name: "Next" }).click();
     }
 
-    await page.getByRole("button", { name: "Stop" }).click();
+    expect(await backVisible(page)).toBe(true);
+    await pressBack(page);
+    await expect.poll(() => backVisible(page)).toBe(false);
     await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Exam", exact: true })).toBeVisible();
   });

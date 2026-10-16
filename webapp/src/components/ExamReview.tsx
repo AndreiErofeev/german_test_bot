@@ -21,11 +21,9 @@ type ReviewState =
 export function ExamReview({
   initData,
   uiLang,
-  onExit,
 }: {
   initData: string;
   uiLang: string | null;
-  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<ReviewState>({ status: "loading" });
@@ -46,9 +44,6 @@ export function ExamReview({
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -66,9 +61,6 @@ export function ExamReview({
       <div className="notice">
         <p className="notice__title">{strings.errorTitle}</p>
         <p className="notice__body">{strings.errorBody}</p>
-        <button className="btn btn--primary" onClick={onExit}>
-          {strings.backToDashboardButton}
-        </button>
       </div>
     );
   }
@@ -77,9 +69,6 @@ export function ExamReview({
 
   return (
     <div className="exam-review" data-testid="exam-review">
-      <button className="btn btn--text" onClick={onExit}>
-        {strings.backToDashboardButton}
-      </button>
       <p className="exam-review__progress">
         {index + 1}/{items.length}
       </p>
@@ -96,12 +85,11 @@ export function ExamReview({
           <p>🧠 {item.explanation.hint}</p>
         </div>
       )}
-      <button
-        className="btn btn--primary"
-        onClick={() => (isLast ? onExit() : setIndex(index + 1))}
-      >
-        {isLast ? strings.backToDashboardButton : strings.nextButton}
-      </button>
+      {!isLast && (
+        <button className="btn btn--primary" onClick={() => setIndex(index + 1)}>
+          {strings.nextButton}
+        </button>
+      )}
     </div>
   );
 }

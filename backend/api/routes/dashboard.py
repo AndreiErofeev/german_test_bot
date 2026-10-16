@@ -36,6 +36,8 @@ Response JSON:
                                # it's several entries, so a dedicated
                                # boolean (from the same query as streak_days)
                                # stays a single direct signal either way.
+  "explored_count": 12,        # pool questions with >=1 attempt, any mode
+                               # (the Home "Questions explored" progress bar)
   "bundesland": null,          # the authed user's Bundesland, str | null
                                # (issue #20, UX review F7) - the Mini App
                                # nudges to Settings when this is null. Read
@@ -102,6 +104,7 @@ async def get_dashboard(
         ],
         "ads_enabled": settings.ads_enabled,
         "has_attempts": dashboard.has_attempts,
+        "explored_count": dashboard.explored_count,
         "bundesland": user.bundesland,
         "marked_count": marked_count or 0,
         "bg_color": user.bg_color,

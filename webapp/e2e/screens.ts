@@ -2,7 +2,7 @@
 // still show a Telegram theme colour on a coloured page.
 import type { Page } from "@playwright/test";
 import type { ColorTokens } from "../src/bgColor";
-import { expect } from "./fixtures";
+import { expect, pressBack } from "./fixtures";
 
 export type Shot = (name: string) => Promise<void>;
 
@@ -11,20 +11,22 @@ async function home(page: Page) {
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
 }
 
-// Opens each screen from the dashboard and calls shot(name) on it. The exam
-// result and review need a finished exam (finishExam).
+// Opens each screen from Home and calls shot(name) on it. The exam result and
+// review need a finished exam (finishExam).
 export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await home(page);
-  await shot("dashboard");
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await shot("home");
 
-  await page.getByTestId("settings-link").click();
+  await page.getByTestId("tab-settings").click();
   await expect(page.getByRole("radiogroup", { name: "Color" })).toBeVisible();
   await shot("settings");
   await page.getByTestId("feedback-link").click();
   await expect(page.getByRole("textbox")).toBeVisible();
   await shot("feedback");
+  await pressBack(page);
 
-  await home(page);
+  await page.getByTestId("tab-home").click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(page.locator(".option-button")).toHaveCount(4);
   await shot("practice");
@@ -33,18 +35,17 @@ export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await page.getByRole("button", { name: "Why?" }).click();
   await expect(page.getByTestId("explanation")).toBeVisible();
   await shot("practice-reveal");
+  await pressBack(page);
 
-  await home(page);
-  await page.getByTestId("browse-link").click();
+  await page.getByTestId("tab-questions").click();
   await expect(page.locator(".browse-screen")).toBeVisible();
   await shot("browse");
 
-  await home(page);
-  await page.getByTestId("marked-link").click();
+  await page.getByTestId("tab-saved").click();
   await expect(page.locator(".marked-screen")).toBeVisible();
   await shot("marked");
 
-  await home(page);
+  await page.getByTestId("tab-home").click();
   await page.getByRole("button", { name: "Exam", exact: true }).click();
   await expect(page.getByTestId("exam-framing")).toBeVisible();
   await shot("exam-framing");
@@ -90,12 +91,12 @@ const THEME_FOREGROUNDS = ["#000000", "#8e8e93", "#98989e", "#007aff", "#3e88f7"
  * Lists visible elements whose background, border or text colour is a
  * Telegram theme colour. A theme colour that equals a token is still
  * reported unless the token fits the role: backgrounds and borders may use
- * bg, surface, border, hint (switch track) and accent; text may use text,
+ * bg, surface, border, hint (switch track), accent and text (Exam button); text may use text,
  * hint, accent and accentText. Swatch circles are skipped: they show other
  * colours on purpose.
  */
 export async function themeLeftovers(page: Page, tokens: ColorTokens): Promise<string[]> {
-  const fillOk = [tokens.bg, tokens.surface, tokens.border, tokens.hint, tokens.accent];
+  const fillOk = [tokens.bg, tokens.surface, tokens.border, tokens.hint, tokens.accent, tokens.text];
   const textOk = [tokens.text, tokens.hint, tokens.accent, tokens.accentText];
   return page.evaluate(
     ({ backgrounds, foregrounds, fillOk, textOk }) => {

@@ -4,7 +4,7 @@
 // result screen (33 questions is fast enough over local REST calls to run
 // in full) and returns to the dashboard. Then (issue #26) re-enters the exam
 // screen and reopens that result + its review from the framing screen.
-import { expect, test } from "./fixtures";
+import { expect, pressBack, test } from "./fixtures";
 
 test.describe("exam", () => {
   test("start, answer through the exam with no reveal, progress advances, and a result screen renders", async ({
@@ -61,7 +61,7 @@ test.describe("exam", () => {
     await expect(page.locator(".exam-result__score")).toContainText(/\d+\/33/);
     await expect(page.locator(".exam-result__pass-mark")).toContainText("17/33");
 
-    await page.getByRole("button", { name: "Back to dashboard" }).click();
+    await pressBack(page);
     await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
 
     // Leave-and-return (issue #26): the finished exam's result and review

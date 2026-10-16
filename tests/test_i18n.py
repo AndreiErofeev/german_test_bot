@@ -47,11 +47,10 @@ def test_bot_and_mini_app_use_one_wording_per_concept():
         app = _webapp_strings(lang)
         bot = _STRINGS[lang]
         if lang in ("ru", "tr"):  # de/en already match ("Fällig", "Due")
-            assert f"📚 {app['dueLabel']}: {{due}}" in bot["stats_text"], lang
+            assert f"📚 {app['homeDueLabel']}: {{due}}" in bot["stats_text"], lang
         assert bot["exam_missed_questions_header"] == f"{app['examWeakestTitle']}:", lang
         assert bot["exam_review_button"] == f"🔍 {app['examReviewButton']}", lang
     assert "Übersicht" in _STRINGS["de"]["open_dashboard"]
-    assert "Übersicht" in _webapp_strings("de")["backToDashboardButton"]
 
 
 def test_stale_question_toast_names_the_way_out():
