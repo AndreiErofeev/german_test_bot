@@ -1008,8 +1008,7 @@ body {
   flex-direction: column;
   gap: 10px;
   padding: 0 4px;
-  /* The viewport minus the tab bar space; large text makes the page scroll instead. */
-  min-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+  /* Sized by its content, at most the viewport minus the tab bar space. */
   max-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
 }
 
@@ -1028,7 +1027,7 @@ body {
 }
 
 .due-screen__list {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 120px;
   margin: 0;
   padding: 0;
@@ -1051,10 +1050,6 @@ body {
   padding: 14px 16px;
   border-radius: 14px;
   line-height: 19px;
-}
-
-.due-screen--empty {
-  justify-content: space-between;
 }
 
 .question-row {

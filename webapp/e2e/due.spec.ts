@@ -55,4 +55,35 @@ test.describe("reviews due", () => {
     expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(640);
   });
+
+  test("with few rows the note and the button follow the list directly", async ({ page }) => {
+    const rows = [1, 2, 3].map((n) => ({
+      question_id: n,
+      catalog_number: n,
+      scope: "general",
+      text_de: `Frage ${n}?`,
+      marked: false,
+    }));
+    await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: rows } }));
+    await page.goto("/");
+    await page.getByTestId("home-due").click();
+    await expect(page.locator(".question-row")).toHaveCount(3);
+
+    const last = await page.locator(".question-row").last().boundingBox();
+    const button = await page.getByRole("button", { name: /^Review due questions/ }).boundingBox();
+
+    expect(button!.y - (last!.y + last!.height)).toBeLessThanOrEqual(40);
+  });
+
+  test("the empty state puts the Practice button right below the message", async ({ page }) => {
+    await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: [] } }));
+    await page.goto("/");
+    await page.getByTestId("home-due").click();
+    await expect(page.getByTestId("due-empty")).toBeVisible();
+
+    const message = await page.locator(".due-screen--empty .notice").boundingBox();
+    const button = await page.locator(".due-screen--empty .btn--primary").boundingBox();
+
+    expect(button!.y - (message!.y + message!.height)).toBeLessThanOrEqual(40);
+  });
 });
