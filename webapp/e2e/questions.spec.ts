@@ -53,13 +53,18 @@ test.describe("questions tab", () => {
   test("an answered question moves from Unseen to Seen", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("tab-questions").click();
-    await page.getByTestId("question-row-5").click();
+    // other specs answer random questions, so take the first one still unseen
+    await page.getByRole("button", { name: /^Unseen ·/ }).click();
+    const first = page.locator(".questions__list li button").first();
+    await expect(first).toBeVisible();
+    const rowId = await first.getAttribute("data-testid");
+    await first.click();
     await page.locator(".option-button").first().click();
     await expect(page.locator(".option-button--correct")).toHaveCount(1);
     await pressBack(page);
 
     await page.getByRole("button", { name: /^Seen ·/ }).click();
-    await expect(page.getByTestId("question-row-5")).toBeVisible();
+    await expect(page.getByTestId(rowId!)).toBeVisible();
   });
 
   test("the list scrolls inside while the tab bar stays", async ({ page }) => {
