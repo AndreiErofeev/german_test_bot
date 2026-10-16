@@ -27,15 +27,14 @@ type LoadState =
 // it reflects attempts, feedback, settings and mark changes just made.
 type Flow = "practice" | "exam" | "feedback";
 
-// The reviews-due queue is a sub-screen of the Home tab, not a flow: the tab
-// bar stays (Home active) and Telegram's Back button returns to Home.
-
 export default function App() {
   const initData = getInitData();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("home");
   const [flow, setFlow] = useState<Flow | null>(null);
   const [practiceSource, setPracticeSource] = useState<PracticeSource>("mixed");
+  // The reviews-due queue is a sub-screen of the Home tab, not a flow: the tab
+  // bar stays (Home active) and Telegram's Back button returns to Home.
   const [dueOpen, setDueOpen] = useState(false);
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
