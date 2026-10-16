@@ -5,11 +5,21 @@ the owner); this covers that the right Bot API call is made.
 
 from __future__ import annotations
 
-from aiogram.methods import SetChatMenuButton, SetMyCommands
+from aiogram.methods import (
+    SetChatMenuButton,
+    SetMyCommands,
+    SetMyDescription,
+    SetMyShortDescription,
+)
 from aiogram.types import MenuButtonWebApp
 
-from backend.bot.setup import WEBAPP_MENU_BUTTON_TEXT, set_bot_commands, set_webapp_menu_button
-from backend.core.i18n import BOT_COMMANDS, t
+from backend.bot.setup import (
+    WEBAPP_MENU_BUTTON_TEXT,
+    set_bot_commands,
+    set_bot_descriptions,
+    set_webapp_menu_button,
+)
+from backend.core.i18n import BOT_COMMANDS, UI_LANGS, t
 from tests.telegram_fakes import make_bot
 
 
@@ -55,3 +65,30 @@ async def test_set_bot_commands_excludes_timetravel_debug_command():
     calls = [c for c in bot.session.calls if isinstance(c, SetMyCommands)]
     for call in calls:
         assert "timetravel" not in [cmd.command for cmd in call.commands]
+
+
+async def test_set_bot_descriptions_registers_english_default_and_language_overrides():
+    bot = make_bot()
+
+    await set_bot_descriptions(bot)
+
+    for method, key, limit in (
+        (SetMyDescription, "bot_description", 512),
+        (SetMyShortDescription, "bot_short_description", 120),
+    ):
+        calls = [c for c in bot.session.calls if isinstance(c, method)]
+        by_lang_code = {c.language_code: c for c in calls}
+        assert len(calls) == 5
+        assert set(by_lang_code) == {None, "de", "en", "ru", "tr"}
+        text_of = {code: getattr(c, key.removeprefix("bot_")) for code, c in by_lang_code.items()}
+        assert text_of[None] == t("en", key)
+        for code, text in text_of.items():
+            assert text == t(code or "en", key)
+            assert 0 < len(text) <= limit
+
+
+def test_every_language_has_distinct_descriptions_within_telegram_limits():
+    for lang in UI_LANGS:
+        assert 0 < len(t(lang, "bot_description")) <= 512
+        assert 0 < len(t(lang, "bot_short_description")) <= 120
+    assert len({t(lang, "bot_description") for lang in UI_LANGS}) == len(UI_LANGS)

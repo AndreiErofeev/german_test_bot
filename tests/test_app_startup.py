@@ -11,7 +11,14 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-from aiogram.methods import GetWebhookInfo, SetChatMenuButton, SetMyCommands, SetWebhook
+from aiogram.methods import (
+    GetWebhookInfo,
+    SetChatMenuButton,
+    SetMyCommands,
+    SetMyDescription,
+    SetMyShortDescription,
+    SetWebhook,
+)
 from pydantic import ValidationError
 
 from backend.api.main import build_dispatcher, create_app, lifespan
@@ -145,6 +152,42 @@ async def test_command_menu_registration_failure_does_not_break_startup(
             assert not app.state.reminder_task.done()
 
     assert any("command menu" in record.getMessage().lower() for record in caplog.records)
+
+
+async def test_bot_configured_sets_descriptions_at_startup(monkeypatch, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+
+    app = create_app()
+    async with lifespan(app):
+        pass
+
+    assert len([c for c in fake_bot.session.calls if isinstance(c, SetMyDescription)]) == 5
+    assert len([c for c in fake_bot.session.calls if isinstance(c, SetMyShortDescription)]) == 5
+
+
+async def test_description_failure_does_not_break_startup(monkeypatch, caplog, fresh_settings):
+    monkeypatch.setenv("BOT_TOKEN", "123456:FAKE-TEST-TOKEN-NOT-REAL")
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("WEBAPP_URL", "")
+
+    fake_bot = make_bot()
+    monkeypatch.setattr("backend.api.main.build_bot", lambda token: fake_bot)
+    monkeypatch.setattr(
+        "backend.api.main.set_bot_descriptions", AsyncMock(side_effect=RuntimeError("boom"))
+    )
+
+    app = create_app()
+    with caplog.at_level(logging.WARNING, logger="backend.api"):
+        async with lifespan(app):
+            assert app.state.bot is fake_bot
+            assert not app.state.reminder_task.done()
+
+    assert any("description" in record.getMessage().lower() for record in caplog.records)
 
 
 async def test_bot_configured_starts_reminder_scheduler_and_stops_it_on_shutdown(

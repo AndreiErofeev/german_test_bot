@@ -81,3 +81,17 @@ async def set_bot_commands(bot: Bot) -> None:
         if lang == "de":
             continue
         await bot.set_my_commands(_bot_commands_for_lang(lang), language_code=lang)
+
+
+async def set_bot_descriptions(bot: Bot) -> None:
+    """Set the bot description (empty-chat text) and short description
+    (profile page, share links): English by default, plus a
+    `language_code`-scoped override per UI language. Called once at startup;
+    the caller decides what to do if the Bot API call itself fails.
+    """
+    for language_code in (None, *UI_LANGS):
+        lang = language_code or "en"
+        await bot.set_my_description(t(lang, "bot_description"), language_code=language_code)
+        await bot.set_my_short_description(
+            t(lang, "bot_short_description"), language_code=language_code
+        )
