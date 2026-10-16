@@ -68,6 +68,7 @@ describe("BG_COLORS tokens", () => {
   it.each(SHADES)("$key/$scheme: Home and tab bar - inactive labels >= 3:1 on the bar, Exam button text >= 4.5:1 on its fill", ({ tokens }) => {
     expect(contrastRatio(tokens.hint, tokens.bg)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(tokens.bg, tokens.text)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens.text, derivedTokens(tokens).tint)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {

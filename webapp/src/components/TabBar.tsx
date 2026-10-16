@@ -4,16 +4,11 @@ import type { Strings } from "../i18n";
 export type Tab = "home" | "questions" | "saved" | "settings";
 
 const ICONS: Record<Tab, ReactNode> = {
-  home: <path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-  questions: (
-    <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" />
-  ),
-  saved: <path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z" />,
+  home: <path d="M2.5 8.33 10 2.5l7.5 5.83v8.34h-5v-5h-5v5h-5z" />,
+  questions: <path d="m10 18.33 1.67-1.67h5.83V3.33h-5.83L10 5 8.33 3.33H2.5v13.33h5.83zM10 5v13.33" />,
+  saved: <path d="M5 2.5h10v15.83L10 15l-5 3.33z" />,
   settings: (
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
-    </>
+    <path d="M7.5 2.5h5l.83 2.5 2.5.83L17.5 10l-1.67 4.17-2.5.83-.83 2.5h-5L6.67 15l-2.5-.83L2.5 10l1.67-4.17L6.67 5zM12.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" />
   ),
 };
 
@@ -45,7 +40,7 @@ export function TabBar({
           onClick={() => onSelect(tab)}
           data-testid={`tab-${tab}`}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
             {ICONS[tab]}
           </svg>
           <span>{label}</span>

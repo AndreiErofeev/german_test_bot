@@ -58,4 +58,14 @@ test.describe("Default in a light Telegram theme", () => {
     );
     await expect(page.getByTestId("tab-home")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
   });
+
+  test("Exam button keeps its accent outline, the streak circle uses the text colour, the tab bar has a top border", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("home")).toBeVisible();
+    await expect(page.locator(".btn--exam")).toHaveCSS("border-top-color", rgb(TG_THEMES.light.button_color));
+    await expect(page.getByTestId("home-streak")).toHaveCSS("color", rgb(TG_THEMES.light.text_color));
+    const bar = page.getByRole("navigation");
+    await expect(bar).toHaveCSS("border-top-width", "1px");
+    await expect(bar).toHaveCSS("border-top-color", rgb(TG_THEMES.light.secondary_bg_color));
+  });
 });

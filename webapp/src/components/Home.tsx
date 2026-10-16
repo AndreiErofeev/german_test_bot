@@ -100,15 +100,15 @@ export function Home({
       {data.due_count > 0 && (
         <button className="home__review" onClick={onStartPractice} data-testid="home-review">
           <span className="home__review-body">
-            <svg className="home__review-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />
+            <svg className="home__review-icon" viewBox="0 0 22 22" aria-hidden="true">
+              <path d="M15.58 1.83 19.25 5.5M2.75 10.08C2.14 7.9 2.43 5.56 3.55 3.58 4.66 1.6 6.52.15 8.71-.46c2.19-.61 4.53-.32 6.5.8 1.98 1.12 3.43 2.97 4.04 5.16l-3.67 3.67M6.42 20.17 2.75 16.5m16.5-4.58c.61 2.19.32 4.53-.8 6.5a8.3 8.3 0 0 1-2.18 2.53c-.89.7-1.9 1.2-2.98 1.5-2.19.61-4.53.32-6.51-.8a8.2 8.2 0 0 1-4.03-5.16l3.67-3.67" />
             </svg>
             <span className="home__review-text">
               <span className="home__review-title">{dueTitle}</span>
               <span className="home__review-sub">{strings.homeReviewDueSubtitle}</span>
             </span>
             <svg className="home__review-chevron" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 3 5 5-5 5" />
+              <path d="m6 3.33 4.67 4.67L6 12.67" />
             </svg>
           </span>
         </button>
@@ -125,8 +125,8 @@ export function Home({
           {strings.practiceButton}
         </button>
         <button className="btn btn--exam" onClick={onStartExam}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7.5 6.67h5M7.5 10h5m-5 3.33h3.33M5 2.5h10v15H5z" />
           </svg>
           {strings.examButton}
         </button>

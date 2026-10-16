@@ -711,7 +711,7 @@ body {
 .home__circle--tint {
   border: 1.5px solid var(--c-border);
   background: var(--c-tint);
-  color: var(--c-pill-text);
+  color: var(--c-text);
 }
 
 .home__circle--accent {
@@ -733,7 +733,7 @@ body {
 .home__circle-label {
   max-width: 86%;
   text-wrap: balance;
-  font-size: clamp(10px, 2.9vw, 11px);
+  font-size: clamp(10px, 3vw, 11px);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -808,11 +808,12 @@ body {
 
 .home__review-icon {
   flex: none;
+  overflow: visible;
   width: 22px;
   height: 22px;
   fill: none;
   stroke: var(--c-accent);
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -842,7 +843,7 @@ body {
   height: 16px;
   fill: none;
   stroke: var(--c-hint);
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -871,12 +872,12 @@ body {
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.btn--exam {
+.home__actions .btn--exam {
   border-color: var(--c-accent);
   background: var(--c-text);
   color: var(--c-bg);
@@ -909,8 +910,9 @@ body {
   gap: 0;
   max-width: 480px;
   margin: 0 auto;
-  padding: 7px 7px calc(7px + env(safe-area-inset-bottom));
+  padding: 6px 7px calc(7px + env(safe-area-inset-bottom));
   background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
 }
 
 .tab-bar__tab {
@@ -948,7 +950,7 @@ body {
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
