@@ -304,4 +304,23 @@ describe("QuestionsScreen", () => {
 
     expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(250);
   });
+
+  it("shows a pending state on Retry and restores the scroll when the rows return", async () => {
+    const memory = newQuestionsMemory();
+    memory.data = LIST;
+    memory.scrollTop = 300;
+    vi.mocked(fetchQuestionList).mockRejectedValueOnce(new Error("down"));
+    const { container } = renderScreen(memory);
+    await screen.findByText("Couldn't load the questions.");
+    let resolveRetry!: (v: QuestionListResponse) => void;
+    vi.mocked(fetchQuestionList).mockReturnValueOnce(new Promise((r) => (resolveRetry = r)));
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(screen.queryByText("Couldn't load the questions.")).not.toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    await act(async () => resolveRetry(LIST));
+    expect(await screen.findByText("General #43")).toBeInTheDocument();
+    expect((container.querySelector(".questions__list") as HTMLElement).scrollTop).toBe(300);
+  });
 });

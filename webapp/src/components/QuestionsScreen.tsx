@@ -46,6 +46,7 @@ export function QuestionsScreen({
   const [query, setQuery] = useState(memory.query);
   const [data, setData] = useState(memory.data);
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false); // after Retry, until the answer
   const [attempt, setAttempt] = useState(0); // Retry bumps it to fetch again
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -82,14 +83,17 @@ export function QuestionsScreen({
         if (seq !== requestSeq.current) return;
         setData(response);
         setFailed(false);
+        setPending(false);
       })
       .catch(() => {
-        if (seq === requestSeq.current) setFailed(true);
+        if (seq !== requestSeq.current) return;
+        setFailed(true);
+        setPending(false);
       });
   }, [initData, filter, query, openIndex, attempt]);
 
   // Back to the list: the saved scroll position comes back once the rows exist.
-  const hasRows = data !== null && openIndex === null;
+  const hasRows = data !== null && openIndex === null && !failed && !pending;
   useLayoutEffect(() => {
     if (hasRows && listRef.current) listRef.current.scrollTop = memory.scrollTop;
   }, [hasRows, memory]);
@@ -195,10 +199,16 @@ export function QuestionsScreen({
       {failed ? (
         <div className="notice questions__error" role="alert">
           <p className="notice__title">{strings.questionsLoadError}</p>
-          <button className="btn btn--primary" onClick={() => setAttempt((n) => n + 1)}>
+          <button className="btn btn--primary" onClick={() => {
+              setFailed(false);
+              setPending(true);
+              setAttempt((n) => n + 1);
+            }}>
             {strings.retryButton}
           </button>
         </div>
+      ) : pending ? (
+        <p className="notice__body">{strings.loading}</p>
       ) : data && data.rows.length === 0 ? (
         <p className="notice__body">{strings.questionsEmpty}</p>
       ) : (
