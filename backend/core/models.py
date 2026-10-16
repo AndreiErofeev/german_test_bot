@@ -111,6 +111,9 @@ class User(Base):
     auto_unmark_correct: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
+    # Mini App page background colour key (backend.api.routes.settings
+    # BG_COLORS); NULL = the Telegram theme background.
+    bg_color: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
     # Monetization / v1.5+ (issues #10+): unused by issue #5, defaulted off/null.
     is_premium: Mapped[bool] = mapped_column(
