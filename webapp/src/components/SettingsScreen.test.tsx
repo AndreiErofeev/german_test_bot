@@ -430,7 +430,7 @@ describe("SettingsScreen", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Default" }));
 
     expect(patchSettings).toHaveBeenCalledWith("init-data", { bg_color: null });
-    await waitFor(() => expect(onBgColorChange).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(onBgColorChange).toHaveBeenLastCalledWith(null));
   });
 
   it("keeps the previous colour when the save fails", async () => {
@@ -443,6 +443,37 @@ describe("SettingsScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("settings-save-status")).toHaveTextContent("Couldn't save"));
     expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
-    expect(onBgColorChange).not.toHaveBeenCalled();
+    expect(onBgColorChange).toHaveBeenCalledTimes(1); // only the load report, null
+    expect(onBgColorChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("reports the loaded colour so the page background matches the swatch shown", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bg_color: "sky" });
+    const onBgColorChange = vi.fn();
+    renderSettings(onBgColorChange);
+
+    await screen.findByRole("radiogroup", { name: "Color" });
+
+    expect(onBgColorChange).toHaveBeenCalledWith("sky");
+  });
+
+  it("disables the swatches while a save is in flight, so echoes cannot arrive out of order", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
+    let resolvePatch: (value: SettingsResponse) => void = () => {};
+    vi.mocked(patchSettings).mockReturnValue(
+      new Promise<SettingsResponse>((resolve) => {
+        resolvePatch = resolve;
+      }),
+    );
+    renderSettings();
+
+    fireEvent.click(await screen.findByRole("radio", { name: "Rose" }));
+    expect(screen.getByRole("radio", { name: "Mint" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "Mint" }));
+    expect(patchSettings).toHaveBeenCalledTimes(1);
+
+    resolvePatch({ ...baseSettings, bg_color: "rose" });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).not.toBeDisabled());
+    expect(screen.getByRole("radio", { name: "Rose" })).toHaveAttribute("aria-checked", "true");
   });
 });

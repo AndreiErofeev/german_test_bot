@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { fetchDashboard, fetchSettings, patchSettings } from "./api";
+import { fetchDashboard, fetchPracticeNext, fetchSettings, patchSettings } from "./api";
 import { BG_COLORS } from "./bgColor";
 import type { DashboardResponse, SettingsResponse } from "./types";
 
 vi.mock("./api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api")>();
-  return { ...actual, fetchDashboard: vi.fn(), fetchSettings: vi.fn(), patchSettings: vi.fn() };
+  return { ...actual, fetchDashboard: vi.fn(), fetchPracticeNext: vi.fn(), fetchSettings: vi.fn(), patchSettings: vi.fn() };
 });
 
 const dashboard: DashboardResponse = {
@@ -22,6 +22,7 @@ const dashboard: DashboardResponse = {
   has_attempts: true,
   bundesland: "BY",
   marked_count: 0,
+  bg_color: null,
 };
 
 const settings: SettingsResponse = {
@@ -53,19 +54,24 @@ describe("App outside Telegram", () => {
   });
 });
 
+function installTelegram(extra: Record<string, unknown> = {}) {
+  window.Telegram = {
+    WebApp: {
+      initData: "init",
+      themeParams: {},
+      colorScheme: "light",
+      ready: () => {},
+      expand: () => {},
+      ...extra,
+    } as never,
+  };
+}
+
 describe("App background colour", () => {
   const mint = BG_COLORS.find((c) => c.key === "mint")!;
 
   beforeEach(() => {
-    window.Telegram = {
-      WebApp: {
-        initData: "init",
-        themeParams: {},
-        colorScheme: "light",
-        ready: () => {},
-        expand: () => {},
-      },
-    };
+    installTelegram();
     vi.mocked(fetchDashboard).mockResolvedValue(dashboard);
   });
 
@@ -76,17 +82,16 @@ describe("App background colour", () => {
     vi.mocked(patchSettings).mockReset();
   });
 
-  it("applies the saved colour on load, before any settings screen is opened", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue({ ...settings, bg_color: "mint" });
+  it("applies the colour from the dashboard payload on load, without a settings request", async () => {
+    vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, bg_color: "mint" });
 
     render(<App />);
 
     await waitFor(() => expect(appBg()).toBe(mint.light));
+    expect(fetchSettings).not.toHaveBeenCalled();
   });
 
   it("leaves the Telegram background alone for the Default colour", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(settings);
-
     render(<App />);
 
     await screen.findByText("Settings");
@@ -102,5 +107,80 @@ describe("App background colour", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Mint" }));
 
     await waitFor(() => expect(appBg()).toBe(mint.light));
+  });
+
+  it("repaints from the settings screen when the dashboard colour was stale", async () => {
+    vi.mocked(fetchSettings).mockResolvedValue({ ...settings, bg_color: "mint" });
+
+    render(<App />);
+    fireEvent.click(await screen.findByText("Settings"));
+
+    await waitFor(() => expect(appBg()).toBe(mint.light));
+  });
+
+  it("re-applies the theme variables and the matching shade on Telegram themeChanged", async () => {
+    let handler: () => void = () => {};
+    const webApp = {
+      onEvent: (_event: string, fn: () => void) => {
+        handler = fn;
+      },
+      offEvent: () => {},
+    };
+    installTelegram(webApp);
+    vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, bg_color: "mint" });
+
+    render(<App />);
+    await waitFor(() => expect(appBg()).toBe(mint.light));
+
+    Object.assign(window.Telegram!.WebApp!, {
+      colorScheme: "dark",
+      themeParams: { text_color: "#ffffff" },
+    });
+    handler();
+
+    expect(appBg()).toBe(mint.dark);
+    expect(document.documentElement.style.getPropertyValue("--tg-theme-text-color")).toBe("#ffffff");
+  });
+});
+
+describe("App practice translate toggle and Settings", () => {
+  afterEach(() => {
+    delete (window as { Telegram?: unknown }).Telegram;
+    vi.mocked(fetchSettings).mockReset();
+    vi.mocked(patchSettings).mockReset();
+  });
+
+  it("shows in Settings the value set with the practice toggle", async () => {
+    installTelegram();
+    vi.mocked(fetchDashboard).mockResolvedValue(dashboard);
+    let server: SettingsResponse = { ...settings, translation_lang: "ru", show_translations: true };
+    vi.mocked(fetchSettings).mockImplementation(async () => server);
+    vi.mocked(patchSettings).mockImplementation(async (_init, patch) => {
+      server = { ...server, ...patch } as SettingsResponse;
+      return server;
+    });
+    vi.mocked(fetchPracticeNext).mockResolvedValue({
+      no_more: false,
+      question_id: 1,
+      catalog_number: 1,
+      scope: "general",
+      text_de: "Frage?",
+      options: [{ index: 0, text: "A" }],
+      translation: { text: "Вопрос?", options: [{ index: 0, text: "Б" }] },
+      image_url: null,
+      marked: false,
+      show_translations: true,
+      translation_lang: "ru",
+    });
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Translate" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.click(await screen.findByText("Settings"));
+
+    expect(await screen.findByLabelText("Show translation on questions")).not.toBeChecked();
   });
 });

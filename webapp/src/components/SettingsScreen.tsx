@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSettings, patchSettings } from "../api";
 import { BG_COLORS, bgShade } from "../bgColor";
-import { UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
+import { TRANSLATION_LANG_CODES, UI_LANGS, UI_LANG_NATIVE_LABELS, stringsFor } from "../i18n";
 import type { SettingsPatch, SettingsResponse } from "../types";
 
 type LoadState =
@@ -10,9 +10,6 @@ type LoadState =
   | { status: "error" };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
-
-// Mirrors backend/bot/keyboards.py TRANSLATION_LANG_CODES.
-const TRANSLATION_LANG_CODES = ["en", "ru", "tr"] as const;
 
 // Mirrors backend/core/bundesland.py BUNDESLAENDER (code -> German name);
 // shown as-is in every UI language, same as the bot's Bundesland keyboard.
@@ -64,7 +61,10 @@ export function SettingsScreen({
 
   useEffect(() => {
     fetchSettings(initData)
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => {
+        setState({ status: "ready", data });
+        onBgColorChange(data.bg_color);
+      })
       .catch(() => setState({ status: "error" }));
   }, [initData]);
 
@@ -194,6 +194,7 @@ export function SettingsScreen({
             role="radio"
             aria-checked={data.bg_color === null}
             aria-label={strings.colorDefault}
+            disabled={saveState === "saving"}
             title={strings.colorDefault}
             className="swatch swatch--default"
             onClick={() => save({ bg_color: null })}
@@ -205,6 +206,7 @@ export function SettingsScreen({
               role="radio"
               aria-checked={data.bg_color === color.key}
               aria-label={colorNames[color.key]}
+              disabled={saveState === "saving"}
               title={colorNames[color.key]}
               className="swatch"
               style={{ background: bgShade(color) }}

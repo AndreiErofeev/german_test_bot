@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchPracticeNext,
   markQuestion,
@@ -6,7 +6,7 @@ import {
   submitPracticeAnswer,
   unmarkQuestion,
 } from "../api";
-import { stringsFor } from "../i18n";
+import { TRANSLATION_LANG_CODES, stringsFor } from "../i18n";
 import type { ExplanationPayload, QuestionPayload } from "../types";
 import { AdBanner } from "./AdBanner";
 import { OptionList } from "./OptionList";
@@ -53,9 +53,15 @@ export function PracticeScreen({
   const [showTranslations, setShowTranslations] = useState(true);
   const [translationLang, setTranslationLang] = useState<string | null>(null);
   const [togglingTranslate, setTogglingTranslate] = useState(false);
+  // A /next response may carry a show_translations read before a toggle PATCH
+  // landed; it must not overwrite the toggle. `toggleEpoch` counts toggles,
+  // `translatePending` is true while one PATCH is in flight.
+  const toggleEpoch = useRef(0);
+  const translatePending = useRef(false);
 
   const loadNext = useCallback(() => {
     setState({ status: "loading" });
+    const epochAtStart = toggleEpoch.current;
     fetchPracticeNext(initData)
       .then((response) => {
         if (response.no_more) {
@@ -64,7 +70,9 @@ export function PracticeScreen({
         }
         setState({ status: "question", question: response });
         setMarked(response.marked);
-        setShowTranslations(response.show_translations);
+        if (!translatePending.current && toggleEpoch.current === epochAtStart) {
+          setShowTranslations(response.show_translations);
+        }
         setTranslationLang(response.translation_lang);
       })
       .catch(() => setState({ status: "error" }));
@@ -85,11 +93,17 @@ export function PracticeScreen({
   // Optimistic: flips at once, goes back to the previous value if the PATCH fails.
   function handleToggleTranslate() {
     const previous = showTranslations;
+    toggleEpoch.current += 1;
+    translatePending.current = true;
     setShowTranslations(!previous);
     setTogglingTranslate(true);
     patchSettings(initData, { show_translations: !previous })
+      .then((data) => setShowTranslations(data.show_translations))
       .catch(() => setShowTranslations(previous))
-      .finally(() => setTogglingTranslate(false));
+      .finally(() => {
+        translatePending.current = false;
+        setTogglingTranslate(false);
+      });
   }
 
   function handleSelect(question: QuestionPayload, chosenIndex: number) {
@@ -147,7 +161,7 @@ export function PracticeScreen({
   }
 
   const { question } = state;
-  const hasTranslationLang = ["en", "ru", "tr"].includes(translationLang ?? "");
+  const hasTranslationLang = (TRANSLATION_LANG_CODES as readonly string[]).includes(translationLang ?? "");
   const shownTranslation = hasTranslationLang && showTranslations;
   const reveal =
     state.status === "revealed"

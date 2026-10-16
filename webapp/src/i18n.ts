@@ -3,6 +3,9 @@
 
 export type Lang = "de" | "en" | "ru" | "tr";
 
+// Mirrors backend/bot/keyboards.py TRANSLATION_LANG_CODES.
+export const TRANSLATION_LANG_CODES = ["en", "ru", "tr"] as const;
+
 export const UI_LANGS: Lang[] = ["de", "en", "ru", "tr"];
 
 // Native display names for language pickers (issue #16 settings screen),
@@ -96,6 +99,7 @@ export interface Strings {
   // Manual marking (issue #32)
   markButton: string;
   unmarkButton: string;
+  // Practice translate toggle, Settings colors
   translateToggleLabel: string;
   settingsColorLabel: string;
   colorDefault: string;

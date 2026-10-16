@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchDashboard, fetchSettings } from "./api";
+import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
 import { Dashboard } from "./components/Dashboard";
@@ -10,7 +10,7 @@ import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { stringsFor } from "./i18n";
-import { applyTelegramTheme, getInitData } from "./telegram";
+import { applyTelegramTheme, applyThemeVars, getInitData, getTelegramWebApp } from "./telegram";
 import type { DashboardResponse } from "./types";
 
 type LoadState =
@@ -42,14 +42,24 @@ export default function App() {
     if (!initData) return;
     applyTelegramTheme();
     loadDashboard();
-    // A failed fetch just leaves the Telegram background.
-    fetchSettings(initData)
-      .then((settings) => setBgColor(settings.bg_color))
-      .catch(() => {});
   }, [initData, loadDashboard]);
+
+  // The colour rides on the dashboard payload, which App loads anyway.
+  const dashboardBgColor = state.status === "ready" ? state.data.bg_color : null;
+  useEffect(() => {
+    setBgColor(dashboardBgColor);
+  }, [dashboardBgColor]);
 
   useEffect(() => {
     applyBgColor(bgColor);
+    const webApp = getTelegramWebApp();
+    if (!webApp?.onEvent) return;
+    const onThemeChanged = () => {
+      applyThemeVars();
+      applyBgColor(bgColor);
+    };
+    webApp.onEvent("themeChanged", onThemeChanged);
+    return () => webApp.offEvent?.("themeChanged", onThemeChanged);
   }, [bgColor]);
 
   if (!initData) {

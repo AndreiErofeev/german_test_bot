@@ -549,16 +549,15 @@ body {
   color: #0b3d1e;
 }
 
-@media (prefers-color-scheme: dark) {
-  .translate-toggle {
-    background: #48484a;
-    color: #f5f5f5;
-  }
+/* data-scheme is set by applyBgColor from the same scheme logic as the page shades */
+:root[data-scheme="dark"] .translate-toggle {
+  background: #48484a;
+  color: #f5f5f5;
+}
 
-  .translate-toggle--on {
-    background: #2d6a4f;
-    color: #f5f5f5;
-  }
+:root[data-scheme="dark"] .translate-toggle--on {
+  background: #2d6a4f;
+  color: #f5f5f5;
 }
 
 /* Settings > Color swatches (non-default fills are set inline per colour scheme) */
@@ -577,7 +576,7 @@ body {
 }
 
 .swatch[aria-checked="true"] {
-  outline: 3px solid var(--tg-theme-button-color);
+  outline: 3px solid var(--tg-theme-text-color);
   outline-offset: 2px;
 }
 

@@ -311,4 +311,48 @@ describe("PracticeScreen", () => {
     render(<PracticeScreen initData="x" uiLang="de" adsEnabled={false} onExit={() => {}} />);
     expect(await screen.findByRole("switch", { name: "Übersetzen" })).toBeInTheDocument();
   });
+
+  it("applies the show_translations value the server echoes, not the local guess", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(translatedQuestion);
+    vi.mocked(patchSettings).mockResolvedValue({ show_translations: true } as SettingsResponse);
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" }));
+
+    await waitFor(() => expect(patchSettings).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Translate" })).not.toBeDisabled());
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Как называется конституция?")).toBeInTheDocument();
+  });
+
+  it("does not let a /next response overwrite a toggle PATCH that is still pending", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce(translatedQuestion);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: true,
+      correct_index: 2,
+      explanation: null,
+      marked: false,
+    });
+    let resolvePatch: (value: SettingsResponse) => void = () => {};
+    vi.mocked(patchSettings).mockReturnValue(
+      new Promise<SettingsResponse>((resolve) => {
+        resolvePatch = resolve;
+      }),
+    );
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} onExit={() => {}} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Translate" })); // on -> off, PATCH pending
+    fireEvent.click(screen.getByText("Satzung"));
+    await waitFor(() => expect(screen.getByText("Next")).toBeInTheDocument());
+
+    // The server read this before the PATCH landed, so it still says "on".
+    vi.mocked(fetchPracticeNext).mockResolvedValueOnce({ ...translatedQuestion, question_id: 43 });
+    fireEvent.click(screen.getByText("Next"));
+    await waitFor(() => expect(fetchPracticeNext).toHaveBeenCalledTimes(2));
+    await screen.findByRole("switch", { name: "Translate" });
+
+    expect(screen.getByRole("switch", { name: "Translate" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByText("Как называется конституция?")).not.toBeInTheDocument();
+    resolvePatch({ show_translations: false } as SettingsResponse);
+  });
 });

@@ -26,6 +26,7 @@ export interface DashboardResponse {
   has_attempts: boolean; // cold-start signal (issue #20): false -> empty state instead of the readiness hero
   bundesland: string | null; // null -> settings nudge (issue #20)
   marked_count: number; // issue #32: size of the user's manual mark set
+  bg_color: string | null; // background colour key (see SettingsResponse); null = Telegram theme
 }
 
 // Mirrors the JSON contract documented in backend/api/routes/practice.py /
