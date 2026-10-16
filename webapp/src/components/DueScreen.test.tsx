@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchDueQuestions } from "../api";
 import type { DueQuestionsResponse } from "../types";
@@ -65,6 +65,25 @@ describe("DueScreen", () => {
     fireEvent.click(screen.getByTestId("question-row-303"));
 
     expect(onOpen).toHaveBeenCalledWith(303);
+  });
+
+  it("ignores an older response that arrives after a newer one", async () => {
+    const resolvers: ((value: DueQuestionsResponse) => void)[] = [];
+    vi.mocked(fetchDueQuestions).mockImplementation(
+      () => new Promise<DueQuestionsResponse>((resolve) => resolvers.push(resolve)),
+    );
+    const memory = newDueMemory();
+    const props = { initData: "init-data", uiLang: "en", memory, onOpen: () => {}, onReview: () => {}, onPractice: () => {} };
+    const { rerender } = render(<DueScreen {...props} detailIndex={null} />);
+    rerender(<DueScreen {...props} detailIndex={5} />);
+    rerender(<DueScreen {...props} detailIndex={null} />);
+    expect(resolvers).toHaveLength(2);
+
+    await act(async () => resolvers[1]({ questions: [due.questions[1]] })); // newer
+    await act(async () => resolvers[0](due)); // older, late
+
+    expect(screen.getByText("1 question is ready to revisit.")).toBeInTheDocument();
+    expect(memory.questions).toEqual([due.questions[1]]);
   });
 
   it("uses the singular for one due question", async () => {

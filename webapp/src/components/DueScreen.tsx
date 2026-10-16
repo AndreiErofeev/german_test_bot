@@ -52,16 +52,22 @@ export function DueScreen({
     memory.questions ? { status: "ready", questions: memory.questions } : { status: "loading" },
   );
   const listRef = useRef<HTMLUListElement>(null);
+  const requestSeq = useRef(0); // only the latest request may change the state
 
   // The remembered list stays on screen while a fresh one loads.
   const load = useCallback(() => {
     setState((prev) => (prev.status === "ready" ? prev : { status: "loading" }));
+    const seq = ++requestSeq.current;
     fetchDueQuestions(initData)
       .then((data) => {
+        if (seq !== requestSeq.current) return;
         memory.questions = data.questions;
         setState({ status: "ready", questions: data.questions });
       })
-      .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
+      .catch(() => {
+        if (seq !== requestSeq.current) return;
+        setState((prev) => (prev.status === "ready" ? prev : { status: "error" }));
+      });
   }, [initData, memory]);
 
   useEffect(() => {
