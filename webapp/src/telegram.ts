@@ -17,6 +17,7 @@ export interface TelegramThemeParams {
 export interface TelegramWebApp {
   initData: string;
   themeParams: TelegramThemeParams;
+  colorScheme?: "light" | "dark";
   ready: () => void;
   expand: () => void;
 }

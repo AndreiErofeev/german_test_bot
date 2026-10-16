@@ -73,6 +73,7 @@ export interface SettingsResponse {
   reminder_hour_choices: number[];
   auto_mark_wrong: boolean; // issue #32, default true
   auto_unmark_correct: boolean; // issue #32, default true
+  bg_color: string | null; // "cream" | "mint" | "sky" | "lavender" | "rose"; null = Telegram theme background
 }
 
 export type SettingsPatch = Partial<{
@@ -83,6 +84,7 @@ export type SettingsPatch = Partial<{
   reminder_time: string | null;
   auto_mark_wrong: boolean;
   auto_unmark_correct: boolean;
+  bg_color: string | null;
 }>;
 
 // Mirrors the JSON contract documented in backend/api/routes/browse.py

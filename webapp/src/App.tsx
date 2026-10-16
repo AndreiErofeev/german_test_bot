@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchDashboard } from "./api";
+import { fetchDashboard, fetchSettings } from "./api";
+import { applyBgColor } from "./bgColor";
 import { BrowseScreen } from "./components/BrowseScreen";
 import { Dashboard } from "./components/Dashboard";
 import { ExamScreen } from "./components/ExamScreen";
@@ -27,6 +28,8 @@ export default function App() {
   const initData = getInitData();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [view, setView] = useState<View>("dashboard");
+  // Settings-owned page background; null = Telegram theme (Default).
+  const [bgColor, setBgColor] = useState<string | null>(null);
 
   const loadDashboard = useCallback(() => {
     if (!initData) return;
@@ -39,7 +42,15 @@ export default function App() {
     if (!initData) return;
     applyTelegramTheme();
     loadDashboard();
+    // A failed fetch just leaves the Telegram background.
+    fetchSettings(initData)
+      .then((settings) => setBgColor(settings.bg_color))
+      .catch(() => {});
   }, [initData, loadDashboard]);
+
+  useEffect(() => {
+    applyBgColor(bgColor);
+  }, [bgColor]);
 
   if (!initData) {
     return <OpenInTelegramNotice />;
@@ -90,6 +101,7 @@ export default function App() {
         uiLang={state.data.ui_lang}
         onExit={exitToDashboard}
         onOpenFeedback={() => setView("feedback")}
+        onBgColorChange={setBgColor}
         onUiLangChange={(lang) =>
           setState((prev) =>
             prev.status === "ready" ? { status: "ready", data: { ...prev.data, ui_lang: lang } } : prev,

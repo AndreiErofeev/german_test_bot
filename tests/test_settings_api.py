@@ -79,6 +79,7 @@ async def test_get_settings_returns_defaults_for_new_user(
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
         "auto_mark_wrong": True,
         "auto_unmark_correct": True,
+        "bg_color": None,
     }
 
 
@@ -413,3 +414,33 @@ async def test_patch_settings_rejects_non_boolean_auto_unmark_correct(
     )
 
     assert response.status_code == 422
+
+
+async def test_patch_settings_round_trips_bg_color_and_null_resets_to_default(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    headers = {"Authorization": f"tma {build_init_data(user_id=555)}"}
+
+    patched = await client.patch("/api/me/settings", json={"bg_color": "mint"}, headers=headers)
+    assert patched.json()["bg_color"] == "mint"
+    fetched = await client.get("/api/me/settings", headers=headers)
+    assert fetched.json()["bg_color"] == "mint"
+
+    reset = await client.patch("/api/me/settings", json={"bg_color": None}, headers=headers)
+    assert reset.status_code == 200
+    assert reset.json()["bg_color"] is None
+
+
+@pytest.mark.parametrize("value", ["teal", "", "MINT", 5])
+async def test_patch_settings_rejects_unknown_bg_color(
+    app, client, db_session, db_sessionmaker, fake_bot_token, value
+):
+    _override_session(app, db_sessionmaker)
+    headers = {"Authorization": f"tma {build_init_data(user_id=556)}"}
+
+    response = await client.patch("/api/me/settings", json={"bg_color": value}, headers=headers)
+
+    assert response.status_code == 422
+    unchanged = await client.get("/api/me/settings", headers=headers)
+    assert unchanged.json()["bg_color"] is None
