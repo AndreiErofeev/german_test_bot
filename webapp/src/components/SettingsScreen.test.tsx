@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchSettings, patchSettings } from "../api";
 import type { SettingsResponse } from "../types";
@@ -18,7 +18,6 @@ const baseSettings: SettingsResponse = {
   reminder_hour_choices: [7, 8, 12, 18, 20, 21],
   auto_mark_wrong: true,
   auto_unmark_correct: true,
-  bg_color: null,
 };
 
 const noop = () => {};
@@ -39,7 +38,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
 
@@ -67,7 +65,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
 
@@ -86,7 +83,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
 
@@ -104,7 +100,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() => expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument());
@@ -129,7 +124,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() =>
@@ -163,7 +157,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() => expect(screen.getByLabelText("Federal state (Bundesland)")).toBeInTheDocument());
@@ -189,7 +182,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() =>
@@ -215,7 +207,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={onUiLangChange}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() => expect(screen.getByLabelText("Language")).toBeInTheDocument());
@@ -238,7 +229,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() =>
@@ -264,7 +254,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() =>
@@ -290,7 +279,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={onOpenFeedback}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() => expect(screen.getByTestId("feedback-link")).toBeInTheDocument());
@@ -311,7 +299,6 @@ describe("SettingsScreen", () => {
         onExit={onExit}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     await waitFor(() => expect(screen.getByText("Back to dashboard")).toBeInTheDocument());
@@ -332,7 +319,6 @@ describe("SettingsScreen", () => {
         onExit={onExit}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
     const done = await screen.findByRole("button", { name: "Done" });
@@ -355,7 +341,6 @@ describe("SettingsScreen", () => {
         onExit={noop}
         onOpenFeedback={noop}
         onUiLangChange={noop}
-        onBgColorChange={noop}
       />,
     );
 
@@ -363,117 +348,5 @@ describe("SettingsScreen", () => {
     expect(screen.getByLabelText("Sprache")).toBeInTheDocument();
     expect(screen.getByLabelText("Bundesland")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fertig" })).toBeInTheDocument();
-  });
-
-  // --- background colour ------------------------------------------------------------
-
-  function renderSettings(onBgColorChange: (key: string | null) => void = noop) {
-    render(
-      <SettingsScreen
-        initData="init-data"
-        uiLang="en"
-        onExit={noop}
-        onOpenFeedback={noop}
-        onUiLangChange={noop}
-        onBgColorChange={onBgColorChange}
-      />,
-    );
-  }
-
-  it("renders a Color section with a Default swatch selected for a user without a colour", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    renderSettings();
-
-    const group = await screen.findByRole("radiogroup", { name: "Color" });
-    const radios = within(group).getAllByRole("radio");
-    expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual([
-      "Default",
-      "Cream",
-      "Mint",
-      "Sky",
-      "Lavender",
-      "Rose",
-    ]);
-    expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Mint" })).toHaveAttribute("aria-checked", "false");
-  });
-
-  it("shows the saved colour as selected", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bg_color: "sky" });
-    renderSettings();
-
-    expect(await screen.findByRole("radio", { name: "Sky" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "false");
-  });
-
-  it("saves a tapped colour at once, marks it selected and reports it", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, bg_color: "mint" });
-    const onBgColorChange = vi.fn();
-    renderSettings(onBgColorChange);
-
-    fireEvent.click(await screen.findByRole("radio", { name: "Mint" }));
-
-    expect(patchSettings).toHaveBeenCalledWith("init-data", { bg_color: "mint" });
-    await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "Mint" })).toHaveAttribute("aria-checked", "true"),
-    );
-    expect(onBgColorChange).toHaveBeenCalledWith("mint");
-  });
-
-  it("saves null when Default is tapped", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bg_color: "rose" });
-    vi.mocked(patchSettings).mockResolvedValue(baseSettings);
-    const onBgColorChange = vi.fn();
-    renderSettings(onBgColorChange);
-
-    fireEvent.click(await screen.findByRole("radio", { name: "Default" }));
-
-    expect(patchSettings).toHaveBeenCalledWith("init-data", { bg_color: null });
-    await waitFor(() => expect(onBgColorChange).toHaveBeenLastCalledWith(null));
-  });
-
-  it("keeps the previous colour when the save fails", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    vi.mocked(patchSettings).mockRejectedValue(new Error("network error"));
-    const onBgColorChange = vi.fn();
-    renderSettings(onBgColorChange);
-
-    fireEvent.click(await screen.findByRole("radio", { name: "Rose" }));
-
-    await waitFor(() => expect(screen.getByTestId("settings-save-status")).toHaveTextContent("Couldn't save"));
-    expect(screen.getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
-    expect(onBgColorChange).toHaveBeenCalledTimes(1); // only the load report, null
-    expect(onBgColorChange).toHaveBeenLastCalledWith(null);
-  });
-
-  it("reports the loaded colour so the page background matches the swatch shown", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue({ ...baseSettings, bg_color: "sky" });
-    const onBgColorChange = vi.fn();
-    renderSettings(onBgColorChange);
-
-    await screen.findByRole("radiogroup", { name: "Color" });
-
-    expect(onBgColorChange).toHaveBeenCalledWith("sky");
-  });
-
-  it("disables the swatches while a save is in flight, so echoes cannot arrive out of order", async () => {
-    vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    let resolvePatch: (value: SettingsResponse) => void = () => {};
-    vi.mocked(patchSettings).mockReturnValue(
-      new Promise<SettingsResponse>((resolve) => {
-        resolvePatch = resolve;
-      }),
-    );
-    renderSettings();
-
-    fireEvent.click(await screen.findByRole("radio", { name: "Rose" }));
-    expect(screen.getByRole("radio", { name: "Mint" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("radio", { name: "Mint" }));
-    expect(patchSettings).toHaveBeenCalledTimes(1);
-
-    resolvePatch({ ...baseSettings, bg_color: "rose" });
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).not.toBeDisabled());
-    expect(screen.getByRole("radio", { name: "Rose" })).toHaveAttribute("aria-checked", "true");
   });
 });

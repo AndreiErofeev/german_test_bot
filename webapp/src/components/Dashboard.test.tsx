@@ -18,7 +18,6 @@ const baseData: DashboardResponse = {
   has_attempts: true,
   bundesland: "BY",
   marked_count: 5,
-  bg_color: null,
 };
 
 describe("Dashboard", () => {
