@@ -11,6 +11,9 @@ export interface ColorTokens {
   hint: string; // secondary text
   accent: string; // primary buttons, checked toggles, progress fills, links
   accentText: string; // text on the accent
+  statusLearned: string; // status dots: 3:1 on the page and on a row surface
+  statusProgress: string;
+  statusUnseen: string; // drawn as an outline
 }
 
 export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorTokens }[] = [
@@ -24,6 +27,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#76674b",
       accent: "#8a5814",
       accentText: "#ffffff",
+      statusLearned: "#257a51",
+      statusProgress: "#a66c0a",
+      statusUnseen: "#898377",
     },
     dark: {
       bg: "#2a251c",
@@ -33,6 +39,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#b5a88e",
       accent: "#e0ab55",
       accentText: "#231a09",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
   {
@@ -45,6 +54,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#4d6b59",
       accent: "#1b6e4a",
       accentText: "#ffffff",
+      statusLearned: "#257a51",
+      statusProgress: "#a66c0a",
+      statusUnseen: "#848276",
     },
     dark: {
       bg: "#16271e",
@@ -54,6 +66,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#95b6a3",
       accent: "#5cc48d",
       accentText: "#0a1f13",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
   {
@@ -66,6 +81,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#4b6178",
       accent: "#1f5f9b",
       accentText: "#ffffff",
+      statusLearned: "#257a51",
+      statusProgress: "#a66c0a",
+      statusUnseen: "#817f78",
     },
     dark: {
       bg: "#15222f",
@@ -75,6 +93,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#94abc2",
       accent: "#6cb2f2",
       accentText: "#09192a",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
   {
@@ -87,6 +108,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#625879",
       accent: "#6447ab",
       accentText: "#ffffff",
+      statusLearned: "#257a51",
+      statusProgress: "#a66c0a",
+      statusUnseen: "#817b76",
     },
     dark: {
       bg: "#1f1b2e",
@@ -96,6 +120,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#aba1c5",
       accent: "#b29cf4",
       accentText: "#170f2c",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
   {
@@ -108,6 +135,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#7b5460",
       accent: "#9c3454",
       accentText: "#ffffff",
+      statusLearned: "#257a51",
+      statusProgress: "#a66c0a",
+      statusUnseen: "#857b72",
     },
     dark: {
       bg: "#2c1a20",
@@ -117,6 +147,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#c69ca8",
       accent: "#ee84a3",
       accentText: "#2a0d16",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
   {
@@ -129,6 +162,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#acb0b8",
       accent: "#8ab4f8",
       accentText: "#0f1f3d",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9c988e",
     },
     dark: {
       bg: "#1e1f22",
@@ -138,6 +174,9 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       hint: "#9ea1a8",
       accent: "#8ab4f8",
       accentText: "#0f1f3d",
+      statusLearned: "#4cc38a",
+      statusProgress: "#e0a63a",
+      statusUnseen: "#9a968c",
     },
   },
 ];
@@ -150,6 +189,9 @@ const TOKEN_VARS: Record<keyof ColorTokens, string> = {
   hint: "--app-hint",
   accent: "--app-accent",
   accentText: "--app-accent-text",
+  statusLearned: "--app-status-learned",
+  statusProgress: "--app-status-progress",
+  statusUnseen: "--app-status-unseen",
 };
 
 const DERIVED_VARS = { tint: "--app-tint", track: "--app-track" };
