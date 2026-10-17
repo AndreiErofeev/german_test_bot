@@ -56,26 +56,28 @@ test.describe("reviews due", () => {
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(640);
   });
 
-  test("with few rows the note and the button follow the list directly", async ({ page }) => {
-    const rows = [1, 2, 3].map((n) => ({
-      question_id: n,
-      index: n,
-      status: "in_progress",
-      catalog_number: n,
-      scope: "general",
-      text_de: `Frage ${n}?`,
-      marked: false,
-    }));
-    await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: rows } }));
-    await page.goto("/");
-    await page.getByTestId("home-due").click();
-    await expect(page.locator(".question-row")).toHaveCount(3);
+  for (const count of [1, 3]) {
+    test(`with ${count} row(s) the note and the button follow the list directly`, async ({ page }) => {
+      const rows = Array.from({ length: count }, (_, i) => i + 1).map((n) => ({
+        question_id: n,
+        index: n,
+        status: "in_progress",
+        catalog_number: n,
+        scope: "general",
+        text_de: `Frage ${n}?`,
+        marked: false,
+      }));
+      await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: rows } }));
+      await page.goto("/");
+      await page.getByTestId("home-due").click();
+      await expect(page.locator(".question-row")).toHaveCount(count);
 
-    const last = await page.locator(".question-row").last().boundingBox();
-    const button = await page.getByRole("button", { name: /^Review due questions/ }).boundingBox();
+      const last = await page.locator(".question-row").last().boundingBox();
+      const button = await page.getByRole("button", { name: /^Review due questions/ }).boundingBox();
 
-    expect(button!.y - (last!.y + last!.height)).toBeLessThanOrEqual(40);
-  });
+      expect(button!.y - (last!.y + last!.height)).toBeLessThanOrEqual(40);
+    });
+  }
 
   test("the empty state puts the Practice button right below the message", async ({ page }) => {
     await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: [] } }));

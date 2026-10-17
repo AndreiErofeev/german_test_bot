@@ -1244,8 +1244,9 @@ body {
   flex-direction: column;
   gap: 10px;
   padding: 0 4px;
-  /* Sized by its content, at most the viewport minus the tab bar space. */
-  max-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+  /* Sized by its content, at most the viewport minus the tab bar space. Large text
+     can pass the cap: the page then scrolls, so the list keeps room to scroll. */
+  max-height: max(calc(100dvh - 92px - env(safe-area-inset-bottom)), 380px);
 }
 
 .due-screen__title {
@@ -1264,7 +1265,7 @@ body {
 
 .due-screen__list {
   flex: 0 1 auto;
-  min-height: 120px;
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
