@@ -38,11 +38,19 @@ test.describe("reviews due", () => {
   });
 
   test("a long list scrolls inside the screen while the button and tab bar stay in view", async ({ page }) => {
+    const rows = Array.from({ length: 20 }, (_, i) => i + 1).map((n) => ({
+      question_id: n,
+      index: n,
+      status: "in_progress",
+      catalog_number: n,
+      scope: "general",
+      text_de: `Frage ${n}?`,
+      marked: false,
+    }));
+    await page.route("**/api/practice/due", (route) => route.fulfill({ json: { questions: rows } }));
     await page.setViewportSize({ width: 390, height: 640 });
     await page.goto("/");
-    await ensureDue(page, 10);
-    await page.goto("/");
-    await page.getByTestId("home-review").click();
+    await page.getByTestId("home-due").click();
     await expect(page.getByTestId("due-screen")).toBeVisible();
 
     const scrolls = await page
