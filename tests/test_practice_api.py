@@ -672,3 +672,234 @@ async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_c
     marks = await _marks_for(db_session, user.id)
     assert len(marks) == 1
     assert marks[0].question_id == question.id
+
+
+# --- due queue: GET /api/practice/due + GET /api/practice/next?source=due ---------
+
+
+async def _seed_due_scenario(db_session):
+    """One user, four questions: two due now (the older one first), one due
+    tomorrow, one never seen. Returns (user, due_oldest, due_newer, future, unseen)."""
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(tz=UTC)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    due_newer = await _seed_question(db_session, catalog_number=1)
+    due_oldest = await _seed_question(db_session, catalog_number=2)
+    future = await _seed_question(db_session, catalog_number=3)
+    unseen = await _seed_question(db_session, catalog_number=4)
+    for question, delta in (
+        (due_newer, timedelta(hours=-1)),
+        (due_oldest, timedelta(days=-3)),
+        (future, timedelta(days=1)),
+    ):
+        db_session.add(SrsState(user_id=user.id, question_id=question.id, due_at=now + delta))
+    await db_session.commit()
+    return user, due_oldest, due_newer, future, unseen
+
+
+async def test_due_list_equals_the_questions_counted_in_due_count(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    due = await client.get("/api/practice/due", headers=headers)
+    dashboard = await client.get("/api/me/dashboard", headers=headers)
+
+    assert due.status_code == 200
+    ids = [row["question_id"] for row in due.json()["questions"]]
+    assert ids == [due_oldest.id, due_newer.id]  # most overdue first
+    assert dashboard.json()["due_count"] == len(ids)
+
+
+async def test_due_list_rows_carry_label_fields_and_mark(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user, due_oldest, _, _, _ = await _seed_due_scenario(db_session)
+    db_session.add(QuestionMark(user_id=user.id, question_id=due_oldest.id))
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    rows = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+
+    assert rows[0] == {
+        "question_id": due_oldest.id,
+        "scope": "general",
+        "catalog_number": 2,
+        "text_de": due_oldest.text_de,
+        "marked": True,
+        "index": 2,  # position in the pool, as in the Questions tab
+        "status": "not_seen",  # an SRS row without an attempt
+    }
+    assert rows[1]["marked"] is False
+
+
+async def test_due_list_requires_auth(app, client, db_session, db_sessionmaker, fake_bot_token):
+    _override_session(app, db_sessionmaker)
+
+    assert (await client.get("/api/practice/due")).status_code == 401
+
+
+async def test_practice_next_source_due_serves_only_due_questions_then_no_more(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    served = []
+    for _ in range(2):
+        body = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+        assert body["no_more"] is False
+        served.append(body["question_id"])
+        answer = await client.post(
+            "/api/practice/answer",
+            headers=headers,
+            json={"question_id": body["question_id"], "chosen_index": 0},
+        )
+        assert answer.json()["is_correct"] is True  # correct answer pushes due_at out
+
+    assert sorted(served) == sorted([due_oldest.id, due_newer.id])
+    # An unseen question and a future one exist, but neither is due.
+    done = await client.get("/api/practice/next?source=due", headers=headers)
+    assert done.json() == {"no_more": True}
+
+
+async def test_practice_next_rejects_an_unknown_source(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    response = await client.get("/api/practice/next?source=bogus", headers=headers)
+
+    assert response.status_code == 422
+
+
+async def test_due_set_excludes_a_question_of_another_bundesland(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
+    own = await _seed_question(db_session, catalog_number=1)
+    foreign = await _seed_question(db_session, catalog_number=1, scope="BE")
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    for question in (own, foreign):
+        db_session.add(SrsState(user_id=user.id, question_id=question.id, due_at=past))
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    dashboard = (await client.get("/api/me/dashboard", headers=headers)).json()
+    served = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert [row["question_id"] for row in listed] == [own.id]
+    assert dashboard["due_count"] == 1
+    assert served["question_id"] == own.id
+
+
+async def test_due_practice_serves_most_overdue_first_and_a_wrong_answer_goes_last(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    first = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    assert first["question_id"] == due_oldest.id
+    wrong = await client.post(
+        "/api/practice/answer",
+        headers=headers,
+        json={"question_id": due_oldest.id, "chosen_index": 1},
+    )
+    assert wrong.json()["is_correct"] is False
+    second = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    assert second["question_id"] == due_newer.id
+    await client.post(
+        "/api/practice/answer",
+        headers=headers,
+        json={"question_id": due_newer.id, "chosen_index": 0},
+    )
+
+    # The wrongly answered question is still due and is served after the others.
+    third = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    assert third["question_id"] == due_oldest.id
+    assert [row["question_id"] for row in listed] == [due_oldest.id]
+
+
+async def test_due_questions_with_equal_due_time_come_in_question_id_order(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    questions = [await _seed_question(db_session, catalog_number=n) for n in (1, 2, 3)]
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    rows = [
+        SrsState(user_id=user.id, question_id=question.id, due_at=past) for question in questions
+    ]
+    db_session.add_all(rows)
+    await db_session.commit()
+    # Rewrite the lowest-id question and its SRS row last, so they are stored after the
+    # others and an unordered query would return that question last.
+    await db_session.execute(
+        update(SrsState).where(SrsState.id == rows[0].id).values(due_at=past)
+    )
+    await db_session.execute(
+        update(Question).where(Question.id == questions[0].id).values(text_de="Geändert?")
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    served = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert [row["question_id"] for row in listed] == [q.id for q in questions]
+    assert served["question_id"] == questions[0].id
+
+
+async def test_due_rows_carry_the_status_of_the_questions_list(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    learned = await _seed_question(db_session, catalog_number=1)
+    in_progress = await _seed_question(db_session, catalog_number=2)
+    past = datetime.now(tz=UTC) - timedelta(days=1)
+    db_session.add_all(
+        [
+            SrsState(user_id=user.id, question_id=learned.id, due_at=past, interval_days=9),
+            SrsState(user_id=user.id, question_id=in_progress.id, due_at=past, interval_days=1),
+            Attempt(
+                user_id=user.id, question_id=learned.id, mode="practice",
+                chosen_option=0, is_correct=True,
+            ),
+            Attempt(
+                user_id=user.id, question_id=in_progress.id, mode="practice",
+                chosen_option=1, is_correct=False,
+            ),
+        ]
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    due = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    listed = (await client.get("/api/questions/list", headers=headers)).json()["rows"]
+
+    assert {row["question_id"]: row["status"] for row in due} == {
+        learned.id: "learned",
+        in_progress.id: "in_progress",
+    }
+    by_id = {row["question_id"]: row for row in listed}
+    assert all(by_id[row["question_id"]]["status"] == row["status"] for row in due)
+    assert all(by_id[row["question_id"]]["index"] == row["index"] for row in due)

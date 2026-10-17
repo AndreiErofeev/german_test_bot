@@ -39,6 +39,16 @@ export interface Strings {
   homeReviewDueTitle: string;
   homeReviewDueOneTitle: string;
   homeReviewDueSubtitle: string;
+  dueTitle: string;
+  dueSubtitle: string;
+  dueSubtitleOne: string;
+  dueNote: string;
+  dueReviewButton: string;
+  dueEmptyTitle: string;
+  dueEmptyBody: string;
+  dueErrorTitle: string;
+  dueDoneTitle: string;
+  dueDoneBody: string;
   // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
   scopeGeneral: string;
   loading: string;
@@ -117,6 +127,19 @@ export interface Strings {
   browsePrevButton: string;
   browseNextButton: string;
   browsePositionLabel: string;
+  // Questions tab: {total} and {explored} are numbers.
+  questionsSubtitle: string;
+  questionsSearchPlaceholder: string;
+  questionsFiltersLabel: string;
+  questionsLegendLabel: string;
+  filterAll: string;
+  filterUnseen: string;
+  filterSeen: string;
+  statusLearned: string;
+  statusInProgress: string;
+  statusNotSeen: string;
+  questionsEmpty: string;
+  questionsLoadError: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -142,6 +165,16 @@ export const STRINGS: Record<Lang, Strings> = {
     homeReviewDueTitle: "{count} Fragen zur Wiederholung fällig",
     homeReviewDueOneTitle: "1 Frage zur Wiederholung fällig",
     homeReviewDueSubtitle: "Wiederholungsliste öffnen",
+    dueTitle: "Zur Wiederholung",
+    dueSubtitle: "{count} Fragen warten auf deine Wiederholung.",
+    dueSubtitleOne: "1 Frage wartet auf deine Wiederholung.",
+    dueNote: "Dein Wiederholungsplan ist unabhängig von Gemerkt.",
+    dueReviewButton: "Fällige Fragen wiederholen · {count}",
+    dueEmptyTitle: "Gerade nichts fällig",
+    dueEmptyBody: "Übe neue Fragen, dann entsteht hier deine Wiederholungsliste.",
+    dueErrorTitle: "Wiederholungsliste konnte nicht geladen werden",
+    dueDoneTitle: "Wiederholung geschafft",
+    dueDoneBody: "Gerade ist nichts mehr fällig.",
     scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
@@ -210,6 +243,18 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Zurück",
     browseNextButton: "Weiter",
     browsePositionLabel: "von",
+    questionsSubtitle: "{total} Fragen · {explored} entdeckt",
+    questionsSearchPlaceholder: "Frage oder Nummer suchen",
+    questionsFiltersLabel: "Filter",
+    questionsLegendLabel: "Status",
+    filterAll: "Alle",
+    filterUnseen: "Ungesehen",
+    filterSeen: "Gesehen",
+    statusLearned: "Gelernt",
+    statusInProgress: "In Arbeit",
+    statusNotSeen: "Nicht gesehen",
+    questionsEmpty: "Keine Fragen gefunden.",
+    questionsLoadError: "Die Fragen konnten nicht geladen werden.",
   },
   en: {
     readinessLabel: "Readiness",
@@ -231,6 +276,16 @@ export const STRINGS: Record<Lang, Strings> = {
     homeReviewDueTitle: "{count} questions due for review",
     homeReviewDueOneTitle: "1 question due for review",
     homeReviewDueSubtitle: "Open your review queue",
+    dueTitle: "Due for review",
+    dueSubtitle: "{count} questions are ready to revisit.",
+    dueSubtitleOne: "1 question is ready to revisit.",
+    dueNote: "Your review schedule is separate from Saved.",
+    dueReviewButton: "Review due questions · {count}",
+    dueEmptyTitle: "Nothing due right now",
+    dueEmptyBody: "Practice new questions to build your review queue.",
+    dueErrorTitle: "Couldn't load your review queue",
+    dueDoneTitle: "Reviews cleared",
+    dueDoneBody: "Nothing else is due right now.",
     scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
@@ -297,6 +352,18 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Previous",
     browseNextButton: "Next",
     browsePositionLabel: "of",
+    questionsSubtitle: "{total} questions · {explored} explored",
+    questionsSearchPlaceholder: "Search question or number",
+    questionsFiltersLabel: "Filter",
+    questionsLegendLabel: "Status",
+    filterAll: "All",
+    filterUnseen: "Unseen",
+    filterSeen: "Seen",
+    statusLearned: "Learned",
+    statusInProgress: "In progress",
+    statusNotSeen: "Not seen",
+    questionsEmpty: "No questions found.",
+    questionsLoadError: "Couldn't load the questions.",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -318,6 +385,16 @@ export const STRINGS: Record<Lang, Strings> = {
     homeReviewDueTitle: "К повторению: вопросов — {count}",
     homeReviewDueOneTitle: "К повторению: 1 вопрос",
     homeReviewDueSubtitle: "Открыть очередь повторения",
+    dueTitle: "К повторению",
+    dueSubtitle: "Вопросов, готовых к повторению: {count}.",
+    dueSubtitleOne: "1 вопрос готов к повторению.",
+    dueNote: "Расписание повторений не зависит от «Отмеченных».",
+    dueReviewButton: "Повторить вопросы · {count}",
+    dueEmptyTitle: "Сейчас повторять нечего",
+    dueEmptyBody: "Практикуйте новые вопросы, и здесь появится очередь повторения.",
+    dueErrorTitle: "Не удалось загрузить очередь повторения",
+    dueDoneTitle: "Повторение завершено",
+    dueDoneBody: "Сейчас больше нечего повторять.",
     scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
@@ -385,6 +462,18 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Назад",
     browseNextButton: "Далее",
     browsePositionLabel: "из",
+    questionsSubtitle: "{total} вопросов · просмотрено {explored}",
+    questionsSearchPlaceholder: "Поиск по вопросу или номеру",
+    questionsFiltersLabel: "Фильтр",
+    questionsLegendLabel: "Статус",
+    filterAll: "Все",
+    filterUnseen: "Новые",
+    filterSeen: "Виденные",
+    statusLearned: "Выучено",
+    statusInProgress: "В процессе",
+    statusNotSeen: "Не просмотрено",
+    questionsEmpty: "Вопросы не найдены.",
+    questionsLoadError: "Не удалось загрузить вопросы.",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -406,6 +495,16 @@ export const STRINGS: Record<Lang, Strings> = {
     homeReviewDueTitle: "Tekrar bekleyen soru: {count}",
     homeReviewDueOneTitle: "Tekrar bekleyen 1 soru",
     homeReviewDueSubtitle: "Tekrar sırasını aç",
+    dueTitle: "Tekrar zamanı",
+    dueSubtitle: "Tekrar etmeye hazır {count} soru var.",
+    dueSubtitleOne: "Tekrar etmeye hazır 1 soru var.",
+    dueNote: "Tekrar planın Kayıtlı sorulardan ayrıdır.",
+    dueReviewButton: "Zamanı gelen soruları tekrar et · {count}",
+    dueEmptyTitle: "Şu an tekrar edilecek soru yok",
+    dueEmptyBody: "Yeni sorular çözerek tekrar listeni oluştur.",
+    dueErrorTitle: "Tekrar listesi yüklenemedi",
+    dueDoneTitle: "Tekrarlar tamamlandı",
+    dueDoneBody: "Şu an zamanı gelen başka soru yok.",
     scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
@@ -472,6 +571,18 @@ export const STRINGS: Record<Lang, Strings> = {
     browsePrevButton: "Önceki",
     browseNextButton: "Sonraki",
     browsePositionLabel: "/",
+    questionsSubtitle: "{total} soru · {explored} keşfedildi",
+    questionsSearchPlaceholder: "Soru veya numara ara",
+    questionsFiltersLabel: "Filtre",
+    questionsLegendLabel: "Durum",
+    filterAll: "Tümü",
+    filterUnseen: "Görülmemiş",
+    filterSeen: "Görülmüş",
+    statusLearned: "Öğrenildi",
+    statusInProgress: "Devam ediyor",
+    statusNotSeen: "Görülmedi",
+    questionsEmpty: "Soru bulunamadı.",
+    questionsLoadError: "Sorular yüklenemedi.",
   },
 };
 
