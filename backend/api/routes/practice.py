@@ -34,6 +34,15 @@ Its options carry the same permutation as the
 German ones so the two lists stay index-aligned. When the user's pool has no
 unseen/due question left: `{"no_more": true}` (not a 404).
 
+`GET /api/practice/next?source=due` serves only due questions (most overdue
+first) and returns `{"no_more": true}` when none is due; `source` defaults to
+"mixed" (the SRS interleave above) and rejects other values with 422.
+
+`GET /api/practice/due` lists the due set (same rule as the dashboard's
+`due_count`), most overdue first:
+`{"questions": [{"question_id", "index", "scope", "catalog_number", "text_de", "status",
+"marked"}]}`; `index` and `status` are those of `GET /api/questions/list`.
+
 Request/response JSON (`POST /api/practice/answer`):
 ```
 {"question_id": 42, "chosen_index": 2}                          # request
@@ -49,6 +58,9 @@ question again via the bot's Next flow.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select, update
@@ -56,11 +68,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
 from backend.bot.handlers.practice import REAL_TRANSLATION_LANGS
+from backend.core.browse import pool_scopes
 from backend.core.db import get_session
+from backend.core.due import due_queue_stmt
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.marks import apply_auto_mark, is_marked
-from backend.core.models import Attempt, Question, QuestionTranslation, User
-from backend.core.practice_selection import pick_next_question
+from backend.core.models import (
+    Attempt,
+    Question,
+    QuestionTranslation,
+    User,
+)
+from backend.core.practice_selection import pick_next_due_question, pick_next_question
+from backend.core.question_list import list_questions
 from backend.core.randomization import generate_perm, is_placeholder_options
 from backend.core.srs import record_review
 
@@ -102,10 +122,20 @@ def question_payload(
 
 @router.get("/next")
 async def get_next_question(
+    source: Literal["mixed", "due"] = "mixed",
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    question = await pick_next_question(session, user.id, user.bundesland)
+    """Serve the next practice question.
+
+    Args:
+        source: "mixed" (default) interleaves new and due questions; "due" serves only
+            due questions and ends with `no_more` when none is left.
+    """
+    if source == "due":
+        question = await pick_next_due_question(session, user.id, user.bundesland)
+    else:
+        question = await pick_next_question(session, user.id, user.bundesland)
     if question is None:
         return {"no_more": True}
 
@@ -125,6 +155,31 @@ async def get_next_question(
         "show_translations": user.show_translations,
         "translation_lang": user.translation_lang,
         "no_more": False,
+    }
+
+
+@router.get("/due")
+async def get_due_questions(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """List the user's due questions, most overdue first, as rows of the questions list."""
+    stmt = due_queue_stmt(user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC))
+    due_ids = [q.id for q in (await session.execute(stmt)).scalars().all()]
+    rows = {row.question_id: row for row in (await list_questions(session, user)).rows}
+    return {
+        "questions": [
+            {
+                "question_id": row.question_id,
+                "index": row.index,
+                "scope": row.scope,
+                "catalog_number": row.catalog_number,
+                "text_de": row.text_de,
+                "status": row.status,
+                "marked": row.marked,
+            }
+            for row in (rows[question_id] for question_id in due_ids)
+        ]
     }
 
 

@@ -64,6 +64,24 @@ export type PracticeNextResponse =
       translation_lang: string | null;
     } & QuestionPayload);
 
+// GET /api/practice/due (backend/api/routes/practice.py).
+export interface DueQuestion {
+  question_id: number;
+  index: number; // browse position, for fetchBrowseQuestion
+  scope: string;
+  catalog_number: number;
+  text_de: string;
+  status: QuestionStatus;
+  marked: boolean;
+}
+
+export interface DueQuestionsResponse {
+  questions: DueQuestion[];
+}
+
+// Which questions GET /api/practice/next serves; "due" = only due reviews.
+export type PracticeSource = "mixed" | "due";
+
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
 export interface SettingsResponse {
@@ -99,6 +117,26 @@ export interface BrowseResponse extends QuestionPayload {
   total: number;
   chosen_index: number | null;
   correct_index: number | null;
+}
+
+// Mirrors GET /api/questions/list (backend/api/routes/browse.py). `index` is
+// the row's browse position, for fetchBrowseQuestion.
+export type QuestionStatus = "not_seen" | "in_progress" | "learned";
+export type QuestionFilter = "all" | "unseen" | "seen";
+
+export interface QuestionRowData {
+  question_id: number;
+  index: number;
+  scope: string;
+  catalog_number: number;
+  text_de: string;
+  status: QuestionStatus;
+  marked: boolean;
+}
+
+export interface QuestionListResponse {
+  rows: QuestionRowData[];
+  counts: Record<QuestionFilter, number>;
 }
 
 // Mirrors the JSON contract documented in backend/api/routes/marks.py

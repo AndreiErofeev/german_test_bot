@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDashboard } from "./api";
 import { applyBgColor } from "./bgColor";
-import { BrowseScreen } from "./components/BrowseScreen";
+import { DueScreen, newDueMemory } from "./components/DueScreen";
 import { Home } from "./components/Home";
 import { ExamScreen } from "./components/ExamScreen";
 import { FeedbackScreen } from "./components/FeedbackScreen";
 import { MarkedScreen } from "./components/MarkedScreen";
 import { OpenInTelegramNotice } from "./components/OpenInTelegramNotice";
+import { QuestionsScreen, newQuestionsMemory } from "./components/QuestionsScreen";
 import { PracticeScreen } from "./components/PracticeScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { TabBar, type Tab } from "./components/TabBar";
 import { stringsFor } from "./i18n";
 import { applyTelegramTheme, applyThemeVars, getInitData, getTelegramWebApp } from "./telegram";
-import type { DashboardResponse } from "./types";
+import type { DashboardResponse, PracticeSource } from "./types";
 import { useBackButton } from "./useBackButton";
 
 type LoadState =
@@ -31,6 +32,15 @@ export default function App() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tab, setTab] = useState<Tab>("home");
   const [flow, setFlow] = useState<Flow | null>(null);
+  const [practiceSource, setPracticeSource] = useState<PracticeSource>("mixed");
+  // The reviews-due queue is a sub-screen of the Home tab, not a flow: the tab
+  // bar stays (Home active) and Telegram's Back button returns to Home.
+  const [dueOpen, setDueOpen] = useState(false);
+  // A question opened from the queue (browse index), and the queue's list and scroll.
+  const [dueDetail, setDueDetail] = useState<number | null>(null);
+  const dueMemory = useRef(newDueMemory());
+  // The Questions tab keeps its search, filter and scroll while other tabs are open.
+  const questionsMemory = useRef(newQuestionsMemory());
   // Settings-owned page background; null = Telegram theme (Default).
   const [bgColor, setBgColor] = useState<string | null>(null);
 
@@ -103,14 +113,35 @@ export default function App() {
     loadDashboard();
   }, [loadDashboard]);
 
+  function startPractice(source: PracticeSource) {
+    setPracticeSource(source);
+    setFlow("practice");
+  }
+
+  const closeDue = useCallback(() => {
+    setDueOpen(false);
+    setDueDetail(null);
+    dueMemory.current = newDueMemory();
+    loadDashboard();
+  }, [loadDashboard]);
+  const closeDueDetail = useCallback(() => setDueDetail(null), []);
+
   function selectTab(next: Tab) {
-    if (next === tab) return;
+    if (next === tab) {
+      if (dueOpen) closeDue();
+      return;
+    }
+    setDueOpen(false);
+    setDueDetail(null);
+    dueMemory.current = newDueMemory();
     setTab(next);
     loadDashboard();
   }
 
   // Hooks run before any early return.
-  const hasNativeBack = useBackButton(flow ? exitFlow : null);
+  const hasNativeBack = useBackButton(
+    flow ? exitFlow : dueOpen ? (dueDetail !== null ? closeDueDetail : closeDue) : null,
+  );
 
   if (!initData) {
     return <OpenInTelegramNotice />;
@@ -126,7 +157,12 @@ export default function App() {
           </button>
         )}
         {flow === "practice" && (
-          <PracticeScreen initData={initData} uiLang={uiLang} adsEnabled={adsEnabled} />
+          <PracticeScreen
+            initData={initData}
+            uiLang={uiLang}
+            adsEnabled={adsEnabled}
+            source={practiceSource}
+          />
         )}
         {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} />}
         {flow === "feedback" && <FeedbackScreen initData={initData} uiLang={uiLang} />}
@@ -158,15 +194,39 @@ export default function App() {
   const { data } = state;
   return (
     <>
-      {tab === "home" && (
+      {tab === "home" && dueOpen && (
+        <>
+          {!hasNativeBack && (
+            <button
+              className="btn btn--text flow-back"
+              onClick={dueDetail !== null ? closeDueDetail : closeDue}
+            >
+              {stringsFor(data.ui_lang).backButton}
+            </button>
+          )}
+          <DueScreen
+            initData={initData}
+            uiLang={data.ui_lang}
+            memory={dueMemory.current}
+            detailIndex={dueDetail}
+            onOpen={setDueDetail}
+            onReview={() => startPractice("due")}
+            onPractice={() => startPractice("mixed")}
+          />
+        </>
+      )}
+      {tab === "home" && !dueOpen && (
         <Home
           data={data}
-          onStartPractice={() => setFlow("practice")}
+          onStartPractice={() => startPractice("mixed")}
           onStartExam={() => setFlow("exam")}
           onOpenSettings={() => selectTab("settings")}
+          onOpenDue={() => setDueOpen(true)}
         />
       )}
-      {tab === "questions" && <BrowseScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "questions" && (
+        <QuestionsScreen initData={initData} uiLang={data.ui_lang} memory={questionsMemory.current} />
+      )}
       {tab === "saved" && <MarkedScreen initData={initData} uiLang={data.ui_lang} />}
       {tab === "settings" && (
         <SettingsScreen

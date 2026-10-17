@@ -28,6 +28,7 @@ function renderHome(data: Partial<DashboardResponse> = {}, handlers: Partial<Rec
       onStartPractice={handlers.onStartPractice ?? noop}
       onStartExam={handlers.onStartExam ?? noop}
       onOpenSettings={handlers.onOpenSettings ?? noop}
+      onOpenDue={handlers.onOpenDue ?? noop}
     />,
   );
 }
@@ -60,18 +61,29 @@ describe("Home", () => {
     expect(screen.getByText("12 Fragen zur Wiederholung fällig")).toBeInTheDocument();
   });
 
-  it("starts practice from the review row and the Practice button, and the exam from Exam", () => {
+  it("opens the reviews-due screen from the review row and the due circle", () => {
+    const onOpenDue = vi.fn();
     const onStartPractice = vi.fn();
-    const onStartExam = vi.fn();
-    renderHome({}, { onStartPractice, onStartExam });
+    renderHome({}, { onOpenDue, onStartPractice });
 
     expect(screen.getByText("12 questions due for review")).toBeInTheDocument();
     expect(screen.getByText("Open your review queue")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("home-review"));
+    fireEvent.click(screen.getByTestId("home-due"));
+
+    expect(onOpenDue).toHaveBeenCalledTimes(2);
+    expect(onStartPractice).not.toHaveBeenCalled();
+  });
+
+  it("starts practice from Practice and the exam from Exam", () => {
+    const onStartPractice = vi.fn();
+    const onStartExam = vi.fn();
+    renderHome({}, { onStartPractice, onStartExam });
+
     fireEvent.click(screen.getByRole("button", { name: "Practice" }));
     fireEvent.click(screen.getByRole("button", { name: "Exam" }));
 
-    expect(onStartPractice).toHaveBeenCalledTimes(2);
+    expect(onStartPractice).toHaveBeenCalledTimes(1);
     expect(onStartExam).toHaveBeenCalledTimes(1);
   });
 
@@ -79,7 +91,7 @@ describe("Home", () => {
     const { rerender } = renderHome({ due_count: 1 });
     expect(screen.getByText("1 question due for review")).toBeInTheDocument();
 
-    rerender(<Home data={{ ...baseData, due_count: 0 }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} />);
+    rerender(<Home data={{ ...baseData, due_count: 0 }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} />);
     expect(screen.queryByTestId("home-review")).not.toBeInTheDocument();
   });
 
@@ -97,7 +109,7 @@ describe("Home", () => {
     const { container, rerender } = renderHome();
     expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
 
-    rerender(<Home data={{ ...baseData, ads_enabled: true }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} />);
+    rerender(<Home data={{ ...baseData, ads_enabled: true }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} />);
     const actions = container.querySelector(".home__actions")!;
     expect(actions.compareDocumentPosition(screen.getByTestId("ad-banner"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,

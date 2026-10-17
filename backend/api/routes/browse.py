@@ -40,8 +40,9 @@ Response JSON:
 from __future__ import annotations
 
 import random
+from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,9 +53,27 @@ from backend.core.browse import browse_pool_total, question_at_position
 from backend.core.db import get_session
 from backend.core.marks import is_marked
 from backend.core.models import Attempt, QuestionTranslation, User
+from backend.core.question_list import ListFilter, list_questions
 from backend.core.randomization import generate_perm
 
 router = APIRouter(prefix="/api/questions")
+
+
+@router.get("/list")
+async def list_pool_questions(
+    filter: ListFilter = "all",
+    q: str = Query("", max_length=100),
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The Questions tab: the user's pool in browse order with a status per
+    row. `filter` is all, unseen or seen; `q` searches the catalog number or
+    the German text (see `backend.core.question_list`). `counts` always
+    covers the whole pool, so the filter pills do not change with the search.
+    `index` is the row's browse position, for `GET /browse?index=`.
+    """
+    result = await list_questions(session, user, filter, q)
+    return {"rows": [asdict(row) for row in result.rows], "counts": result.counts}
 
 
 @router.get("/browse")

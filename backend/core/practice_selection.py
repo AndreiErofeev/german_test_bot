@@ -13,6 +13,8 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.browse import pool_scopes
+from backend.core.due import due_questions_stmt, due_queue_stmt
 from backend.core.models import Attempt, Question, SrsState
 
 # Interleave policy: every NEW_QUESTION_EVERY-th practice attempt serves an
@@ -36,9 +38,7 @@ async def pick_next_question(
     onboarding but is handled defensively).
     """
     now = now or datetime.now(tz=UTC)
-    scopes = ["general"]
-    if bundesland:
-        scopes.append(bundesland)
+    scopes = pool_scopes(bundesland)
 
     reviewed_question_ids = select(SrsState.question_id).where(SrsState.user_id == user_id)
 
@@ -64,15 +64,7 @@ async def pick_next_question(
     )
 
     def due_stmt(exclude_last_served: bool):
-        stmt = (
-            select(Question)
-            .join(SrsState, SrsState.question_id == Question.id)
-            .where(
-                SrsState.user_id == user_id,
-                Question.scope.in_(scopes),
-                SrsState.due_at <= now,
-            )
-        )
+        stmt = due_questions_stmt(user_id, scopes, now)
         if exclude_last_served and last_served_id is not None:
             stmt = stmt.where(Question.id != last_served_id)
         return stmt.order_by(SrsState.due_at.asc()).limit(1)
@@ -94,3 +86,14 @@ async def pick_next_question(
         .where(Attempt.user_id == user_id, Attempt.mode == "practice")
     )
     return unseen if attempt_count % NEW_QUESTION_EVERY == 0 else due
+
+
+async def pick_next_due_question(
+    session: AsyncSession,
+    user_id: int,
+    bundesland: str | None,
+    now: datetime | None = None,
+) -> Question | None:
+    """Return the most overdue question of the user's due set, or None when none is due."""
+    stmt = due_queue_stmt(user_id, pool_scopes(bundesland), now or datetime.now(tz=UTC)).limit(1)
+    return (await session.execute(stmt)).scalar_one_or_none()

@@ -9,6 +9,9 @@ const TOKEN_VARS = {
   hint: "--app-hint",
   accent: "--app-accent",
   accentText: "--app-accent-text",
+  statusLearned: "--app-status-learned",
+  statusProgress: "--app-status-progress",
+  statusUnseen: "--app-status-unseen",
   tint: "--app-tint",
   track: "--app-track",
 } as const;
@@ -69,6 +72,16 @@ describe("BG_COLORS tokens", () => {
     expect(contrastRatio(tokens.hint, tokens.bg)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(tokens.bg, tokens.text)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens.text, derivedTokens(tokens).tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(SHADES)("$key/$scheme: status dots >= 3:1 on the page and on a row, and tell apart", ({ tokens }) => {
+    const dots = [tokens.statusLearned, tokens.statusProgress, tokens.statusUnseen];
+    for (const dot of dots) {
+      for (const ground of [tokens.bg, tokens.surface]) {
+        expect(contrastRatio(dot, ground)).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(new Set(dots).size).toBe(3);
   });
 
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {

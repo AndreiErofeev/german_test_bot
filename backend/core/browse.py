@@ -16,11 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.models import Question
 
 # general first (0), the Bundesland scope second (1) - only those two values
-# are ever in the pool (see _pool_scopes), so this is a complete ordering.
-_SCOPE_ORDER = case((Question.scope == "general", 0), else_=1)
+# are ever in the pool (see pool_scopes), so this is a complete ordering.
+SCOPE_ORDER = case((Question.scope == "general", 0), else_=1)
 
 
-def _pool_scopes(bundesland: str | None) -> list[str]:
+def pool_scopes(bundesland: str | None) -> list[str]:
     """Same pool as pick_next_question: general + the user's Bundesland (or
     just general, defensively, if the user has none set yet).
     """
@@ -28,7 +28,7 @@ def _pool_scopes(bundesland: str | None) -> list[str]:
 
 
 async def browse_pool_total(session: AsyncSession, bundesland: str | None) -> int:
-    scopes = _pool_scopes(bundesland)
+    scopes = pool_scopes(bundesland)
     total = await session.scalar(
         select(func.count()).select_from(Question).where(Question.scope.in_(scopes))
     )
@@ -44,11 +44,11 @@ async def question_at_position(
     """
     if index < 1:
         return None
-    scopes = _pool_scopes(bundesland)
+    scopes = pool_scopes(bundesland)
     stmt = (
         select(Question)
         .where(Question.scope.in_(scopes))
-        .order_by(_SCOPE_ORDER, Question.catalog_number)
+        .order_by(SCOPE_ORDER, Question.catalog_number)
         .offset(index - 1)
         .limit(1)
     )

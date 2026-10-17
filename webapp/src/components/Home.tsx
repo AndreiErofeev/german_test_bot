@@ -35,11 +35,13 @@ export function Home({
   onStartPractice,
   onStartExam,
   onOpenSettings,
+  onOpenDue,
 }: {
   data: DashboardResponse;
   onStartPractice: () => void;
   onStartExam: () => void;
   onOpenSettings: () => void;
+  onOpenDue: () => void;
 }) {
   const strings = stringsFor(data.ui_lang);
   const percent = data.has_attempts ? Math.round(data.readiness * 100) : 0;
@@ -65,10 +67,10 @@ export function Home({
           <span className="home__circle-value">{data.streak_days}</span>
           <span className="home__circle-label">{strings.homeStreakLabel}</span>
         </div>
-        <div className="home__circle home__circle--accent" data-testid="home-due">
+        <button className="home__circle home__circle--accent" onClick={onOpenDue} data-testid="home-due">
           <span className="home__circle-value">{data.due_count}</span>
           <span className="home__circle-label">{strings.homeDueLabel}</span>
-        </div>
+        </button>
       </div>
 
       <section className="home__explored" data-testid="home-explored">
@@ -98,7 +100,7 @@ export function Home({
       </section>
 
       {data.due_count > 0 && (
-        <button className="home__review" onClick={onStartPractice} data-testid="home-review">
+        <button className="home__review" onClick={onOpenDue} data-testid="home-review">
           <span className="home__review-body">
             <svg className="home__review-icon" viewBox="0 0 22 22" aria-hidden="true">
               <path d="M15.58 1.83 19.25 5.5M2.75 10.08C2.14 7.9 2.43 5.56 3.55 3.58 4.66 1.6 6.52.15 8.71-.46c2.19-.61 4.53-.32 6.5.8 1.98 1.12 3.43 2.97 4.04 5.16l-3.67 3.67M6.42 20.17 2.75 16.5m16.5-4.58c.61 2.19.32 4.53-.8 6.5a8.3 8.3 0 0 1-2.18 2.53c-.89.7-1.9 1.2-2.98 1.5-2.19.61-4.53.32-6.51-.8a8.2 8.2 0 0 1-4.03-5.16l3.67-3.67" />

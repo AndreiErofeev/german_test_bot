@@ -17,6 +17,8 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.browse import pool_scopes
+from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
 
@@ -79,10 +81,6 @@ class Dashboard:
     explored_count: int
 
 
-def _pool_scopes(bundesland: str | None) -> list[str]:
-    return ["general", bundesland] if bundesland else ["general"]
-
-
 def _truncate(text: str, limit: int = TEXT_TRUNCATE) -> str:
     if len(text) <= limit:
         return text
@@ -112,7 +110,7 @@ async def build_dashboard(
     session: AsyncSession, user: User, now: datetime | None = None
 ) -> Dashboard:
     now = now or datetime.now(tz=UTC)
-    scopes = _pool_scopes(user.bundesland)
+    scopes = pool_scopes(user.bundesland)
 
     pool_rows = (
         await session.execute(
@@ -137,13 +135,7 @@ async def build_dashboard(
             .where(SrsState.user_id == user.id, SrsState.question_id.in_(pool_ids))
         )
         due_count = await session.scalar(
-            select(func.count())
-            .select_from(SrsState)
-            .where(
-                SrsState.user_id == user.id,
-                SrsState.question_id.in_(pool_ids),
-                SrsState.due_at <= now,
-            )
+            select(func.count()).select_from(due_questions_stmt(user.id, scopes, now).subquery())
         )
     coverage = (coverage_count or 0) / pool_size if pool_size else 0.0
 
