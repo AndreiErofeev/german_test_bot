@@ -9,46 +9,47 @@ Sources: `webapp/src/components/`, `backend/bot/handlers/`, `backend/core/exam.p
 ```mermaid
 flowchart TD
     S["/start: UI language, translation language, Bundesland"] --> H["Home tab"]
-    H --- T["Other tabs<br/>Questions: all 310, search, filters, status dots (read-only)<br/>Saved: bookmarked questions<br/>Settings: language, Land, translations, reminder, auto-mark"]
+    H --- T["Other tabs<br/>Questions: all 310, search, Seen/Unseen filters, progress circles (read-only)<br/>Saved: bookmarked questions<br/>Settings: language, Land, translations, reminder, auto-mark"]
 
-    H --> P["Practice<br/>feedback after each answer<br/>wrong answers auto-saved (setting)"]
-    H --> D["Reviews due<br/>list, then due-only practice"]
-    H --> E["Exam<br/>33 questions (30 general + 3 Land)<br/>60 min, no feedback"]
+    H --> P["Practice<br/>feedback and progress circles after each answer<br/>wrong answers auto-saved (setting)<br/>never ends: when nothing is new or due, serves the other questions"]
+    H --> D["Reviews due<br/>list, then due-only practice (ends when none is due)"]
+    H --> E["Exam<br/>33 questions (30 general + 3 Land)<br/>60 min, no feedback, no circles"]
 
-    P --> SRS[("SRS update + attempt")]
+    P --> SRS[("SRS update + practice attempt")]
     D --> SRS
     E --> R{"17 or more correct?"}
     R -->|yes| Pass["Passed + missed list"]
     R -->|no| Fail["Failed + missed list"]
-    E --> A[("Attempts only, no SRS update")]
+    E --> A[("Exam attempts only: no SRS, streak or circle change<br/>not Seen, not explored")]
 
-    SRS --> Stats["Home stats: readiness, due count, streak"]
+    SRS --> Stats["Home stats: readiness, due count, streak, explored"]
     A --> Stats
 ```
 
 Bot commands: `/exam`, `/stats`, `/reminder`, `/language`, `/land`, `/translations`, `/feedback`, `/delete_me`.
 
-## 2. Question status (SM-2-lite)
+## 2. Question status (progress circles)
 
-Solid arrow = correct, dotted = wrong (resets the streak, ease −0.2).
+Solid arrow = correct, dotted = wrong (resets the streak, ease −0.2, on any day). Only practice answers count. A correct answer adds 1 step only on a new Europe/Berlin calendar day; other correct answers that day change nothing.
 
 Sources: `backend/core/srs.py`, `backend/core/question_status.py`, `backend/core/practice_selection.py`.
 
 ```mermaid
 flowchart LR
-    N(["Not seen"]) -->|correct| R1
+    N(["Not seen ⚪⚪⚪<br/>no practice answer"]) -->|correct| R1
     N -->|wrong| R0
-    R0["In progress<br/>0 correct in a row<br/>due now"] -->|correct| R1
-    R1["In progress<br/>1 correct in a row<br/>due in 1 day"] -->|correct| R2
-    R2["In progress<br/>2 correct in a row<br/>due in 6 days"] -->|correct| L
-    L(["Learned<br/>3+ correct in a row<br/>due in 15+ days"]) -->|"correct: interval × ease"| L
+    R0["In progress 🔴⚪⚪<br/>last answer wrong<br/>due now"] -->|correct| R1
+    R1["In progress 🟢⚪⚪<br/>streak 1<br/>due at start of next Berlin day"] -->|"correct, later day"| R2
+    R2["In progress 🟢🟢⚪<br/>streak 2<br/>due at start of next Berlin day"] -->|"correct, later day"| L
+    L(["Learned 🟢🟢🟢<br/>streak 3 or more<br/>due in 3 days"]) -->|"correct, later day: interval × ease"| L
     R1 -. wrong .-> R0
     R2 -. wrong .-> R0
     L -. wrong .-> R0
 ```
 
-- **Learned** = last answer correct and interval ≥ 7 days → 3 correct answers in a row. Practice shows a seen question again only when due, so this takes at least about 7 days (day 0, 1, 7). Also 3 at the ease floor 1.3 (6 × 1.3 ≈ 8 days).
-- Practice: 1 question in 4 is new, the rest are the most overdue reviews.
+- **Learned** = streak ≥ 3. Correct answers on day 0, 1 and 2 → Learned on day 2.
+- A wrong answer resets the day marker: wrong, then correct on the same day → streak 1.
+- Home practice: 1 question in 4 is new, the rest are the most overdue reviews. When nothing is new or due: lowest streak first (🔴, 1, 2), then Learned with the oldest review first. Never the question just answered (except in a 1-question pool). So Home practice never ends while the pool has questions.
 
 ## 3. Readiness
 
