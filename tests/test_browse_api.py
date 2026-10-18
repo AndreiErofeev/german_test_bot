@@ -608,3 +608,30 @@ async def test_browse_carries_the_circles_of_the_question(
     body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
 
     assert (body["status"], body["streak"], body["last_wrong"]) == expected
+
+
+async def test_browse_ignores_an_exam_answer_so_the_question_can_still_be_practised(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland=None)
+    db_session.add(
+        Attempt(
+            user_id=user.id, question_id=question.id, mode="exam", chosen_option=1, is_correct=False
+        )
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
+
+    assert (body["chosen_index"], body["correct_index"]) == (None, None)
+    answer = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers=headers,
+    )
+    assert answer.status_code == 200
+    body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
+    assert (body["chosen_index"], body["correct_index"]) == (0, 0)

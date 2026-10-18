@@ -7,8 +7,8 @@ same pool as `backend.core.practice_selection.pick_next_question`, but
 ordered rather than SRS-selected (see `backend.core.browse`). Reuses
 `question_payload` (`backend.api.routes.practice`) for the question body so
 the display permutation and translation alignment stay consistent with
-practice, and includes the user's last `Attempt` on that question (any mode)
-so the client can restore red/green/grey answer state - both `chosen_index`
+practice, and includes the user's last practice `Attempt` on that question (exam
+answers stay separate) so the client can restore red/green/grey answer state - both `chosen_index`
 and `correct_index` are `null` for a question the user has never answered
 (never leaking the answer before they've tried it).
 
@@ -30,7 +30,7 @@ Response JSON:
   "marked": false,          # issue #32
   "status": "learned", "streak": 3, "last_wrong": false,  # progress circles, as in practice
   "index": 55, "total": 310,
-  "chosen_index": 2 | null, # the user's last Attempt.chosen_option here, or null if never answered
+  "chosen_index": 2 | null, # last practice Attempt.chosen_option, or null if never practised
   "correct_index": 0 | null # only set alongside chosen_index - null (not leaked) when untouched
 }
 ```
@@ -108,7 +108,11 @@ async def browse_question(
 
     last_attempt = await session.scalar(
         select(Attempt)
-        .where(Attempt.user_id == user.id, Attempt.question_id == question.id)
+        .where(
+            Attempt.user_id == user.id,
+            Attempt.question_id == question.id,
+            Attempt.mode == "practice",
+        )
         .order_by(Attempt.id.desc())
         .limit(1)
     )
