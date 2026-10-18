@@ -36,6 +36,24 @@ test.describe("practice", () => {
   });
 });
 
+test.describe("practice progress circles", () => {
+  test("the card shows the circles before the answer and the answer's circles after it", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Practice", exact: true }).click();
+    await expect(page.locator(".option-button")).toHaveCount(4);
+    await expect(page.locator(".practice-screen .progress-circles")).toBeVisible();
+
+    const first = page.locator(".option-button").first();
+    await first.click();
+    await expect(page.locator(".option-button--correct")).toHaveCount(1);
+    const correct = await first.evaluate((el) => el.classList.contains("option-button--correct"));
+
+    await expect(page.locator(".practice-screen .progress-circles")).toHaveAccessibleName(
+      correct ? /^(1 of 3 correct|2 of 3 correct|Learned)$/ : "Last answer wrong",
+    );
+  });
+});
+
 test.describe("practice translate toggle", () => {
   test("Translate on shows the translation on the current card, off hides it", async ({ page }) => {
     await page.goto("/");
