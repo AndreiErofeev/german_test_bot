@@ -128,7 +128,6 @@ export interface BrowseResponse extends QuestionPayload, QuestionProgress {
 
 // Mirrors GET /api/questions/list (backend/api/routes/browse.py). `index` is
 // the row's browse position, for fetchBrowseQuestion.
-export type QuestionStatus = "not_seen" | "in_progress" | "learned";
 export type QuestionFilter = "all" | "unseen" | "seen";
 
 export interface QuestionRowData extends QuestionProgress {
