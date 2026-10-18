@@ -1007,6 +1007,7 @@ body {
   --c-status-learned: var(--app-status-learned, #257a51);
   --c-status-progress: var(--app-status-progress, #a66c0a);
   --c-status-unseen: var(--app-status-unseen, #7d786c);
+  --c-status-wrong: var(--app-status-wrong, #c62f2a);
 }
 
 /* data-scheme is set by applyBgColor from Telegram's scheme (not the OS) */
@@ -1014,6 +1015,7 @@ body {
   --c-status-learned: var(--app-status-learned, #4cc38a);
   --c-status-progress: var(--app-status-progress, #e0a63a);
   --c-status-unseen: var(--app-status-unseen, #9a968c);
+  --c-status-wrong: var(--app-status-wrong, #ff6b6b);
 }
 
 .status-dot {
@@ -1034,6 +1036,31 @@ body {
 
 .status-dot--not_seen {
   border-color: var(--c-status-unseen);
+}
+
+/* Progress circles: green per streak step, red after a wrong answer, grey ring otherwise. */
+.progress-circles {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.progress-circles__circle {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-status-unseen);
+}
+
+.progress-circles__circle--correct {
+  border-color: var(--c-status-learned);
+  background: var(--c-status-learned);
+}
+
+.progress-circles__circle--wrong {
+  border-color: var(--c-status-wrong);
+  background: var(--c-status-wrong);
 }
 
 .questions {

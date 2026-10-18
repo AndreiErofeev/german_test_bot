@@ -12,6 +12,7 @@ const TOKEN_VARS = {
   statusLearned: "--app-status-learned",
   statusProgress: "--app-status-progress",
   statusUnseen: "--app-status-unseen",
+  statusWrong: "--app-status-wrong",
   tint: "--app-tint",
   track: "--app-track",
 } as const;
@@ -82,6 +83,16 @@ describe("BG_COLORS tokens", () => {
       }
     }
     expect(new Set(dots).size).toBe(3);
+  });
+
+  it.each(SHADES)("$key/$scheme: progress circles (green, red, grey) >= 3:1 on the page and on a row, and tell apart", ({ tokens }) => {
+    const circles = [tokens.statusLearned, tokens.statusWrong, tokens.statusUnseen];
+    for (const circle of circles) {
+      for (const ground of [tokens.bg, tokens.surface]) {
+        expect(contrastRatio(circle, ground)).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(new Set(circles).size).toBe(3);
   });
 
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {
