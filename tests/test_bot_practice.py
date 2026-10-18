@@ -6,7 +6,7 @@ formatting logic.
 """
 
 import asyncio
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -19,7 +19,12 @@ from aiogram.methods import (
 )
 from sqlalchemy import select
 
-from backend.bot.handlers.practice import format_answer_reveal, format_question_text, send_question
+from backend.bot.handlers.practice import (
+    format_answer_reveal,
+    format_circles,
+    format_question_text,
+    send_question,
+)
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
@@ -32,6 +37,7 @@ from backend.core.models import (
     SrsState,
     User,
 )
+from backend.core.question_status import question_progress
 from backend.core.reminders import REMINDER_HOUR_CHOICES
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
@@ -1733,3 +1739,58 @@ async def test_second_tap_on_the_just_answered_question_gets_a_neutral_toast(
     toast = bot.session.calls[-1].text
     assert toast == "Already answered."
     assert toast != t("en", "question_stale")
+
+
+# --- progress circles under the answer feedback ---------------------------------
+
+
+@pytest.mark.parametrize(
+    ("reps", "expected"),
+    [(None, "⚪⚪⚪"), (0, "🔴⚪⚪"), (1, "🟢⚪⚪"), (2, "🟢🟢⚪"), (3, "🟢🟢🟢"), (5, "🟢🟢🟢")],
+)
+def test_format_circles_shows_the_five_states(reps, expected):
+    assert format_circles(question_progress(reps)) == expected
+
+
+@pytest.mark.parametrize(
+    ("prior_reps", "stepped_today", "chosen", "expected"),
+    [
+        (None, False, 1, "🔴⚪⚪"),  # first answer wrong
+        (None, False, 0, "🟢⚪⚪"),  # first answer correct
+        (1, True, 0, "🟢⚪⚪"),  # second correct answer on the same day: no step
+        (1, False, 0, "🟢🟢⚪"),
+        (2, False, 0, "🟢🟢🟢"),  # learned
+        (3, False, 1, "🔴⚪⚪"),  # a wrong answer resets a learned question
+    ],
+)
+async def test_answer_feedback_ends_with_the_circles_after_the_answer(
+    db_session, db_sessionmaker, prior_reps, stepped_today, chosen, expected
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session)
+    if prior_reps is not None:
+        now = datetime.now(tz=UTC)
+        db_session.add(
+            SrsState(
+                user_id=user.id,
+                question_id=question.id,
+                reps=prior_reps,
+                due_at=now,
+                last_reviewed_at=now if stepped_today else now - timedelta(days=2),
+            )
+        )
+        await db_session.commit()
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10,
+            data=f"ans:{question.id}:{chosen}:0123", text="...",
+        ),
+    )
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert edits[0].text.endswith("\n\n" + expected)
+    await bot.session.close()
