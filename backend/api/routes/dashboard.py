@@ -36,7 +36,7 @@ Response JSON:
                                # it's several entries, so a dedicated
                                # boolean (from the same query as streak_days)
                                # stays a single direct signal either way.
-  "explored_count": 12,        # pool questions with >=1 attempt, any mode
+  "explored_count": 12,        # pool questions with >=1 practice attempt
                                # (the Home "Questions explored" progress bar)
   "bundesland": null,          # the authed user's Bundesland, str | null
                                # (issue #20, UX review F7) - the Mini App

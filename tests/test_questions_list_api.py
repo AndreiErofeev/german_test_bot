@@ -167,6 +167,28 @@ async def test_filter_unseen_and_seen_keep_counts_of_the_whole_pool(client, db_s
     assert seen["rows"][0]["index"] == 2
 
 
+async def test_a_question_answered_only_in_an_exam_is_unseen(client, db_session, authed):
+    user = await _user(db_session)
+    practised, exam_only = await _q(db_session, 1), await _q(db_session, 2)
+    await _answer(db_session, user, practised, correct=True, reps=1)
+    db_session.add(
+        Attempt(
+            user_id=user.id, question_id=exam_only.id, mode="exam",
+            chosen_option=0, is_correct=True, answered_at=NOW,
+        )
+    )
+    await db_session.commit()
+
+    unseen = await _get(client, authed, filter="unseen")
+    dash = (await client.get("/api/me/dashboard", headers=authed)).json()
+
+    assert [r["question_id"] for r in unseen["rows"]] == [exam_only.id]
+    row = unseen["rows"][0]
+    assert (row["status"], row["streak"], row["last_wrong"]) == ("not_seen", 0, False)
+    assert unseen["counts"] == {"all": 2, "unseen": 1, "seen": 1}
+    assert dash["explored_count"] == 1
+
+
 async def test_unknown_filter_is_rejected(client, db_session, authed):
     await _user(db_session)
 

@@ -1,7 +1,8 @@
 """The Questions tab list: the user's pool in browse order, each row with a
-status, filtered by seen/unseen and by a search text. The pool is the same as
-``backend.core.browse`` and ``backend.core.dashboard`` (general questions plus
-the user's Bundesland), so "seen" equals the dashboard's ``explored_count``.
+status, filtered by seen/unseen (practice answers only) and by a search
+text. The pool is the same as ``backend.core.browse`` and
+``backend.core.dashboard`` (general questions plus the user's Bundesland),
+so "seen" equals the dashboard's ``explored_count``.
 """
 
 from __future__ import annotations
@@ -101,15 +102,19 @@ async def list_questions(
     )
     ids = [q.id for q in questions]
 
-    last_correct: dict[int, bool] = {}
-    if ids:
-        last_attempts = await session.execute(
-            select(Attempt.question_id, Attempt.is_correct)
-            .where(Attempt.user_id == user.id, Attempt.question_id.in_(ids))
-            .distinct(Attempt.question_id)
-            .order_by(Attempt.question_id, Attempt.id.desc())
+    practised = set(
+        (
+            await session.execute(
+                select(Attempt.question_id).where(
+                    Attempt.user_id == user.id,
+                    Attempt.mode == "practice",
+                    Attempt.question_id.in_(ids),
+                )
+            )
         )
-        last_correct = {question_id: correct for question_id, correct in last_attempts.all()}
+        .scalars()
+        .all()
+    )
     streaks = dict(
         (
             await session.execute(
@@ -135,7 +140,7 @@ async def list_questions(
     rows: list[QuestionRowData] = []
     seen_count = 0
     for position, question in enumerate(questions, start=1):
-        seen = question.id in last_correct
+        seen = question.id in practised
         seen_count += seen
         if list_filter == "seen" and not seen:
             continue

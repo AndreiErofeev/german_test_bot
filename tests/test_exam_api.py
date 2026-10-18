@@ -428,6 +428,41 @@ async def test_exam_answer_records_attempt_with_no_srs_row(
     assert exam_session.answers == {"0": 0}
 
 
+async def test_exam_answer_leaves_the_practice_streak_and_circles_unchanged(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    reviewed = datetime(2026, 7, 9, 12, 0, tzinfo=UTC)
+    db_session.add(
+        SrsState(
+            user_id=user.id, question_id=questions[0].id, reps=2, interval_days=1,
+            due_at=reviewed + timedelta(days=1), last_reviewed_at=reviewed,
+        )
+    )
+    await db_session.commit()
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    response = await client.post(
+        "/api/exam/answer",
+        json={"session_id": exam_session.id, "index": 0, "chosen_index": 1},  # wrong
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+    assert response.status_code == 200
+
+    state = (await db_session.execute(select(SrsState))).scalar_one()
+    await db_session.refresh(state)
+    assert (state.reps, state.last_reviewed_at, state.due_at) == (
+        2, reviewed, reviewed + timedelta(days=1),
+    )
+    rows = (
+        await client.get("/api/questions/list", headers=_auth_headers(AUTH_TG_ID))
+    ).json()["rows"]
+    row = next(r for r in rows if r["question_id"] == questions[0].id)
+    assert (row["streak"], row["last_wrong"]) == (2, False)
+
+
 async def test_exam_answer_duplicate_index_is_409_and_not_rerecorded(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
