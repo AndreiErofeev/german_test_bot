@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchBrowseQuestion, fetchQuestionList } from "../api";
 import type { QuestionListResponse, QuestionRowData } from "../types";
@@ -76,12 +76,28 @@ describe("QuestionsScreen", () => {
     expect(screen.getByRole("button", { name: "All · 310" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Seen · 53" })).toBeInTheDocument();
-    expect(screen.getByText("Learned")).toBeInTheDocument();
-    expect(screen.getByText("In progress")).toBeInTheDocument();
-    expect(screen.getByText("Not seen")).toBeInTheDocument();
     expect(screen.getByText("BY #1")).toBeInTheDocument();
     expect(screen.getByText("Welche Partei?")).toBeInTheDocument();
     expect(fetchQuestionList).toHaveBeenCalledWith("init", "all", "");
+  });
+
+  it("explains the five circle states in the legend, from not started to learned", async () => {
+    const { container } = renderScreen();
+    await screen.findByText("General #43");
+
+    const legend = screen.getByRole("list", { name: "Status" });
+    const items = within(legend).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Not started",
+      "Last answer wrong",
+      "1 of 3 correct",
+      "2 of 3 correct",
+      "Learned",
+    ]);
+    const filled = [...container.querySelectorAll(".questions__legend .progress-circles")].map(
+      (group) => group.querySelectorAll(".progress-circles__circle--correct, .progress-circles__circle--wrong").length,
+    );
+    expect(filled).toEqual([0, 1, 1, 2, 3]);
   });
 
   it("names the progress circles of a row for assistive technology", async () => {

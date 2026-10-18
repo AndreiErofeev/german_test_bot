@@ -1168,12 +1168,6 @@ body {
   gap: 5px;
 }
 
-.questions__legend .status-dot {
-  width: 7px;
-  height: 7px;
-  border-width: 1.2px;
-}
-
 .questions__list {
   flex: 1;
   min-height: 0;
