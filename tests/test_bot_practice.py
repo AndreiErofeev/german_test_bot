@@ -162,8 +162,8 @@ async def test_correct_answer_marks_choice_and_records_attempt(db_session, db_se
 async def test_answer_updates_the_srs_state_for_that_question(db_session, db_sessionmaker):
     # The bot's answer must feed the scheduler, not only log an Attempt:
     # pick_next_question reads srs_state, and the Mini App writes the same
-    # row (tests/test_practice_api.py). First correct answer -> reps 1,
-    # interval FIRST_INTERVAL (1 day).
+    # row (tests/test_practice_api.py). First correct answer -> streak 1,
+    # due at the start of the next Berlin day.
     question = await _seed_question(db_session)
     user = await _seed_user(db_session)
     bot = make_bot()
