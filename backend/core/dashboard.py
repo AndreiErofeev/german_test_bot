@@ -11,19 +11,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.berlin_time import BERLIN_TZ
 from backend.core.browse import pool_scopes
 from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
-
-# Calendar days (streak, reminders) are Europe/Berlin days.
-BERLIN_TZ = ZoneInfo("Europe/Berlin")
 
 # Recent-accuracy window (design §6): fraction correct over the user's last
 # N attempts, any mode.
@@ -77,7 +74,7 @@ class Dashboard:
     # UX review F7): the Mini App's cold-start signal to show an encouraging
     # empty state instead of a demoralizing 0% readiness hero.
     has_attempts: bool
-    # Pool questions with at least one attempt, any mode (Home progress bar).
+    # Pool questions with at least one practice attempt (Home progress bar).
     explored_count: int
 
 
@@ -126,7 +123,9 @@ async def build_dashboard(
     if pool_ids:
         explored_count = await session.scalar(
             select(func.count(func.distinct(Attempt.question_id))).where(
-                Attempt.user_id == user.id, Attempt.question_id.in_(pool_ids)
+                Attempt.user_id == user.id,
+                Attempt.mode == "practice",
+                Attempt.question_id.in_(pool_ids),
             )
         )
         coverage_count = await session.scalar(

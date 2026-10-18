@@ -60,7 +60,7 @@ async def _user(db_session, bundesland="BY") -> User:
     return user
 
 
-async def _answer(db_session, user, question, correct, interval=0):
+async def _answer(db_session, user, question, correct, reps=0):
     db_session.add(
         Attempt(
             user_id=user.id,
@@ -74,7 +74,7 @@ async def _answer(db_session, user, question, correct, interval=0):
         SrsState(
             user_id=user.id,
             question_id=question.id,
-            interval_days=interval,
+            reps=reps,
             due_at=NOW,
         )
     )
@@ -114,6 +114,8 @@ async def test_list_rows_follow_pool_order_and_carry_the_contract(client, db_ses
         "catalog_number": 1,
         "text_de": "G eins",
         "status": "not_seen",
+        "streak": 0,
+        "last_wrong": False,
         "marked": False,
     }
     assert [r["index"] for r in body["rows"]] == [1, 2, 3]
@@ -124,9 +126,9 @@ async def test_status_and_counts_follow_the_attempt_history(client, db_session, 
     user = await _user(db_session)
     never, wrong, early, learned, lapsed = [await _q(db_session, n) for n in range(1, 6)]
     await _answer(db_session, user, wrong, correct=False)
-    await _answer(db_session, user, early, correct=True, interval=1)
-    await _answer(db_session, user, learned, correct=True, interval=15)
-    await _answer(db_session, user, lapsed, correct=False, interval=0)
+    await _answer(db_session, user, early, correct=True, reps=2)
+    await _answer(db_session, user, learned, correct=True, reps=3)
+    await _answer(db_session, user, lapsed, correct=False, reps=0)
     db_session.add(QuestionMark(user_id=user.id, question_id=wrong.id))
     await db_session.commit()
 
@@ -138,31 +140,22 @@ async def test_status_and_counts_follow_the_attempt_history(client, db_session, 
     assert by_id[early.id]["status"] == "in_progress"
     assert by_id[learned.id]["status"] == "learned"
     assert by_id[lapsed.id]["status"] == "in_progress"
+    circles = {r["question_id"]: (r["streak"], r["last_wrong"]) for r in body["rows"]}
+    assert circles == {
+        never.id: (0, False),
+        wrong.id: (0, True),
+        early.id: (2, False),
+        learned.id: (3, False),
+        lapsed.id: (0, True),
+    }
     assert by_id[wrong.id]["marked"] is True
     assert body["counts"] == {"all": 5, "unseen": 1, "seen": 4}
-
-
-async def test_last_attempt_decides_correctness(client, db_session, authed):
-    user = await _user(db_session)
-    q = await _q(db_session, 1)
-    await _answer(db_session, user, q, correct=True, interval=15)
-    db_session.add(
-        Attempt(
-            user_id=user.id, question_id=q.id, chosen_option=1, is_correct=False,
-            answered_at=NOW,
-        )
-    )
-    await db_session.commit()
-
-    body = await _get(client, authed)
-
-    assert body["rows"][0]["status"] == "in_progress"
 
 
 async def test_filter_unseen_and_seen_keep_counts_of_the_whole_pool(client, db_session, authed):
     user = await _user(db_session)
     a, b, c = [await _q(db_session, n) for n in (1, 2, 3)]
-    await _answer(db_session, user, b, correct=True, interval=1)
+    await _answer(db_session, user, b, correct=True, reps=1)
 
     unseen = await _get(client, authed, filter="unseen")
     seen = await _get(client, authed, filter="seen")
@@ -172,6 +165,28 @@ async def test_filter_unseen_and_seen_keep_counts_of_the_whole_pool(client, db_s
     assert unseen["counts"] == seen["counts"] == {"all": 3, "unseen": 2, "seen": 1}
     # the index addresses the browse order of the whole pool, not the filter
     assert seen["rows"][0]["index"] == 2
+
+
+async def test_a_question_answered_only_in_an_exam_is_unseen(client, db_session, authed):
+    user = await _user(db_session)
+    practised, exam_only = await _q(db_session, 1), await _q(db_session, 2)
+    await _answer(db_session, user, practised, correct=True, reps=1)
+    db_session.add(
+        Attempt(
+            user_id=user.id, question_id=exam_only.id, mode="exam",
+            chosen_option=0, is_correct=True, answered_at=NOW,
+        )
+    )
+    await db_session.commit()
+
+    unseen = await _get(client, authed, filter="unseen")
+    dash = (await client.get("/api/me/dashboard", headers=authed)).json()
+
+    assert [r["question_id"] for r in unseen["rows"]] == [exam_only.id]
+    row = unseen["rows"][0]
+    assert (row["status"], row["streak"], row["last_wrong"]) == ("not_seen", 0, False)
+    assert unseen["counts"] == {"all": 2, "unseen": 1, "seen": 1}
+    assert dash["explored_count"] == 1
 
 
 async def test_unknown_filter_is_rejected(client, db_session, authed):
@@ -188,7 +203,7 @@ async def test_seen_count_equals_dashboard_explored_count(client, db_session, au
     by = await _q(db_session, 1, "BY")
     other = await _q(db_session, 1, "BE")
     for q in (g, by, other):
-        await _answer(db_session, user, q, correct=True, interval=1)
+        await _answer(db_session, user, q, correct=True, reps=1)
     # a second attempt on the same question must not count twice
     await _answer_again(db_session, user, g)
 

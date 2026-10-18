@@ -261,6 +261,8 @@ describe("App practice translate toggle and Settings", () => {
       options: [{ index: 0, text: "A" }],
       translation: { text: "Вопрос?", options: [{ index: 0, text: "Б" }] },
       image_url: null,
+      streak: 0,
+      last_wrong: false,
       marked: false,
       show_translations: true,
       translation_lang: "ru",
@@ -345,7 +347,7 @@ describe("App navigation", () => {
   describe("reviews due", () => {
     const dueRows = {
       questions: [
-        { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Erste Frage?", status: "not_seen" as const, marked: false },
+        { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Erste Frage?", streak: 0, last_wrong: false, marked: false },
       ],
     };
 

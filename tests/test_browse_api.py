@@ -11,7 +11,14 @@ from sqlalchemy import select
 
 from backend.core.config import get_settings
 from backend.core.db import get_session
-from backend.core.models import Attempt, Question, QuestionMark, QuestionTranslation, User
+from backend.core.models import (
+    Attempt,
+    Question,
+    QuestionMark,
+    QuestionTranslation,
+    SrsState,
+    User,
+)
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
 
@@ -574,3 +581,57 @@ async def test_answering_a_browsed_question_reuses_practice_answer_and_is_visibl
     body = browse_response.json()
     assert body["chosen_index"] == 1
     assert body["correct_index"] == 0
+
+
+@pytest.mark.parametrize(
+    ("reps", "expected"),
+    [(None, ("not_seen", 0, False)), (0, ("in_progress", 0, True)), (4, ("learned", 3, False))],
+)
+async def test_browse_carries_the_circles_of_the_question(
+    app, client, db_session, db_sessionmaker, fake_bot_token, reps, expected
+):
+    from datetime import UTC, datetime
+
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session, catalog_number=1, scope="general")
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
+    if reps is not None:
+        db_session.add(
+            SrsState(
+                user_id=user.id, question_id=question.id, reps=reps,
+                due_at=datetime.now(tz=UTC),
+            )
+        )
+        await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
+
+    assert (body["status"], body["streak"], body["last_wrong"]) == expected
+
+
+async def test_browse_ignores_an_exam_answer_so_the_question_can_still_be_practised(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)  # correct_index=0
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland=None)
+    db_session.add(
+        Attempt(
+            user_id=user.id, question_id=question.id, mode="exam", chosen_option=1, is_correct=False
+        )
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
+
+    assert (body["chosen_index"], body["correct_index"]) == (None, None)
+    answer = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},
+        headers=headers,
+    )
+    assert answer.status_code == 200
+    body = (await client.get("/api/questions/browse?index=1", headers=headers)).json()
+    assert (body["chosen_index"], body["correct_index"]) == (0, 0)

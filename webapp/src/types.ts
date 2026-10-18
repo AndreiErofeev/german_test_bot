@@ -53,8 +53,15 @@ export interface QuestionPayload {
   image_url: string | null;
 }
 
-// `marked` (issue #32) rides alongside QuestionPayload rather than on it -
-// QuestionPayload is also used by the exam routes, which never mark.
+// A question's progress circles: `streak` 0-3 greens, `last_wrong` = one red.
+export interface QuestionProgress {
+  streak: number;
+  last_wrong: boolean;
+}
+
+// `marked` (issue #32) and the progress ride alongside QuestionPayload rather
+// than on it - QuestionPayload is also used by the exam routes, which never
+// mark and show no progress.
 export type PracticeNextResponse =
   | { no_more: true }
   | ({
@@ -62,16 +69,16 @@ export type PracticeNextResponse =
       marked: boolean;
       show_translations: boolean; // the user's flag; the translation in the payload is shown only when true
       translation_lang: string | null;
-    } & QuestionPayload);
+    } & QuestionPayload &
+      QuestionProgress);
 
 // GET /api/practice/due (backend/api/routes/practice.py).
-export interface DueQuestion {
+export interface DueQuestion extends QuestionProgress {
   question_id: number;
   index: number; // browse position, for fetchBrowseQuestion
   scope: string;
   catalog_number: number;
   text_de: string;
-  status: QuestionStatus;
   marked: boolean;
 }
 
@@ -111,7 +118,7 @@ export type SettingsPatch = Partial<{
 // (issue #33). `chosen_index`/`correct_index` are both null for a question
 // the user has never answered - the client renders no marker (grey) in that
 // case rather than leaking the correct option early.
-export interface BrowseResponse extends QuestionPayload {
+export interface BrowseResponse extends QuestionPayload, QuestionProgress {
   marked: boolean;
   index: number;
   total: number;
@@ -121,16 +128,14 @@ export interface BrowseResponse extends QuestionPayload {
 
 // Mirrors GET /api/questions/list (backend/api/routes/browse.py). `index` is
 // the row's browse position, for fetchBrowseQuestion.
-export type QuestionStatus = "not_seen" | "in_progress" | "learned";
 export type QuestionFilter = "all" | "unseen" | "seen";
 
-export interface QuestionRowData {
+export interface QuestionRowData extends QuestionProgress {
   question_id: number;
   index: number;
   scope: string;
   catalog_number: number;
   text_de: string;
-  status: QuestionStatus;
   marked: boolean;
 }
 
@@ -157,7 +162,7 @@ export interface ExplanationPayload {
   hint: string;
 }
 
-export interface PracticeAnswerResponse {
+export interface PracticeAnswerResponse extends QuestionProgress {
   is_correct: boolean;
   correct_index: number;
   explanation: ExplanationPayload | null;

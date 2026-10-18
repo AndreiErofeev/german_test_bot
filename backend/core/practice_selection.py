@@ -1,9 +1,12 @@
-"""Practice-question selection (issue #7 SM-2-lite).
+"""Practice-question selection.
 
 Interleaves two buckets from the user's pool (general + their Bundesland):
 questions with no srs_state row yet ("unseen"), and srs_state rows whose
 due_at has passed ("due reviews", most overdue first). Neither bucket may
 starve the other while both are non-empty — see NEW_QUESTION_EVERY below.
+When both are empty, the other practised questions are served (lowest streak
+first, then learned ones, oldest review first), so Home practice never ends
+while the pool has questions.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.browse import pool_scopes
 from backend.core.due import due_questions_stmt, due_queue_stmt
 from backend.core.models import Attempt, Question, SrsState
+from backend.core.question_status import LEARNED_STREAK
 
 # Interleave policy: every NEW_QUESTION_EVERY-th practice attempt serves an
 # unseen question (when one is available); the rest serve the most-overdue
@@ -51,11 +55,10 @@ async def pick_next_question(
     )
     unseen = (await session.execute(unseen_stmt)).scalar_one_or_none()
 
-    # issue #27: a just-answered question shouldn't win the due bucket again
-    # on the very next pick (a wrong answer resets its due_at to "now", so it
-    # would otherwise dominate every non-unseen turn). Exclude the most
-    # recently served practice question from the candidate set, unless doing
-    # so would leave nothing else in the whole pool to serve.
+    # A just-answered question shouldn't win the due bucket again on the very
+    # next pick (a wrong answer resets its due_at to "now", so it would
+    # otherwise dominate every non-unseen turn). It comes back only when
+    # nothing else in the whole pool is left (see _pick_not_due).
     last_served_id = await session.scalar(
         select(Attempt.question_id)
         .where(Attempt.user_id == user_id, Attempt.mode == "practice")
@@ -63,19 +66,15 @@ async def pick_next_question(
         .limit(1)
     )
 
-    def due_stmt(exclude_last_served: bool):
-        stmt = due_questions_stmt(user_id, scopes, now)
-        if exclude_last_served and last_served_id is not None:
-            stmt = stmt.where(Question.id != last_served_id)
-        return stmt.order_by(SrsState.due_at.asc()).limit(1)
+    due_stmt = due_questions_stmt(user_id, scopes, now)
+    if last_served_id is not None:
+        due_stmt = due_stmt.where(Question.id != last_served_id)
+    due = (
+        await session.execute(due_stmt.order_by(SrsState.due_at.asc()).limit(1))
+    ).scalar_one_or_none()
 
-    due = (await session.execute(due_stmt(exclude_last_served=True))).scalar_one_or_none()
-
-    if due is None and unseen is None and last_served_id is not None:
-        # Nothing else anywhere in the pool (e.g. a single-question pool) -
-        # fall back to re-serving the just-answered question rather than
-        # starving the user.
-        due = (await session.execute(due_stmt(exclude_last_served=False))).scalar_one_or_none()
+    if due is None and unseen is None:
+        return await _pick_not_due(session, user_id, scopes, last_served_id)
 
     if unseen is None or due is None:
         return unseen if unseen is not None else due
@@ -86,6 +85,29 @@ async def pick_next_question(
         .where(Attempt.user_id == user_id, Attempt.mode == "practice")
     )
     return unseen if attempt_count % NEW_QUESTION_EVERY == 0 else due
+
+
+async def _pick_not_due(
+    session: AsyncSession, user_id: int, scopes: list[str], last_served_id: int | None
+) -> Question | None:
+    """Lowest streak first, learned ones (capped streak) by oldest review; the
+    just-answered question only when nothing else is left.
+    """
+    order = [
+        func.least(SrsState.reps, LEARNED_STREAK),
+        SrsState.last_reviewed_at.asc().nulls_first(),
+        Question.id,
+    ]
+    if last_served_id is not None:
+        order.insert(0, Question.id == last_served_id)  # False sorts first
+    stmt = (
+        select(Question)
+        .join(SrsState, SrsState.question_id == Question.id)
+        .where(SrsState.user_id == user_id, Question.scope.in_(scopes))
+        .order_by(*order)
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
 
 
 async def pick_next_due_question(

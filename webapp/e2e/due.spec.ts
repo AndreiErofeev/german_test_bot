@@ -15,6 +15,7 @@ test.describe("reviews due", () => {
     await expect(page.getByRole("navigation")).toBeVisible();
     await expect(page.getByTestId("tab-home")).toHaveAttribute("aria-current", "page");
     expect(await page.locator(".question-row").count()).toBeGreaterThanOrEqual(3);
+    await expect(page.locator(".question-row .progress-circles")).toHaveCount(await page.locator(".question-row").count());
 
     await pressBack(page);
     await expect(page.getByTestId("home")).toBeVisible();
@@ -41,7 +42,8 @@ test.describe("reviews due", () => {
     const rows = Array.from({ length: 20 }, (_, i) => i + 1).map((n) => ({
       question_id: n,
       index: n,
-      status: "in_progress",
+      streak: 1,
+      last_wrong: false,
       catalog_number: n,
       scope: "general",
       text_de: `Frage ${n}?`,
@@ -69,7 +71,8 @@ test.describe("reviews due", () => {
       const rows = Array.from({ length: count }, (_, i) => i + 1).map((n) => ({
         question_id: n,
         index: n,
-        status: "in_progress",
+        streak: 1,
+      last_wrong: false,
         catalog_number: n,
         scope: "general",
         text_de: `Frage ${n}?`,

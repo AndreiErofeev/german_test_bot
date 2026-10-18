@@ -39,7 +39,7 @@ async function home(page: Page) {
 // review need a finished exam (finishExam).
 export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await page.goto("/");
-  await ensureDue(page);
+  await ensureDue(page, 3);
   await home(page);
   await expect(page.getByRole("navigation")).toBeVisible();
   await shot("home");
@@ -64,17 +64,6 @@ export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await shot("feedback");
   await pressBack(page);
 
-  await page.getByTestId("tab-home").click();
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await expect(page.locator(".option-button")).toHaveCount(4);
-  await shot("practice");
-  await page.locator(".option-button").first().click();
-  await expect(page.locator(".option-button--correct")).toHaveCount(1);
-  await page.getByRole("button", { name: "Why?" }).click();
-  await expect(page.getByTestId("explanation")).toBeVisible();
-  await shot("practice-reveal");
-  await pressBack(page);
-
   await page.getByTestId("tab-questions").click();
   await expect(page.getByTestId("questions")).toBeVisible();
   await expect(page.locator(".questions__list li").first()).toBeVisible();
@@ -83,9 +72,34 @@ export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   await expect(page.locator(".questions__list li").first()).toContainText(/partei/i);
   await shot("questions-search");
   await page.getByRole("searchbox").fill("");
-  await page.getByTestId("question-row-5").click();
+  await page.getByTestId("question-row-3").click();
   await expect(page.locator(".browse-screen")).toBeVisible();
   await shot("browse");
+  await pressBack(page);
+
+  // Practice: the card before an answer, then after a correct and after a
+  // wrong answer (the first option each time, until both happened).
+  await page.getByTestId("tab-home").click();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(page.locator(".option-button")).toHaveCount(4);
+  await shot("practice");
+  const wanted = new Set(["practice-correct", "practice-wrong"]);
+  for (let i = 0; i < 30 && wanted.size > 0; i++) {
+    await expect(page.locator(".option-button:not([disabled])")).toHaveCount(4);
+    const first = page.locator(".option-button").first();
+    await first.click();
+    await expect(page.locator(".option-button--correct")).toHaveCount(1);
+    const name = (await first.evaluate((el) => el.classList.contains("option-button--correct")))
+      ? "practice-correct"
+      : "practice-wrong";
+    if (wanted.delete(name)) {
+      await page.getByRole("button", { name: "Why?" }).click();
+      await expect(page.getByTestId("explanation")).toBeVisible();
+      await shot(name);
+    }
+    if (wanted.size > 0) await page.getByRole("button", { name: "Next" }).click();
+  }
+  expect(wanted.size).toBe(0);
   await pressBack(page);
 
   await page.getByTestId("tab-saved").click();

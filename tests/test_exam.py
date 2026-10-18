@@ -1129,6 +1129,35 @@ async def test_exam_answer_survives_a_simulated_restart(db_session, db_sessionma
     await bot.session.close()
 
 
+async def test_exam_messages_never_show_progress_circles(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    last = len(question_ids) - 1
+    answers = {str(i): 0 for i in range(last - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    for update_id, index in ((1, last - 1), (2, last)):  # a next question, then the result
+        await db_session.refresh(exam_session)
+        exam_session.question_message_id = 10 + update_id
+        await db_session.commit()
+        await dp.feed_update(
+            bot,
+            callback_update(
+                update_id=update_id, chat_id=42, message_id=10 + update_id,
+                data=f"exam:{exam_session.id}:{index}:0", text="...",
+            ),
+        )
+
+    texts = [c.text for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert texts[0].startswith("Frage 33/33")
+    assert len(texts) == 2  # the result card
+    assert not any(circle in text for text in texts for circle in "🟢🔴⚪")
+    await bot.session.close()
+
+
 async def test_exam_answer_after_expiry_finalizes_instead_of_recording(db_session, db_sessionmaker):
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)

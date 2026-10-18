@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchQuestionList } from "../api";
 import { scopeLabel, stringsFor } from "../i18n";
-import type { QuestionFilter, QuestionListResponse, QuestionStatus } from "../types";
+import type { QuestionFilter, QuestionListResponse } from "../types";
 import { useBackButton } from "../useBackButton";
 import { BrowseScreen } from "./BrowseScreen";
+import { ProgressCircles, circlesLabel } from "./ProgressCircles";
 import { QuestionRow } from "./QuestionRow";
 
 const SEARCH_DELAY_MS = 250;
@@ -22,13 +23,16 @@ export function newQuestionsMemory(): QuestionsMemory {
   return { filter: "all", query: "", scrollTop: 0, data: null };
 }
 
-const LEGEND: { status: QuestionStatus; key: "statusLearned" | "statusInProgress" | "statusNotSeen" }[] = [
-  { status: "learned", key: "statusLearned" },
-  { status: "in_progress", key: "statusInProgress" },
-  { status: "not_seen", key: "statusNotSeen" },
+// The five circle states, from not started to learned.
+const LEGEND = [
+  { streak: 0, lastWrong: false },
+  { streak: 0, lastWrong: true },
+  { streak: 1, lastWrong: false },
+  { streak: 2, lastWrong: false },
+  { streak: 3, lastWrong: false },
 ];
 
-// Questions tab: every question of the user's pool with a status dot, a
+// Questions tab: every question of the user's pool with progress circles, a
 // search (catalog number or German text) and an all/unseen/seen filter. A tap
 // opens the question in the browse detail; Back returns to the same view.
 export function QuestionsScreen({
@@ -110,10 +114,9 @@ export function QuestionsScreen({
           index={row.index}
           label={`${scopeLabel(row.scope, strings)} #${row.catalog_number}`}
           preview={row.text_de}
-          status={row.status}
-          statusLabel={
-            strings[LEGEND.find((item) => item.status === row.status)!.key]
-          }
+          streak={row.streak}
+          lastWrong={row.last_wrong}
+          strings={strings}
           onOpen={open}
         />
       )),
@@ -188,10 +191,12 @@ export function QuestionsScreen({
       </div>
 
       <ul className="questions__legend" aria-label={strings.questionsLegendLabel}>
-        {LEGEND.map(({ status, key }) => (
-          <li key={status}>
-            <span className={`status-dot status-dot--${status}`} aria-hidden="true" />
-            {strings[key]}
+        {LEGEND.map(({ streak, lastWrong }) => (
+          <li key={`${streak}-${lastWrong}`}>
+            <span aria-hidden="true">
+              <ProgressCircles streak={streak} lastWrong={lastWrong} strings={strings} />
+            </span>
+            {circlesLabel(streak, lastWrong, strings)}
           </li>
         ))}
       </ul>

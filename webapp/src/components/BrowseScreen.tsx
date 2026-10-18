@@ -3,6 +3,7 @@ import { fetchBrowseQuestion, markQuestion, submitPracticeAnswer, unmarkQuestion
 import { stringsFor } from "../i18n";
 import type { BrowseResponse } from "../types";
 import { OptionList } from "./OptionList";
+import { ProgressCircles } from "./ProgressCircles";
 import { QuestionCard } from "./QuestionCard";
 
 type BrowseState =
@@ -72,6 +73,8 @@ export function BrowseScreen({
             chosen_index: chosenIndex,
             correct_index: response.correct_index,
             marked: response.marked,
+            streak: response.streak,
+            last_wrong: response.last_wrong,
           },
         });
       })
@@ -113,6 +116,7 @@ export function BrowseScreen({
   return (
     <div className="browse-screen">
       <div className="browse-screen__header">
+        <ProgressCircles streak={data.streak} lastWrong={data.last_wrong} strings={strings} />
         <button
           className="btn btn--text"
           onClick={handleToggleMark}

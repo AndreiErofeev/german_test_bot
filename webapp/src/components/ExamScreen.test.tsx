@@ -511,4 +511,31 @@ describe("ExamScreen", () => {
       vi.useRealTimers();
     }
   });
+
+  it("shows no progress circles on the active exam, the result or the review", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer).mockResolvedValue({
+      finished: true,
+      score: 20,
+      passed: true,
+      pass_mark: 17,
+      question_count: 33,
+      weakest: [{ scope: "general", catalog_number: 1, topic: null }],
+    });
+    vi.mocked(fetchExamReview).mockResolvedValue({
+      items: [{ question: activeState().question, chosen_index: 1, correct_index: 0, explanation: null }],
+    });
+    const { container } = render(<ExamScreen initData="x" uiLang="en" />);
+    const circles = () => container.querySelectorAll(".progress-circles");
+
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+    expect(circles()).toHaveLength(0);
+    fireEvent.click(screen.getByText("A"));
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+    expect(circles()).toHaveLength(0);
+    fireEvent.click(screen.getByText("Review mistakes"));
+    await waitFor(() => expect(screen.getByTestId("exam-review")).toBeInTheDocument());
+    expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+    expect(circles()).toHaveLength(0);
+  });
 });
