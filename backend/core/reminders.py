@@ -21,7 +21,8 @@ from datetime import UTC, date, datetime, time
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.dashboard import BERLIN_TZ, build_dashboard
+from backend.core.berlin_time import BERLIN_TZ
+from backend.core.dashboard import build_dashboard
 from backend.core.i18n import t
 from backend.core.models import User
 

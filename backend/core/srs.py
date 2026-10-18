@@ -20,7 +20,7 @@ from datetime import UTC, datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.dashboard import BERLIN_TZ
+from backend.core.berlin_time import BERLIN_TZ
 from backend.core.models import SrsState
 from backend.core.question_status import LEARNED_STREAK, QuestionProgress, question_progress
 

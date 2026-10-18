@@ -11,19 +11,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.berlin_time import BERLIN_TZ
 from backend.core.browse import pool_scopes
 from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.readiness import compute_readiness
-
-# Calendar days (streak, reminders) are Europe/Berlin days.
-BERLIN_TZ = ZoneInfo("Europe/Berlin")
 
 # Recent-accuracy window (design §6): fraction correct over the user's last
 # N attempts, any mode.
