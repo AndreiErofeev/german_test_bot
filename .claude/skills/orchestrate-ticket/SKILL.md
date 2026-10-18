@@ -22,7 +22,7 @@ You are the orchestrator. You do not write product code. You dispatch agents, de
 ## 1. Implement
 - If agents share a resource (one working tree, one DB that the tests wipe), run implementers **one after the other**. Run them in parallel only when each one has its own tree and its own resources. Split by code area, not by count.
 - Brief agent to use `implement-ticket`. Never let an agent skip it silently.
-- Tell the agent: stay on the branch; one commit per item, with the ticket reference in the message; stage files explicitly; follow the repo's commit rules (trailers, PII); no ticket numbers in code comments; no push; red test first; full test suite + linters at the end; start only the services a check needs and stop only those (a local app run can act on shared external accounts, such as a bot token); report per item (root cause, fix, test, red confirmed, SHA, judgment calls).
+- Tell the agent: stay on the branch; one commit per item, with the ticket reference in the message; stage files explicitly; follow the repo's commit rules (trailers, PII); no ticket numbers in code comments; no push; red test first; full test suite + linters at the end; start only the services a check needs and stop only those (a local app run can act on shared external accounts, such as a bot token); local runs use only the dev bot token (`BOT_DEV_TOKEN` in the local `.env`), never the prod token (a PreToolUse hook blocks reads of it); report per item (root cause, fix, test, red confirmed, SHA, judgment calls).
 - Run any check the agents skipped (for example the frontend tests or the build) yourself.
 
 ## 2. Review (2 agents, parallel)
@@ -55,13 +55,20 @@ Rules for every QA run:
 ## 6. Merge and deploy
 1. Scan the diff for secrets, host details and forbidden trailers. Merge into the base branch the way the repo does it (merge commit, squash, or PR), push, and wait until CI is green.
 2. Deploy with the repo's documented steps, including manual steps such as data seeds or migrations. Prod writes may need the user's approval: ask, do not work around a denial.
-3. Verify the deploy: the deployed revision, the logs (no errors), a health check, and the client entry point (for example the URL a bot opens). Do not report a user-facing change as verified until a real client loaded it, or say that no client did.
-4. Close the ticket in its tracker with a short comment (what is done, what is not testable, follow-ups). Delete the branch.
+3. Verify the deploy. Report **deployed** only when both are true:
+   - `deploy/verify.sh <sha>` exits 0 (`deploy.sh` runs it; run it again alone if needed). Put its output in the trace, without the host name.
+   - A claude-in-chrome screenshot of the live Mini App: open the `miniapp_url` that `verify.sh` prints, in a new tab. Outside Telegram the API returns 401, so the screenshot proves that the current build loads, not that a user flow works.
+   Also check the app logs for errors. Do not report a user-facing change as verified until a real client loaded it, or say that no client did. Do not write the host name in tracked files or on GitHub.
+4. If `verify.sh` fails or the page does not load, follow **Incident after a deploy**.
+5. Close the ticket in its tracker with a short comment (what is done, what is not testable, follow-ups). Delete the branch.
 
 ## Incident after a deploy
-- Get evidence before a rollback: do client requests reach the server (access log, app log)? If none arrive, the server change is not in the failing path. Check the entry point first (bot menu button, DNS, URLs).
-- A rollback can have its own cost (for example it removes a cache fix and lets clients cache the old build). Say the cost before you ask for it.
-- Report a cause as a hypothesis until a check confirms it.
+1. Read the `FAIL` lines of `verify.sh`. Each one names the check and the value it got.
+2. Get evidence. Do not guess (for example about caching or a Telegram cache) before a check confirms it: do client requests reach the server (access log, app log)? If none arrive, the server change is not in the failing path. Check the entry point first (bot menu button, DNS, URLs).
+   - Cache: the `index.html cache` and `asset cache` checks show the headers that Caddy sends.
+3. Ask the owner for a rollback. Give the evidence, the target revision (`deploy/rollback.sh` takes the last verified deploy), and the cost: a rollback does not downgrade the database (the script warns when migrations differ), and it can remove a fix (for example a cache fix, so clients cache the old build). Do not roll back before the owner says "rollback".
+4. After approval, run `deploy/rollback.sh`. It redeploys and runs `verify.sh` again. Repeat the screenshot check.
+5. Report the root cause with the evidence (the check output, log lines). If no check confirmed it, call it a hypothesis and say which check would confirm it.
 
 ## Report to the user
 Report status after each phase in a few lines. At the end: done-criteria table, the loop history, open user actions, and lessons.
