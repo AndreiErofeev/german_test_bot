@@ -1,0 +1,5 @@
+interface:
+  display_name: "Implement Ticket"
+  short_description: "Implement one ticket test-first"
+policy:
+  allow_implicit_invocation: false
