@@ -108,10 +108,10 @@ async def list_questions(
             .order_by(Attempt.question_id, Attempt.id.desc())
         )
         last_correct = {question_id: correct for question_id, correct in last_attempts.all()}
-    intervals = dict(
+    streaks = dict(
         (
             await session.execute(
-                select(SrsState.question_id, SrsState.interval_days).where(
+                select(SrsState.question_id, SrsState.reps).where(
                     SrsState.user_id == user.id, SrsState.question_id.in_(ids)
                 )
             )
@@ -148,11 +148,7 @@ async def list_questions(
                 scope=question.scope,
                 catalog_number=question.catalog_number,
                 text_de=_preview(question.text_de),
-                status=question_status(
-                    seen=seen,
-                    last_correct=last_correct.get(question.id),
-                    interval_days=intervals.get(question.id, 0),
-                ),
+                status=question_status(streaks.get(question.id)),
                 marked=question.id in marked,
             )
         )

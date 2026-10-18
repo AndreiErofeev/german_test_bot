@@ -732,7 +732,7 @@ async def test_due_list_rows_carry_label_fields_and_mark(
         "text_de": due_oldest.text_de,
         "marked": True,
         "index": 2,  # position in the pool, as in the Questions tab
-        "status": "not_seen",  # an SRS row without an attempt
+        "status": "in_progress",  # an SRS row at streak 0
     }
     assert rows[1]["marked"] is False
 
@@ -878,8 +878,8 @@ async def test_due_rows_carry_the_status_of_the_questions_list(
     past = datetime.now(tz=UTC) - timedelta(days=1)
     db_session.add_all(
         [
-            SrsState(user_id=user.id, question_id=learned.id, due_at=past, interval_days=9),
-            SrsState(user_id=user.id, question_id=in_progress.id, due_at=past, interval_days=1),
+            SrsState(user_id=user.id, question_id=learned.id, due_at=past, reps=3),
+            SrsState(user_id=user.id, question_id=in_progress.id, due_at=past, reps=0),
             Attempt(
                 user_id=user.id, question_id=learned.id, mode="practice",
                 chosen_option=0, is_correct=True,
