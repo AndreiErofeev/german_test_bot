@@ -135,11 +135,13 @@ export interface Strings {
   filterAll: string;
   filterUnseen: string;
   filterSeen: string;
-  statusLearned: string;
-  statusInProgress: string;
-  statusNotSeen: string;
   questionsEmpty: string;
   questionsLoadError: string;
+  // Progress circles; {count} is 1 or 2.
+  circlesNotStarted: string;
+  circlesLastWrong: string;
+  circlesStreak: string;
+  circlesLearned: string;
 }
 
 const DEFAULT_LANG: Lang = "de";
@@ -250,11 +252,12 @@ export const STRINGS: Record<Lang, Strings> = {
     filterAll: "Alle",
     filterUnseen: "Ungesehen",
     filterSeen: "Gesehen",
-    statusLearned: "Gelernt",
-    statusInProgress: "In Arbeit",
-    statusNotSeen: "Nicht gesehen",
     questionsEmpty: "Keine Fragen gefunden.",
     questionsLoadError: "Die Fragen konnten nicht geladen werden.",
+    circlesNotStarted: "Nicht begonnen",
+    circlesLastWrong: "Letzte Antwort falsch",
+    circlesStreak: "{count} von 3 richtig",
+    circlesLearned: "Gelernt",
   },
   en: {
     readinessLabel: "Readiness",
@@ -359,11 +362,12 @@ export const STRINGS: Record<Lang, Strings> = {
     filterAll: "All",
     filterUnseen: "Unseen",
     filterSeen: "Seen",
-    statusLearned: "Learned",
-    statusInProgress: "In progress",
-    statusNotSeen: "Not seen",
     questionsEmpty: "No questions found.",
     questionsLoadError: "Couldn't load the questions.",
+    circlesNotStarted: "Not started",
+    circlesLastWrong: "Last answer wrong",
+    circlesStreak: "{count} of 3 correct",
+    circlesLearned: "Learned",
   },
   ru: {
     readinessLabel: "Готовность",
@@ -469,11 +473,12 @@ export const STRINGS: Record<Lang, Strings> = {
     filterAll: "Все",
     filterUnseen: "Новые",
     filterSeen: "Виденные",
-    statusLearned: "Выучено",
-    statusInProgress: "В процессе",
-    statusNotSeen: "Не просмотрено",
     questionsEmpty: "Вопросы не найдены.",
     questionsLoadError: "Не удалось загрузить вопросы.",
+    circlesNotStarted: "Не начато",
+    circlesLastWrong: "Последний ответ неверный",
+    circlesStreak: "{count} из 3 верно",
+    circlesLearned: "Выучено",
   },
   tr: {
     readinessLabel: "Hazır Olma",
@@ -578,11 +583,12 @@ export const STRINGS: Record<Lang, Strings> = {
     filterAll: "Tümü",
     filterUnseen: "Görülmemiş",
     filterSeen: "Görülmüş",
-    statusLearned: "Öğrenildi",
-    statusInProgress: "Devam ediyor",
-    statusNotSeen: "Görülmedi",
     questionsEmpty: "Soru bulunamadı.",
     questionsLoadError: "Sorular yüklenemedi.",
+    circlesNotStarted: "Başlanmadı",
+    circlesLastWrong: "Son cevap yanlış",
+    circlesStreak: "3'te {count} doğru",
+    circlesLearned: "Öğrenildi",
   },
 };
 

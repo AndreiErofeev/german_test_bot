@@ -20,6 +20,8 @@ function makeQuestion(overrides: Partial<BrowseResponse> = {}): BrowseResponse {
     ],
     translation: null,
     image_url: null,
+    streak: 2,
+    last_wrong: false,
     marked: false,
     index: 55,
     total: 310,
@@ -142,6 +144,8 @@ describe("BrowseScreen", () => {
       correct_index: 0,
       explanation: null,
       marked: false,
+      streak: 0,
+      last_wrong: true,
     };
     vi.mocked(submitPracticeAnswer).mockResolvedValue(answerResponse);
 
@@ -196,6 +200,26 @@ describe("BrowseScreen", () => {
 
     expect(unmarkQuestion).toHaveBeenCalledWith("init-data", 42);
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Mark"));
+  });
+
+  // --- progress circles ------------------------------------------------------
+
+  it("shows the question's circles and updates them from the answer", async () => {
+    vi.mocked(fetchBrowseQuestion).mockResolvedValue(makeQuestion());
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: false,
+      correct_index: 0,
+      explanation: null,
+      marked: true,
+      streak: 0,
+      last_wrong: true,
+    });
+
+    render(<BrowseScreen initData="x" uiLang="en" />);
+
+    expect(await screen.findByRole("img", { name: "2 of 3 correct" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Charta"));
+    expect(await screen.findByRole("img", { name: "Last answer wrong" })).toBeInTheDocument();
   });
 
   // --- exit --------------------------------------------------------------------

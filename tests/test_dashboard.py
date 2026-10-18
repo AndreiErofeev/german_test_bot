@@ -178,6 +178,23 @@ async def test_explored_count_counts_distinct_pool_questions_with_any_attempt(db
     assert dashboard.explored_count == 2
 
 
+async def test_explored_count_ignores_exam_answers(db_session):
+    general = await _seed_questions(db_session, "general", 3)
+    user = await _seed_user(db_session)
+    await _seed_attempt(db_session, user, general[0], is_correct=True, when=NOW)
+    db_session.add(
+        Attempt(
+            user_id=user.id, question_id=general[1].id, mode="exam",
+            chosen_option=0, is_correct=True, answered_at=NOW,
+        )
+    )
+    await db_session.commit()
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.explored_count == 1
+
+
 async def test_explored_count_is_zero_for_a_new_user(db_session):
     await _seed_questions(db_session, "general", 5)
     user = await _seed_user(db_session)

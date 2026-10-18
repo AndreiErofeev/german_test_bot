@@ -82,25 +82,46 @@ test.describe("questions tab", () => {
   });
 });
 
-// Default theme: the status dot colours follow Telegram's scheme, not the OS.
-const DOT_COLOURS = {
-  light: { learned: "rgb(37, 122, 81)", progress: "rgb(166, 108, 10)" },
-  dark: { learned: "rgb(76, 195, 138)", progress: "rgb(224, 166, 58)" },
+// Seeded by seed_e2e.py: positions 1-4 are red, 1, 2 and 3 greens.
+test("rows show the progress circles of the seeded answers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("tab-questions").click();
+  const row = (index: number) => page.getByTestId(`question-row-${index}`);
+
+  await expect(row(1)).toHaveAccessibleName(/\. Last answer wrong$/);
+  await expect(row(2)).toHaveAccessibleName(/\. 1 of 3 correct$/);
+  await expect(row(3)).toHaveAccessibleName(/\. 2 of 3 correct$/);
+  await expect(row(4)).toHaveAccessibleName(/\. Learned$/);
+  await row(3).click();
+  await expect(page.locator(".browse-screen").getByRole("img", { name: "2 of 3 correct" })).toBeVisible();
+  await pressBack(page);
+
+  await page.getByRole("button", { name: /^Unseen ·/ }).click();
+  await expect(page.locator(".questions__list li button").first()).toHaveAccessibleName(/\. Not started$/);
+});
+
+// Default theme: the circle colours follow Telegram's scheme, not the OS.
+const CIRCLE_COLOURS = {
+  light: { correct: "rgb(37, 122, 81)", wrong: "rgb(198, 47, 42)" },
+  dark: { correct: "rgb(76, 195, 138)", wrong: "rgb(255, 107, 107)" },
 } as const;
 
 for (const [telegram, os] of [["dark", "light"], ["light", "dark"]] as const) {
-  test.describe(`status dots, Telegram ${telegram} on an OS in ${os} mode`, () => {
+  test.describe(`progress circles, Telegram ${telegram} on an OS in ${os} mode`, () => {
     test.use({ tgScheme: telegram, colorScheme: os });
 
     test("use the Telegram scheme's colours", async ({ page }) => {
       await page.goto("/");
       await page.getByTestId("tab-questions").click();
-      const dot = (status: string) =>
-        page.locator(`.questions__legend .status-dot--${status}`).evaluate((el) => getComputedStyle(el).backgroundColor);
+      const fill = (kind: string) =>
+        page
+          .locator(`.questions__legend .progress-circles__circle--${kind}`)
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
       await expect(page.locator(".questions__legend")).toBeVisible();
 
-      expect(await dot("learned")).toBe(DOT_COLOURS[telegram].learned);
-      expect(await dot("in_progress")).toBe(DOT_COLOURS[telegram].progress);
+      expect(await fill("correct")).toBe(CIRCLE_COLOURS[telegram].correct);
+      expect(await fill("wrong")).toBe(CIRCLE_COLOURS[telegram].wrong);
     });
   });
 }

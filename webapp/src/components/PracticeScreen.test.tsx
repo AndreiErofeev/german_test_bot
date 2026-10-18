@@ -26,6 +26,8 @@ const question: PracticeNextResponse = {
   ],
   translation: null,
   image_url: null,
+  streak: 1,
+  last_wrong: false,
   marked: false,
   show_translations: true,
   translation_lang: "none",
@@ -96,6 +98,8 @@ describe("PracticeScreen", () => {
       correct_index: 0,
       explanation: { why: "Because reasons.", hint: "Remember it." },
       marked: false,
+      streak: 0,
+      last_wrong: true,
     };
     vi.mocked(submitPracticeAnswer).mockResolvedValue(answerResponse);
 
@@ -118,6 +122,28 @@ describe("PracticeScreen", () => {
     expect(screen.getByTestId("explanation")).toHaveTextContent("Remember it.");
   });
 
+  it.each([
+    { is_correct: false, streak: 0, last_wrong: true, after: "Last answer wrong" },
+    { is_correct: true, streak: 2, last_wrong: false, after: "2 of 3 correct" },
+  ])("shows the circles before the answer and the answer's circles after it ($after)", async (answer) => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue(question);
+    vi.mocked(submitPracticeAnswer).mockResolvedValue({
+      is_correct: answer.is_correct,
+      correct_index: 0,
+      explanation: null,
+      marked: false,
+      streak: answer.streak,
+      last_wrong: answer.last_wrong,
+    });
+
+    render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
+
+    expect(await screen.findByRole("img", { name: "1 of 3 correct" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Grundgesetz"));
+    expect(await screen.findByRole("img", { name: answer.after })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "1 of 3 correct" })).not.toBeInTheDocument();
+  });
+
   it("fetches a fresh question on Next after a reveal", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValueOnce(question);
     vi.mocked(submitPracticeAnswer).mockResolvedValue({
@@ -125,6 +151,8 @@ describe("PracticeScreen", () => {
       correct_index: 2,
       explanation: null,
       marked: false,
+      streak: 1,
+      last_wrong: false,
     });
 
     render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
@@ -187,6 +215,8 @@ describe("PracticeScreen", () => {
       correct_index: 2,
       explanation: null,
       marked: true,
+      streak: 1,
+      last_wrong: false,
     });
 
     render(<PracticeScreen initData="x" uiLang="en" adsEnabled={false} />);
@@ -208,6 +238,8 @@ describe("PracticeScreen", () => {
       correct_index: 0,
       explanation: null,
       marked: true,
+      streak: 0,
+      last_wrong: true,
     });
 
     render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
@@ -225,6 +257,8 @@ describe("PracticeScreen", () => {
       correct_index: 2,
       explanation: null,
       marked: false,
+      streak: 1,
+      last_wrong: false,
     });
 
     render(<PracticeScreen initData="init-data" uiLang="en" adsEnabled={false} />);
@@ -287,6 +321,8 @@ describe("PracticeScreen", () => {
       correct_index: 0,
       explanation: null,
       marked: false,
+      streak: 0,
+      last_wrong: true,
     });
     vi.mocked(patchSettings).mockResolvedValue({ show_translations: false } as SettingsResponse);
 
@@ -344,6 +380,8 @@ describe("PracticeScreen", () => {
       correct_index: 2,
       explanation: null,
       marked: false,
+      streak: 1,
+      last_wrong: false,
     });
     let resolvePatch: (value: SettingsResponse) => void = () => {};
     vi.mocked(patchSettings).mockReturnValue(
@@ -375,6 +413,8 @@ describe("PracticeScreen", () => {
       correct_index: 2,
       explanation: null,
       marked: false,
+      streak: 1,
+      last_wrong: false,
     });
     let resolvePatch: (value: SettingsResponse) => void = () => {};
     vi.mocked(patchSettings).mockReturnValue(

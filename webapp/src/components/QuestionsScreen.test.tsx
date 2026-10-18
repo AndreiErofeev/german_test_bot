@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchBrowseQuestion, fetchQuestionList } from "../api";
 import type { QuestionListResponse, QuestionRowData } from "../types";
@@ -26,7 +26,8 @@ function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
     scope: "general",
     catalog_number: 1,
     text_de: "In Deutschland dürfen Menschen offen etwas gegen die Regierung sagen.",
-    status: "not_seen",
+    streak: 0,
+    last_wrong: false,
     marked: false,
     ...overrides,
   };
@@ -35,9 +36,9 @@ function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
 const LIST: QuestionListResponse = {
   counts: { all: 310, unseen: 257, seen: 53 },
   rows: [
-    row({ question_id: 1, index: 1, catalog_number: 1, status: "learned" }),
-    row({ question_id: 43, index: 43, catalog_number: 43, text_de: "Welche Partei?", status: "in_progress" }),
-    row({ question_id: 301, index: 301, scope: "BY", catalog_number: 1, text_de: "Bayern Frage", status: "not_seen" }),
+    row({ question_id: 1, index: 1, catalog_number: 1, streak: 3 }),
+    row({ question_id: 43, index: 43, catalog_number: 43, text_de: "Welche Partei?", streak: 2 }),
+    row({ question_id: 301, index: 301, scope: "BY", catalog_number: 1, text_de: "Bayern Frage" }),
   ],
 };
 
@@ -75,22 +76,42 @@ describe("QuestionsScreen", () => {
     expect(screen.getByRole("button", { name: "All · 310" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Unseen · 257" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Seen · 53" })).toBeInTheDocument();
-    expect(screen.getByText("Learned")).toBeInTheDocument();
-    expect(screen.getByText("In progress")).toBeInTheDocument();
-    expect(screen.getByText("Not seen")).toBeInTheDocument();
     expect(screen.getByText("BY #1")).toBeInTheDocument();
     expect(screen.getByText("Welche Partei?")).toBeInTheDocument();
     expect(fetchQuestionList).toHaveBeenCalledWith("init", "all", "");
   });
 
-  it("names the status of a row for assistive technology", async () => {
-    renderScreen();
+  it("explains the five circle states in the legend, from not started to learned", async () => {
+    const { container } = renderScreen();
+    await screen.findByText("General #43");
+
+    const legend = screen.getByRole("list", { name: "Status" });
+    const items = within(legend).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Not started",
+      "Last answer wrong",
+      "1 of 3 correct",
+      "2 of 3 correct",
+      "Learned",
+    ]);
+    const filled = [...container.querySelectorAll(".questions__legend .progress-circles")].map(
+      (group) => group.querySelectorAll(".progress-circles__circle--correct, .progress-circles__circle--wrong").length,
+    );
+    expect(filled).toEqual([0, 1, 1, 2, 3]);
+  });
+
+  it("names the progress circles of a row for assistive technology", async () => {
+    const { container } = renderScreen();
 
     const learned = await screen.findByRole("button", { name: /General #1\b/ });
-    expect(learned).toHaveAccessibleName(expect.stringContaining("Learned"));
+    expect(learned).toHaveAccessibleName(expect.stringMatching(/\. Learned$/));
     expect(screen.getByRole("button", { name: /General #43/ })).toHaveAccessibleName(
-      expect.stringContaining("In progress"),
+      expect.stringMatching(/\. 2 of 3 correct$/),
     );
+    expect(screen.getByRole("button", { name: /BY #1/ })).toHaveAccessibleName(
+      expect.stringMatching(/\. Not started$/),
+    );
+    expect(container.querySelectorAll(".question-row .progress-circles")).toHaveLength(3);
   });
 
   it("refetches with the chosen filter", async () => {

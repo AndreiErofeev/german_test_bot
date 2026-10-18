@@ -17,7 +17,9 @@ Does, in order:
    the bot's ``/start`` onboarding flow (which normally sets ``bundesland``)
    is bypassed here on purpose - both practice and exam need an onboarded
    user to do anything.
-4. Prints (stdout, and *only* this - global-setup.ts captures it) a valid
+4. Seeds practice answers so the Questions list and the Reviews-due list show
+   all five progress-circle states (``PROGRESS_SEED``).
+5. Prints (stdout, and *only* this - global-setup.ts captures it) a valid
    ``initData`` string for that user, signed with
    ``tests.miniapp_init_data.FAKE_BOT_TOKEN`` (the same fixed fake token the
    e2e backend process is started with; see webapp/playwright.config.ts).
@@ -32,6 +34,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -40,8 +43,10 @@ sys.path.insert(0, str(REPO_ROOT))
 from sqlalchemy import delete, select  # noqa: E402
 from sqlalchemy.dialects.postgresql import insert  # noqa: E402
 
+from backend.core.browse import question_at_position  # noqa: E402
 from backend.core.db import AsyncSessionLocal, engine  # noqa: E402
 from backend.core.models import Attempt, ExamSession, SrsState, User  # noqa: E402
+from backend.core.srs import record_review  # noqa: E402
 from pipelines.seed import seed_from_file  # noqa: E402
 from pipelines.seed_content import seed_content_from_files  # noqa: E402
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data  # noqa: E402
@@ -50,6 +55,21 @@ from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data  # noqa: E40
 # e2e Postgres with FAKE_BOT_TOKEN.
 E2E_TG_USER_ID = 900_000_001
 E2E_BUNDESLAND = "BY"
+
+# Browse position -> practice answers, one per Berlin day, the last one
+# `last_days_ago` days ago. Positions 1-4 open the Questions list with red, 1,
+# 2 and 3 greens; position 5 stays not started. They are not due, so practice
+# does not change them. Positions 6-8 are due now, for the Reviews-due list.
+PROGRESS_SEED: dict[int, tuple[tuple[bool, ...], int, bool]] = {
+    # position: (answers, last_days_ago, due)
+    1: ((False,), 0, False),
+    2: ((True,), 0, False),
+    3: ((True, True), 0, False),
+    4: ((True, True, True), 0, False),
+    6: ((True,), 1, True),
+    7: ((True, True), 1, True),
+    8: ((False,), 1, True),
+}
 
 
 async def _reset_e2e_user_progress(session) -> None:
@@ -85,6 +105,36 @@ async def _upsert_e2e_user() -> None:
         await session.commit()
 
 
+async def _seed_progress() -> None:
+    now = datetime.now(UTC)
+    async with AsyncSessionLocal() as session:
+        user_id = await session.scalar(select(User.id).where(User.tg_user_id == E2E_TG_USER_ID))
+        for position, (answers, last_days_ago, due) in PROGRESS_SEED.items():
+            question = await question_at_position(session, E2E_BUNDESLAND, position)
+            for step, is_correct in enumerate(answers):
+                answered_at = now - timedelta(days=last_days_ago + len(answers) - 1 - step)
+                chosen = question.correct_index if is_correct else (question.correct_index + 1) % 4
+                session.add(
+                    Attempt(
+                        user_id=user_id,
+                        question_id=question.id,
+                        mode="practice",
+                        chosen_option=chosen,
+                        is_correct=is_correct,
+                        answered_at=answered_at,
+                    )
+                )
+                await record_review(session, user_id, question.id, is_correct, now=answered_at)
+            if not due:
+                state = await session.scalar(
+                    select(SrsState).where(
+                        SrsState.user_id == user_id, SrsState.question_id == question.id
+                    )
+                )
+                state.due_at = now + timedelta(days=30)
+        await session.commit()
+
+
 def _run_alembic_upgrade() -> None:
     # capture_output: alembic logs to stdout, which would otherwise land in
     # between the caller's stdout-only-contains-initData assumption; only
@@ -106,6 +156,7 @@ async def _main() -> None:
     await seed_from_file()
     await seed_content_from_files()
     await _upsert_e2e_user()
+    await _seed_progress()
     await engine.dispose()
     # Only line on stdout - global-setup.ts reads it verbatim as initData.
     print(build_init_data(user_id=E2E_TG_USER_ID, bot_token=FAKE_BOT_TOKEN))

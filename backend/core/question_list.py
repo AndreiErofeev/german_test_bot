@@ -1,7 +1,8 @@
 """The Questions tab list: the user's pool in browse order, each row with a
-status, filtered by seen/unseen and by a search text. The pool is the same as
-``backend.core.browse`` and ``backend.core.dashboard`` (general questions plus
-the user's Bundesland), so "seen" equals the dashboard's ``explored_count``.
+status, filtered by seen/unseen (practice answers only) and by a search
+text. The pool is the same as ``backend.core.browse`` and
+``backend.core.dashboard`` (general questions plus the user's Bundesland),
+so "seen" equals the dashboard's ``explored_count``.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.browse import SCOPE_ORDER, pool_scopes
 from backend.core.models import Attempt, Question, QuestionMark, SrsState, User
-from backend.core.question_status import QuestionStatus, question_status
+from backend.core.question_status import QuestionStatus, question_progress
 
 ListFilter = Literal["all", "unseen", "seen"]
 
@@ -30,6 +31,8 @@ class QuestionRowData:
     catalog_number: int
     text_de: str
     status: QuestionStatus
+    streak: int
+    last_wrong: bool
     marked: bool
 
 
@@ -99,19 +102,26 @@ async def list_questions(
     )
     ids = [q.id for q in questions]
 
-    last_correct: dict[int, bool] = {}
-    if ids:
-        last_attempts = await session.execute(
-            select(Attempt.question_id, Attempt.is_correct)
-            .where(Attempt.user_id == user.id, Attempt.question_id.in_(ids))
-            .distinct(Attempt.question_id)
-            .order_by(Attempt.question_id, Attempt.id.desc())
-        )
-        last_correct = {question_id: correct for question_id, correct in last_attempts.all()}
-    intervals = dict(
+    # Seen comes from practice attempts, the circles from srs_state. Both agree
+    # because every practice answer writes its attempt and its srs_state row
+    # in one transaction, and nothing else creates either.
+    practised = set(
         (
             await session.execute(
-                select(SrsState.question_id, SrsState.interval_days).where(
+                select(Attempt.question_id).where(
+                    Attempt.user_id == user.id,
+                    Attempt.mode == "practice",
+                    Attempt.question_id.in_(ids),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    streaks = dict(
+        (
+            await session.execute(
+                select(SrsState.question_id, SrsState.reps).where(
                     SrsState.user_id == user.id, SrsState.question_id.in_(ids)
                 )
             )
@@ -133,7 +143,7 @@ async def list_questions(
     rows: list[QuestionRowData] = []
     seen_count = 0
     for position, question in enumerate(questions, start=1):
-        seen = question.id in last_correct
+        seen = question.id in practised
         seen_count += seen
         if list_filter == "seen" and not seen:
             continue
@@ -141,6 +151,7 @@ async def list_questions(
             continue
         if query and not _matches(query, question):
             continue
+        progress = question_progress(streaks.get(question.id))
         rows.append(
             QuestionRowData(
                 question_id=question.id,
@@ -148,11 +159,9 @@ async def list_questions(
                 scope=question.scope,
                 catalog_number=question.catalog_number,
                 text_de=_preview(question.text_de),
-                status=question_status(
-                    seen=seen,
-                    last_correct=last_correct.get(question.id),
-                    interval_days=intervals.get(question.id, 0),
-                ),
+                status=progress.status,
+                streak=progress.streak,
+                last_wrong=progress.last_wrong,
                 marked=question.id in marked,
             )
         )

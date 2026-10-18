@@ -36,9 +36,10 @@ from backend.core.i18n import t
 from backend.core.marks import apply_auto_mark
 from backend.core.models import Attempt, Question, QuestionTranslation, User
 from backend.core.practice_selection import pick_next_question
+from backend.core.question_status import LEARNED_STREAK, QuestionProgress
 from backend.core.randomization import IDENTITY_PERM, generate_perm, is_placeholder_options, permute
 from backend.core.reminders import mark_reminder_offered, should_offer_reminder
-from backend.core.srs import record_review
+from backend.core.srs import load_progress, record_review
 from backend.core.users import get_or_create_user
 
 # Telegram truncates (silently rejects, per the Bot API) photo captions past
@@ -134,6 +135,13 @@ def format_answer_reveal(
             marker = ""
         lines.append(f"{position + 1}. {opt}{marker}")
     return "\n".join(lines)
+
+
+def format_circles(progress: QuestionProgress) -> str:
+    """Return the progress circles as emoji, for example 🟢🟢⚪ or 🔴⚪⚪."""
+    if progress.last_wrong:
+        return "🔴" + "⚪" * (LEARNED_STREAK - 1)
+    return "🟢" * progress.streak + "⚪" * (LEARNED_STREAK - progress.streak)
 
 
 async def _offer_reminder_if_eligible(target: Message, session: AsyncSession, user: User) -> None:
@@ -249,16 +257,6 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer(t(user.ui_lang, key))
         return
 
-    # `perm` came from the callback data itself (issue #15), so the reveal
-    # is reproducible without a DB round trip.
-    reveal_text = format_answer_reveal(question, chosen_index, perm, user.ui_lang)
-    keyboard = why_next_keyboard(question.id, user.ui_lang)
-    if callback.message.photo:
-        edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)
-    else:
-        edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
-
-    await try_edit(edit)
     is_correct = chosen_index == question.correct_index
     session.add(
         Attempt(
@@ -271,6 +269,21 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     )
     await record_review(session, user.id, question.id, is_correct)
     await apply_auto_mark(session, user, question.id, is_correct)
+    progress = await load_progress(session, user.id, question.id)
+
+    # `perm` came from the callback data itself (issue #15), so the reveal
+    # is reproducible without a DB round trip.
+    reveal_text = format_answer_reveal(question, chosen_index, perm, user.ui_lang)
+    reveal_text += "\n\n" + format_circles(progress)
+    keyboard = why_next_keyboard(question.id, user.ui_lang)
+    if callback.message.photo:
+        edit = callback.message.edit_caption(caption=reveal_text, reply_markup=keyboard)
+    else:
+        edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
+
+    # Commit only after the edit: if Telegram rejects it, the answer rolls
+    # back and the question stays live for a retap.
+    await try_edit(edit)
     await session.commit()
     await callback.answer()
 
