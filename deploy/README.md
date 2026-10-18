@@ -17,7 +17,11 @@ Do not put the server's address, host alias or public host name in git. They liv
 
 ## Update
 
-Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuilds, and restarts. It does not touch the server's `.env`. Migrations run at app start.
+Commit, then run `deploy/deploy.sh [revision]` (default `HEAD`). It ships only committed files, rebuilds, and restarts. It does not touch the server's `.env`. Migrations run at app start. A deploy that passes `verify.sh` is added to the server's `DEPLOYS` file.
+
+## Rollback
+
+`deploy/rollback.sh [revision]` redeploys the given revision, or the newest verified deploy in `DEPLOYS` that is not the current one, then runs `verify.sh`. It does not downgrade the database; it warns when `migrations/` differs.
 
 ## Caching
 
@@ -25,7 +29,8 @@ Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuild
 
 ## Checks
 
-- `deploy/deploy.sh` ends with `deploy/verify.sh`. It checks the revision, `/healthz`, and the bot's menu button and webhook URLs.
+- `deploy/deploy.sh` ends with `deploy/verify.sh [revision]`. Exit 0 = all checks pass. It checks: `REVISION` on disk; the running app's `/version`; `/healthz`; `Cache-Control` of `index.html` and of a hashed asset; the menu button URL (equals `WEBAPP_URL`, host is `PUBLIC_HOST`, not a tunnel); the webhook URL. On success it prints the Mini App URL.
+- `/version` returns the deployed SHA. Caddy serves it to private IPs only; others get 404. `verify.sh` calls it over loopback on the server.
 - A local run with the prod token can repoint the menu button. Only `verify.sh` shows it.
 - Caddy writes an access log to the container log: `docker compose logs caddy`.
 - `https://<public-host>:8443/healthz` returns OK with a valid certificate.
@@ -47,4 +52,4 @@ Commit, then run `deploy/deploy.sh`. It ships only the committed `HEAD`, rebuild
 
 ## Local dev after go-live
 
-One bot token cannot serve a webhook and polling at the same time. Use a separate dev bot token locally. If the local token has a webhook set, the app logs an error and does not poll. On `development`, `scripts/README.md` explains local runs against Telegram or the emulator.
+One bot token cannot serve a webhook and polling at the same time. Use a separate dev bot token locally (`BOT_DEV_TOKEN` in the local `.env`). The prod token is only in the server's `.env`. A PreToolUse hook (`.claude/hooks/prod-secrets-guard.py`) blocks agent commands that read it, except bare calls of `deploy/deploy.sh`, `verify.sh` and `rollback.sh`. If the local token has a webhook set, the app logs an error and does not poll. On `development`, `scripts/README.md` explains local runs against Telegram or the emulator.
