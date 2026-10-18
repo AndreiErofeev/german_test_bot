@@ -50,6 +50,18 @@ http://{$PUBLIC_HOST} {
 	handle /healthz {
 		reverse_proxy app:8000
 	}
+	# The deployed SHA, for deploy/verify.sh over ssh only. remote_ip is the
+	# TCP peer (headers cannot fake it); internet clients get a 404.
+	@version_local {
+		path /version
+		remote_ip private_ranges
+	}
+	handle @version_local {
+		reverse_proxy app:8000
+	}
+	handle /version {
+		respond 404
+	}
 	handle {
 		root * /srv/webapp
 		@hashed {
