@@ -31,8 +31,9 @@ whatever `show_translations` says, so the Mini App's practice toggle can show
 it on the current card without a refetch; the client gates display on
 `show_translations`. (The bot still sends it only when `translations_enabled(user)`.)
 Its options carry the same permutation as the
-German ones so the two lists stay index-aligned. When the user's pool has no
-unseen/due question left: `{"no_more": true}` (not a 404).
+German ones so the two lists stay index-aligned. The mixed source serves
+not-due questions when nothing is new or due, so it returns
+`{"no_more": true}` (not a 404) only for an empty pool.
 
 `GET /api/practice/next?source=due` serves only due questions (most overdue
 first) and returns `{"no_more": true}` when none is due; `source` defaults to

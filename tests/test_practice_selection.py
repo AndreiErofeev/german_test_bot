@@ -154,14 +154,14 @@ async def test_due_reviews_are_served_most_overdue_first(db_session):
     assert picked.id == more_overdue.id
 
 
-async def test_a_review_not_yet_due_is_not_served(db_session):
+async def test_a_review_not_yet_due_is_served_when_nothing_is_new_or_due(db_session):
     question = await _make_question(db_session)
     user = await _make_user(db_session)
     await _make_srs_state(db_session, user, question, due_at=NOW + timedelta(days=1))
 
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
-    assert picked is None
+    assert picked.id == question.id
 
 
 # --- interleave / no starvation --------------------------------------------------
@@ -317,4 +317,75 @@ async def test_serves_the_only_question_when_the_entire_pool_is_just_failed(db_s
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked is not None
+    assert picked.id == question.id
+
+
+# --- practise any question any time ---------------------------------------------
+
+
+async def _make_not_due(db_session, user, number, reps, last_reviewed_at=NOW) -> Question:
+    question = await _make_question(db_session, catalog_number=number)
+    db_session.add(
+        SrsState(
+            user_id=user.id,
+            question_id=question.id,
+            reps=reps,
+            due_at=NOW + timedelta(days=1),
+            last_reviewed_at=last_reviewed_at,
+        )
+    )
+    await db_session.commit()
+    return question
+
+
+async def test_not_due_questions_are_served_lowest_streak_first(db_session):
+    user = await _make_user(db_session)
+    learned = await _make_not_due(db_session, user, 1, reps=3)
+    two = await _make_not_due(db_session, user, 2, reps=2)
+    one = await _make_not_due(db_session, user, 3, reps=1)
+    red = await _make_not_due(db_session, user, 4, reps=0)
+
+    served = []
+    for question in (red, one, two, learned):
+        picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+        served.append(picked.id)
+        # Take the served question out of the not-due set for the next pick.
+        await db_session.delete(await db_session.get(Question, question.id))
+        await db_session.commit()
+
+    assert served == [red.id, one.id, two.id, learned.id]
+
+
+async def test_learned_questions_are_served_oldest_review_first(db_session):
+    user = await _make_user(db_session)
+    await _make_not_due(db_session, user, 1, reps=3, last_reviewed_at=NOW - timedelta(days=1))
+    oldest = await _make_not_due(
+        db_session, user, 2, reps=5, last_reviewed_at=NOW - timedelta(days=9)
+    )
+    await _make_not_due(db_session, user, 3, reps=4, last_reviewed_at=NOW - timedelta(days=4))
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == oldest.id
+
+
+async def test_not_due_pick_skips_the_question_just_answered(db_session):
+    user = await _make_user(db_session)
+    red = await _make_not_due(db_session, user, 1, reps=0)
+    learned = await _make_not_due(db_session, user, 2, reps=3)
+    await _make_practice_attempts(db_session, user, red, 1)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == learned.id
+
+
+async def test_one_question_pool_serves_the_question_just_answered_correctly(db_session):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await record_review(db_session, user.id, question.id, is_correct=True, now=NOW)
+    await _make_practice_attempts(db_session, user, question, 1)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
     assert picked.id == question.id

@@ -330,6 +330,30 @@ async def test_practice_next_returns_no_more_when_pool_exhausted(
     assert response.json() == {"no_more": True}
 
 
+async def test_home_practice_keeps_serving_after_every_question_is_answered(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+    first = await _seed_question(db_session, catalog_number=1)
+    second = await _seed_question(db_session, catalog_number=2)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    served = []
+    for _ in range(6):
+        body = (await client.get("/api/practice/next", headers=headers)).json()
+        assert body["no_more"] is False
+        served.append(body["question_id"])
+        await client.post(
+            "/api/practice/answer",
+            headers=headers,
+            json={"question_id": body["question_id"], "chosen_index": 0},
+        )
+
+    assert set(served) == {first.id, second.id}
+    assert all(a != b for a, b in zip(served, served[1:]))  # never the one just answered
+
+
 # --- POST /api/practice/answer -------------------------------------------------
 
 
