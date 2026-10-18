@@ -31,3 +31,6 @@ webapp/e2e-screenshots/
 
 # SDD scratch (ledger, reports)
 .superpowers/
+
+# orchestration traces
+traces/
