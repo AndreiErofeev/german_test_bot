@@ -26,7 +26,8 @@ function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
     scope: "general",
     catalog_number: 1,
     text_de: "In Deutschland dürfen Menschen offen etwas gegen die Regierung sagen.",
-    status: "not_seen",
+    streak: 0,
+    last_wrong: false,
     marked: false,
     ...overrides,
   };
@@ -35,9 +36,9 @@ function row(overrides: Partial<QuestionRowData> = {}): QuestionRowData {
 const LIST: QuestionListResponse = {
   counts: { all: 310, unseen: 257, seen: 53 },
   rows: [
-    row({ question_id: 1, index: 1, catalog_number: 1, status: "learned" }),
-    row({ question_id: 43, index: 43, catalog_number: 43, text_de: "Welche Partei?", status: "in_progress" }),
-    row({ question_id: 301, index: 301, scope: "BY", catalog_number: 1, text_de: "Bayern Frage", status: "not_seen" }),
+    row({ question_id: 1, index: 1, catalog_number: 1, streak: 3 }),
+    row({ question_id: 43, index: 43, catalog_number: 43, text_de: "Welche Partei?", streak: 2 }),
+    row({ question_id: 301, index: 301, scope: "BY", catalog_number: 1, text_de: "Bayern Frage" }),
   ],
 };
 
@@ -83,14 +84,18 @@ describe("QuestionsScreen", () => {
     expect(fetchQuestionList).toHaveBeenCalledWith("init", "all", "");
   });
 
-  it("names the status of a row for assistive technology", async () => {
-    renderScreen();
+  it("names the progress circles of a row for assistive technology", async () => {
+    const { container } = renderScreen();
 
     const learned = await screen.findByRole("button", { name: /General #1\b/ });
-    expect(learned).toHaveAccessibleName(expect.stringContaining("Learned"));
+    expect(learned).toHaveAccessibleName(expect.stringMatching(/\. Learned$/));
     expect(screen.getByRole("button", { name: /General #43/ })).toHaveAccessibleName(
-      expect.stringContaining("In progress"),
+      expect.stringMatching(/\. 2 of 3 correct$/),
     );
+    expect(screen.getByRole("button", { name: /BY #1/ })).toHaveAccessibleName(
+      expect.stringMatching(/\. Not started$/),
+    );
+    expect(container.querySelectorAll(".question-row .progress-circles")).toHaveLength(3);
   });
 
   it("refetches with the chosen filter", async () => {

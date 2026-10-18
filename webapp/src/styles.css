@@ -1243,7 +1243,7 @@ body {
   stroke-linejoin: round;
 }
 
-.question-row .status-dot {
+.question-row .progress-circles {
   position: absolute;
   right: 7px;
   bottom: 12px;

@@ -7,9 +7,10 @@ import {
   unmarkQuestion,
 } from "../api";
 import { TRANSLATION_LANG_CODES, stringsFor } from "../i18n";
-import type { ExplanationPayload, PracticeSource, QuestionPayload } from "../types";
+import type { ExplanationPayload, PracticeSource, QuestionPayload, QuestionProgress } from "../types";
 import { AdBanner } from "./AdBanner";
 import { OptionList } from "./OptionList";
+import { ProgressCircles } from "./ProgressCircles";
 import { QuestionCard } from "./QuestionCard";
 
 type PracticeState =
@@ -48,6 +49,8 @@ export function PracticeScreen({
   // it's a property of the currently-shown question, not of the
   // loading/question/revealed/done/error phase.
   const [marked, setMarked] = useState(false);
+  // Circles of the shown question: from /next, then from the answer response.
+  const [progress, setProgress] = useState<QuestionProgress | null>(null);
   // The user's translation settings ride along each question payload. The
   // Translate toggle writes the same `show_translations` flag as Settings.
   const [showTranslations, setShowTranslations] = useState(true);
@@ -71,6 +74,7 @@ export function PracticeScreen({
         }
         setState({ status: "question", question: response });
         setMarked(response.marked);
+        setProgress(response);
         if (!pendingAtStart && !translatePending.current && toggleEpoch.current === epochAtStart) {
           setShowTranslations(response.show_translations);
         }
@@ -123,6 +127,7 @@ export function PracticeScreen({
         // mark state (issue #32 review fix) - reflect that here instead of
         // leaving `marked` stale until the next GET /practice/next.
         setMarked(response.marked);
+        setProgress(response);
       })
       .catch(() => setState({ status: "error" }))
       .finally(() => setSubmitting(false));
@@ -170,6 +175,9 @@ export function PracticeScreen({
   return (
     <div className="practice-screen">
       <div className="practice-screen__header">
+        {progress && (
+          <ProgressCircles streak={progress.streak} lastWrong={progress.last_wrong} strings={strings} />
+        )}
         <div className="practice-screen__header-end">
           {hasTranslationLang && (
             <button

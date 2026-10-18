@@ -11,8 +11,8 @@ vi.mock("../api", async (importOriginal) => {
 
 const due: DueQuestionsResponse = {
   questions: [
-    { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", status: "learned", marked: false },
-    { question_id: 2, index: 303, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", status: "in_progress", marked: true },
+    { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", streak: 3, last_wrong: false, marked: false },
+    { question_id: 2, index: 303, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", streak: 0, last_wrong: true, marked: true },
   ],
 };
 
@@ -54,14 +54,15 @@ describe("DueScreen", () => {
     expect(screen.getByRole("button", { name: "Review due questions · 2" })).toBeInTheDocument();
   });
 
-  it("shows a status dot and a chevron per row, and a tap opens the question by its pool index", async () => {
+  it("shows the progress circles per row, and a tap opens the question by its pool index", async () => {
     vi.mocked(fetchDueQuestions).mockResolvedValue(due);
     const onOpen = vi.fn();
     const { container } = renderScreen("en", { onOpen });
 
     await screen.findByText("Due for review");
-    expect(container.querySelector(".status-dot--learned")).not.toBeNull();
-    expect(container.querySelector(".status-dot--in_progress")).not.toBeNull();
+    expect(screen.getByTestId("question-row-43")).toHaveAccessibleName(expect.stringMatching(/\. Learned$/));
+    expect(screen.getByTestId("question-row-303")).toHaveAccessibleName(expect.stringMatching(/\. Last answer wrong$/));
+    expect(container.querySelectorAll(".question-row .progress-circles")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("question-row-303"));
 
     expect(onOpen).toHaveBeenCalledWith(303);

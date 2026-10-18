@@ -20,12 +20,6 @@ export function newDueMemory(): DueMemory {
   return { questions: null, scrollTop: 0 };
 }
 
-const STATUS_LABEL = {
-  learned: "statusLearned",
-  in_progress: "statusInProgress",
-  not_seen: "statusNotSeen",
-} as const;
-
 // Reviews-due queue: the questions whose SRS review is due now, a button to
 // practise only those, and an empty state that points at normal practice. A
 // tap on a row opens the question in the browse detail (`detailIndex`, owned
@@ -88,8 +82,9 @@ export function DueScreen({
               index={q.index}
               label={`${scopeLabel(q.scope, strings)} #${q.catalog_number}`}
               preview={q.text_de}
-              status={q.status}
-              statusLabel={strings[STATUS_LABEL[q.status]]}
+              streak={q.streak}
+              lastWrong={q.last_wrong}
+              strings={strings}
               onOpen={onOpen}
             />
           ))

@@ -110,10 +110,9 @@ export function QuestionsScreen({
           index={row.index}
           label={`${scopeLabel(row.scope, strings)} #${row.catalog_number}`}
           preview={row.text_de}
-          status={row.status}
-          statusLabel={
-            strings[LEGEND.find((item) => item.status === row.status)!.key]
-          }
+          streak={row.streak}
+          lastWrong={row.last_wrong}
+          strings={strings}
           onOpen={open}
         />
       )),
