@@ -4,7 +4,9 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml ./
+# REVISION (the git SHA) exists only in deploy/deploy.sh builds; the glob
+# keeps local builds without it working. GET /version reports it.
+COPY pyproject.toml REVISION* ./
 COPY backend ./backend
 COPY migrations ./migrations
 COPY alembic.ini ./

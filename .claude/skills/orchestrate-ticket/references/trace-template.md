@@ -11,7 +11,7 @@ Local only. Do not commit. Branch: `<branch>` from `<base>` @ `<sha>`. Started: 
 - [ ] Reviews: no open finding above nit
 - [ ] QA: <full | small-UI: <spot> | skipped: <reason>>
 - [ ] Merged into `<base>`, CI green
-- [ ] Deployed and verified (<revision, logs, health check, client entry point, real client loaded>)
+- [ ] Deployed and verified (<`deploy/verify.sh` exit 0, Mini App screenshot, logs, real client loaded>)
 - [ ] Ticket closed, branch deleted
 
 ## Repo facts
