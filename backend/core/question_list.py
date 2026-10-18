@@ -102,6 +102,9 @@ async def list_questions(
     )
     ids = [q.id for q in questions]
 
+    # Seen comes from practice attempts, the circles from srs_state. Both agree
+    # because every practice answer writes its attempt and its srs_state row
+    # in one transaction, and nothing else creates either.
     practised = set(
         (
             await session.execute(
