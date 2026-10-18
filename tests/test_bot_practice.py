@@ -1794,3 +1794,38 @@ async def test_answer_feedback_ends_with_the_circles_after_the_answer(
     edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
     assert edits[0].text.endswith("\n\n" + expected)
     await bot.session.close()
+
+
+async def test_a_failed_reveal_edit_saves_nothing_and_the_retap_can_answer(
+    db_session, db_sessionmaker
+):
+    from aiogram.exceptions import TelegramNetworkError
+
+    question = await _seed_question(db_session)
+    await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    real_request = bot.session.make_request
+    failures = [1]
+
+    async def flaky_request(bot_, method, timeout=None):
+        if isinstance(method, EditMessageText) and failures:
+            failures.pop()
+            raise TelegramNetworkError(method=method, message="connection reset")
+        return await real_request(bot_, method, timeout)
+
+    bot.session.make_request = flaky_request
+    tap = dict(chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="...")
+
+    with pytest.raises(TelegramNetworkError):
+        await dp.feed_update(bot, callback_update(update_id=1, **tap))
+
+    assert (await db_session.execute(select(Attempt))).scalars().all() == []
+    assert (await db_session.execute(select(SrsState))).scalars().all() == []
+
+    await dp.feed_update(bot, callback_update(update_id=2, **tap))
+
+    edits = [c for c in bot.session.calls if isinstance(c, EditMessageText)]
+    assert "Schwarz-Rot-Gold ✅" in edits[-1].text
+    assert len((await db_session.execute(select(Attempt))).scalars().all()) == 1
+    await bot.session.close()

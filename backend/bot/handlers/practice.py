@@ -270,7 +270,6 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     await record_review(session, user.id, question.id, is_correct)
     await apply_auto_mark(session, user, question.id, is_correct)
     progress = await load_progress(session, user.id, question.id)
-    await session.commit()
 
     # `perm` came from the callback data itself (issue #15), so the reveal
     # is reproducible without a DB round trip.
@@ -282,7 +281,10 @@ async def handle_answer(callback: CallbackQuery, session: AsyncSession) -> None:
     else:
         edit = callback.message.edit_text(reveal_text, reply_markup=keyboard)
 
+    # Commit only after the edit: if Telegram rejects it, the answer rolls
+    # back and the question stays live for a retap.
     await try_edit(edit)
+    await session.commit()
     await callback.answer()
 
 
