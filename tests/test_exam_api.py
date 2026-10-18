@@ -164,6 +164,7 @@ async def test_exam_start_draws_new_session_with_full_composition(
     assert body["question_count"] == EXAM_QUESTION_COUNT
     assert body["current_index"] == 0
     assert body["question"]["translation"] is None
+    assert not {"status", "streak", "last_wrong"} & (set(body) | set(body["question"]))
 
     sessions = (await db_session.execute(select(ExamSession))).scalars().all()
     assert len(sessions) == 1

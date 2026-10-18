@@ -28,6 +28,7 @@ Response JSON:
   "options": [{"index": 2, "text": "..."}, ...], "translation": {...} | null,
   "image_url": "..." | null,
   "marked": false,          # issue #32
+  "status": "learned", "streak": 3, "last_wrong": false,  # progress circles, as in practice
   "index": 55, "total": 310,
   "chosen_index": 2 | null, # the user's last Attempt.chosen_option here, or null if never answered
   "correct_index": 0 | null # only set alongside chosen_index - null (not leaked) when untouched
@@ -55,6 +56,7 @@ from backend.core.marks import is_marked
 from backend.core.models import Attempt, QuestionTranslation, User
 from backend.core.question_list import ListFilter, list_questions
 from backend.core.randomization import generate_perm
+from backend.core.srs import load_progress
 
 router = APIRouter(prefix="/api/questions")
 
@@ -102,6 +104,7 @@ async def browse_question(
     # options (QA 2026-10-02 #17). Practice still shuffles per presentation.
     perm = generate_perm(question.options, random.Random(f"{user.id}:{question.id}"))
     marked = await is_marked(session, user.id, question.id)
+    progress = await load_progress(session, user.id, question.id)
 
     last_attempt = await session.scalar(
         select(Attempt)
@@ -114,6 +117,7 @@ async def browse_question(
 
     return {
         **question_payload(question, translation, perm),
+        **asdict(progress),
         "marked": marked,
         "index": index,
         "total": total,

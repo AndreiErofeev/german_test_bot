@@ -21,6 +21,9 @@ Response JSON (`GET /api/practice/next`):
   "translation": {"text": "...", "options": [{"index": 2, "text": "..."}, ...]} | null,
   "image_url": "/images/general_021.png" | null,
   "marked": false,   # issue #32: whether the authed user has bookmarked this question
+  "status": "in_progress",  # not_seen | in_progress | learned
+  "streak": 1,              # progress circles: 0-3 green, capped
+  "last_wrong": false,      # true = red first circle (last practice answer wrong)
   "show_translations": true,       # the user's flag; the client shows/hides the translation by it
   "translation_lang": "ru" | "none" | ... | null,
   "no_more": false
@@ -42,14 +45,16 @@ first) and returns `{"no_more": true}` when none is due; `source` defaults to
 `GET /api/practice/due` lists the due set (same rule as the dashboard's
 `due_count`), most overdue first:
 `{"questions": [{"question_id", "index", "scope", "catalog_number", "text_de", "status",
-"marked"}]}`; `index` and `status` are those of `GET /api/questions/list`.
+"streak", "last_wrong", "marked"}]}`; `index`, `status`, `streak` and `last_wrong`
+are those of `GET /api/questions/list`.
 
 Request/response JSON (`POST /api/practice/answer`):
 ```
 {"question_id": 42, "chosen_index": 2}                          # request
 {"is_correct": false, "correct_index": 0, "explanation": {"why": "...", "hint": "..."} | null,
- "marked": true}   # issue #32 review fix: post-auto-mark state, so the client never has to
+ "marked": true,   # issue #32 review fix: post-auto-mark state, so the client never has to
                     # re-derive it - see PracticeScreen.tsx's handleSelect
+ "status": "in_progress", "streak": 0, "last_wrong": true}   # circles after this answer
 ```
 `chosen_index` is a catalog index (0-3; 422 outside that range). Unlike the
 bot's edit-in-place idempotency, there's no dedup here — a duplicate submit
@@ -59,6 +64,7 @@ question again via the bot's Next flow.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -83,7 +89,7 @@ from backend.core.models import (
 from backend.core.practice_selection import pick_next_due_question, pick_next_question
 from backend.core.question_list import list_questions
 from backend.core.randomization import generate_perm, is_placeholder_options
-from backend.core.srs import record_review
+from backend.core.srs import load_progress, record_review
 
 router = APIRouter(prefix="/api/practice")
 
@@ -150,8 +156,10 @@ async def get_next_question(
         )
     perm = generate_perm(question.options)
     marked = await is_marked(session, user.id, question.id)
+    progress = await load_progress(session, user.id, question.id)
     return {
         **question_payload(question, translation, perm),
+        **asdict(progress),
         "marked": marked,
         "show_translations": user.show_translations,
         "translation_lang": user.translation_lang,
@@ -177,6 +185,8 @@ async def get_due_questions(
                 "catalog_number": row.catalog_number,
                 "text_de": row.text_de,
                 "status": row.status,
+                "streak": row.streak,
+                "last_wrong": row.last_wrong,
                 "marked": row.marked,
             }
             for row in (rows[question_id] for question_id in due_ids)
@@ -223,6 +233,7 @@ async def submit_practice_answer(
     # truth for the mark toggle instead of re-deriving it from is_correct +
     # the user's toggles (review fix for issue #32's PracticeScreen bug).
     marked = await is_marked(session, user.id, question.id)
+    progress = await load_progress(session, user.id, question.id)
     await session.commit()
 
     explanation = await get_explanation(session, question.id, explanation_lang(user))
@@ -233,4 +244,5 @@ async def submit_practice_answer(
             {"why": explanation.why, "hint": explanation.hint} if explanation is not None else None
         ),
         "marked": marked,
+        **asdict(progress),
     }

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.browse import SCOPE_ORDER, pool_scopes
 from backend.core.models import Attempt, Question, QuestionMark, SrsState, User
-from backend.core.question_status import QuestionStatus, question_status
+from backend.core.question_status import QuestionStatus, question_progress
 
 ListFilter = Literal["all", "unseen", "seen"]
 
@@ -30,6 +30,8 @@ class QuestionRowData:
     catalog_number: int
     text_de: str
     status: QuestionStatus
+    streak: int
+    last_wrong: bool
     marked: bool
 
 
@@ -141,6 +143,7 @@ async def list_questions(
             continue
         if query and not _matches(query, question):
             continue
+        progress = question_progress(streaks.get(question.id))
         rows.append(
             QuestionRowData(
                 question_id=question.id,
@@ -148,7 +151,9 @@ async def list_questions(
                 scope=question.scope,
                 catalog_number=question.catalog_number,
                 text_de=_preview(question.text_de),
-                status=question_status(streaks.get(question.id)),
+                status=progress.status,
+                streak=progress.streak,
+                last_wrong=progress.last_wrong,
                 marked=question.id in marked,
             )
         )

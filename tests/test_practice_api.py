@@ -354,6 +354,36 @@ async def test_home_practice_keeps_serving_after_every_question_is_answered(
     assert all(a != b for a, b in zip(served, served[1:]))  # never the one just answered
 
 
+async def test_practice_card_carries_the_circles_before_and_after_the_answer(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    def circles(body):
+        return body["status"], body["streak"], body["last_wrong"]
+
+    card = (await client.get("/api/practice/next", headers=headers)).json()
+    assert circles(card) == ("not_seen", 0, False)
+
+    wrong = await client.post(
+        "/api/practice/answer", headers=headers,
+        json={"question_id": question.id, "chosen_index": 1},
+    )
+    assert circles(wrong.json()) == ("in_progress", 0, True)
+
+    card = (await client.get("/api/practice/next", headers=headers)).json()
+    assert circles(card) == ("in_progress", 0, True)
+
+    right = await client.post(
+        "/api/practice/answer", headers=headers,
+        json={"question_id": question.id, "chosen_index": 0},
+    )
+    assert circles(right.json()) == ("in_progress", 1, False)
+
+
 # --- POST /api/practice/answer -------------------------------------------------
 
 
@@ -757,6 +787,8 @@ async def test_due_list_rows_carry_label_fields_and_mark(
         "marked": True,
         "index": 2,  # position in the pool, as in the Questions tab
         "status": "in_progress",  # an SRS row at streak 0
+        "streak": 0,
+        "last_wrong": True,
     }
     assert rows[1]["marked"] is False
 

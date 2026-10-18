@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.dashboard import BERLIN_TZ
 from backend.core.models import SrsState
-from backend.core.question_status import LEARNED_STREAK
+from backend.core.question_status import LEARNED_STREAK, QuestionProgress, question_progress
 
 INITIAL_EASE = 2.5
 MIN_EASE = 1.3
@@ -97,9 +97,7 @@ async def record_review(
         select(SrsState).where(SrsState.user_id == user_id, SrsState.question_id == question_id)
     )
     current = (
-        SrsValues(
-            state.ease, state.interval_days, state.reps, state.due_at, state.last_reviewed_at
-        )
+        SrsValues(state.ease, state.interval_days, state.reps, state.due_at, state.last_reviewed_at)
         if state is not None
         else None
     )
@@ -116,3 +114,13 @@ async def record_review(
     state.last_reviewed_at = new.last_reviewed_at
 
     await session.flush()
+
+
+async def load_progress(session: AsyncSession, user_id: int, question_id: int) -> QuestionProgress:
+    """Return the status and progress circles of one question for the user."""
+    reps = await session.scalar(
+        select(SrsState.reps).where(
+            SrsState.user_id == user_id, SrsState.question_id == question_id
+        )
+    )
+    return question_progress(reps)

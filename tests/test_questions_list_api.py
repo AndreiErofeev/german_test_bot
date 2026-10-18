@@ -114,6 +114,8 @@ async def test_list_rows_follow_pool_order_and_carry_the_contract(client, db_ses
         "catalog_number": 1,
         "text_de": "G eins",
         "status": "not_seen",
+        "streak": 0,
+        "last_wrong": False,
         "marked": False,
     }
     assert [r["index"] for r in body["rows"]] == [1, 2, 3]
@@ -138,6 +140,14 @@ async def test_status_and_counts_follow_the_attempt_history(client, db_session, 
     assert by_id[early.id]["status"] == "in_progress"
     assert by_id[learned.id]["status"] == "learned"
     assert by_id[lapsed.id]["status"] == "in_progress"
+    circles = {r["question_id"]: (r["streak"], r["last_wrong"]) for r in body["rows"]}
+    assert circles == {
+        never.id: (0, False),
+        wrong.id: (0, True),
+        early.id: (2, False),
+        learned.id: (3, False),
+        lapsed.id: (0, True),
+    }
     assert by_id[wrong.id]["marked"] is True
     assert body["counts"] == {"all": 5, "unseen": 1, "seen": 4}
 
