@@ -59,12 +59,18 @@ class Delivery(NamedTuple):
 async def record_thread(
     session: AsyncSession, chat_id: int, message_id: int, tg_user_id: int
 ) -> None:
-    """Map a bot message to its user. A failed insert is logged, not raised."""
+    """Map a bot message to its user. A failed insert is logged, not raised.
+
+    A savepoint, so a failure rolls back only this insert and does not
+    expire the caller's loaded objects.
+    """
     try:
-        session.add(SupportThread(chat_id=chat_id, message_id=message_id, tg_user_id=tg_user_id))
+        async with session.begin_nested():
+            session.add(
+                SupportThread(chat_id=chat_id, message_id=message_id, tg_user_id=tg_user_id)
+            )
         await session.commit()
     except Exception:
-        await session.rollback()
         logger.exception("Failed to record support thread %s/%s.", chat_id, message_id)
 
 

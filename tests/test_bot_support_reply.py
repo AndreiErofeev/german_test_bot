@@ -16,7 +16,7 @@ from sqlalchemy import select
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
-from backend.core.models import Feedback, User
+from backend.core.models import Feedback, SupportThread, User
 from tests.telegram_fakes import bot_message, callback_update, make_bot, message_update
 
 GROUP_ID = -1009999999999
@@ -650,4 +650,22 @@ async def test_failed_group_post_still_confirms_and_logs_the_feedback_id(
     assert row.text == "are you there?"
     errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
     assert any(f"Feedback {row.id} " in message for message in errors), errors
+    await bot.session.close()
+
+
+async def test_a_failed_routing_insert_does_not_break_the_feedback_flow(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    # the fake's first message id is 100: the group post's routing row clashes
+    db_session.add(SupportThread(chat_id=GROUP_ID, message_id=100, tg_user_id=2002))
+    await db_session.commit()
+
+    await _user_feedback(dp, bot)
+
+    post, thanks = _sent(bot)
+    assert post.chat_id == GROUP_ID
+    assert (thanks.chat_id, thanks.text) == (USER_ID, t("ru", "feedback_thanks"))
+    rows = (await db_session.execute(select(Feedback))).scalars().all()
+    assert [r.text for r in rows] == ["The Why button is broken"]
     await bot.session.close()
