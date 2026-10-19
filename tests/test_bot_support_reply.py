@@ -13,7 +13,7 @@ from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
 from backend.core.models import Feedback, User
-from tests.telegram_fakes import bot_message, make_bot, message_update
+from tests.telegram_fakes import bot_message, callback_update, make_bot, message_update
 
 GROUP_ID = -1009999999999
 ADMIN_ID = 7000
@@ -502,4 +502,27 @@ async def test_a_maximum_length_answer_still_fits_one_telegram_message(
     assert len(dm.text) <= 4096
     assert dm.text.endswith(t("ru", "support_reply_hint"))
     assert receipt.text.startswith("✅")
+    await bot.session.close()
+
+
+async def test_after_delete_me_a_reply_to_an_old_answer_is_not_forwarded(
+    db_session, bot, dp, feedback_chat_id
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=next(_update_ids),
+            chat_id=USER_ID,
+            message_id=10,
+            data="delme:yes",
+            text=t("ru", "delete_confirm_prompt"),
+        ),
+    )
+    before = len(_sent(bot))
+
+    await _user_message(dp, bot, "hello?", reply_to=_dm_from_bot(bot, answer_id))
+
+    assert _new_sent(bot, before) == []
+    assert (await db_session.execute(select(User))).scalars().all() == []
     await bot.session.close()
