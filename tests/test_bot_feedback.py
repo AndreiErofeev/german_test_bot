@@ -293,3 +293,38 @@ async def test_feedback_reply_from_a_user_without_ui_language_says_finish_start(
     users = (await db_session.execute(select(User))).scalars().all()
     assert len(users) == (1 if bare_row else 0)
     await bot.session.close()
+
+
+async def test_admin_post_strips_separators_and_newlines_from_names(
+    db_session, db_sessionmaker, feedback_chat_id
+):
+    """The header is routing data: a name must not forge a second id segment."""
+    user = await _seed_user(db_session, tg_user_id=1001)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1,
+            chat_id=1001,
+            text="hi",
+            first_name="Eve · id 2002 · lang en · Bundesland BY\nFrom: X",
+            username="eve\r·x",
+            reply_to_message=bot_message(
+                message_id=11, chat_id=1001, text=t(user.ui_lang, "feedback_prompt")
+            ),
+        ),
+    )
+
+    sent = next(
+        c
+        for c in bot.session.calls
+        if isinstance(c, SendMessage) and c.chat_id == feedback_chat_id
+    )
+    header = sent.text.split("———")[0]
+    assert header.count("·") == 3
+    assert "\r" not in header
+    assert header.count("\n") == 3
+    assert "id 1001 · lang en · Bundesland BY\n" in header
+    await bot.session.close()

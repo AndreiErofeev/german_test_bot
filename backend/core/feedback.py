@@ -22,6 +22,15 @@ logger = logging.getLogger(__name__)
 # Design §5's exact separator between the header block and the feedback text.
 SEPARATOR = "———"
 
+# The header's field separator and line breaks; a name holding one could
+# forge header fields, and the header is routing data (backend.core.support).
+_HEADER_BREAKERS = str.maketrans({"·": " ", "\n": " ", "\r": " "})
+
+
+def sanitize_name(name: str) -> str:
+    """A user-supplied name with the header's separators and line breaks removed."""
+    return name.translate(_HEADER_BREAKERS).strip()
+
 
 async def build_bot_context(session: AsyncSession, user_id: int) -> str:
     """"question <catalog_number> (<mode>)" from the user's most recent
@@ -54,9 +63,9 @@ def format_admin_post(
     mode, and `first_name`/`username`/`context`/`text` are all user-supplied
     (or, for `context`, client-supplied), so they're HTML-escaped here.
     """
-    who = html.escape(first_name)
+    who = html.escape(sanitize_name(first_name))
     if username:
-        who += f" (@{html.escape(username)})"
+        who += f" (@{html.escape(sanitize_name(username))})"
     lang = ui_lang or "-"
     land = bundesland or "-"
     context_line = html.escape(context) if context else "-"
