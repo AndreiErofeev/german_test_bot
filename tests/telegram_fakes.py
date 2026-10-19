@@ -74,6 +74,11 @@ class RecordingSession(BaseSession):
         # sendMessage to one of these raises TelegramForbiddenError instead
         # of succeeding, mirroring the real Bot API.
         self.blocked_chat_ids: set[int] = set()
+        # chat_id -> exception that sendMessage to that chat raises.
+        self.send_errors: dict[int, Exception] = {}
+        # id(SendMessage call) -> message id the fake gave it, so a test can
+        # reply to a message the bot sent.
+        self.sent_ids: dict[int, int] = {}
         # The webhook URL getWebhookInfo reports (issue #2); "" = none set.
         self.webhook_url = ""
         # Edits the fake rejected with "message is not modified", so a test
@@ -120,7 +125,10 @@ class RecordingSession(BaseSession):
                 raise TelegramForbiddenError(
                     method=method, message="Forbidden: bot was blocked by the user"
                 )
+            if method.chat_id in self.send_errors:
+                raise self.send_errors[method.chat_id]
             message_id = next(self._message_ids)
+            self.sent_ids[id(method)] = message_id
             self._messages[(method.chat_id, message_id)] = {
                 "content": method.text,
                 "markup": _markup_key(method.reply_markup),
@@ -230,12 +238,15 @@ def message_update(
     reply_to_message: dict | None = None,
     language_code: str | None = None,
     chat_type: str = "private",
+    from_id: int | None = None,
 ) -> Update:
     """A plain text message Update (e.g. a `/command arg` invocation), or a
     reply to a previous message when `reply_to_message` is given (issue #12:
     matching a `/feedback` ForceReply prompt — see `bot_message` below).
+    `from_id` defaults to `chat_id` (a private chat); set it for a group.
     """
-    from_user: dict = {"id": chat_id, "is_bot": False, "first_name": first_name}
+    sender_id = chat_id if from_id is None else from_id
+    from_user: dict = {"id": sender_id, "is_bot": False, "first_name": first_name}
     if username is not None:
         from_user["username"] = username
     if language_code is not None:
@@ -252,14 +263,25 @@ def message_update(
     return Update.model_validate({"update_id": update_id, "message": message})
 
 
-def bot_message(*, message_id: int, chat_id: int, text: str) -> dict:
+def bot_message(
+    *,
+    message_id: int,
+    chat_id: int,
+    text: str,
+    from_id: int = 999999,
+    chat_type: str = "private",
+    is_bot: bool = True,
+) -> dict:
     """A message "from" the bot itself, for use as `reply_to_message` in
-    `message_update` (issue #12's stateless ForceReply matching)."""
+    `message_update` (issue #12's stateless ForceReply matching). Pass the
+    test Bot's own `bot.id` as `from_id` where a handler checks the sender
+    is this bot; `is_bot=False` makes it a human's message.
+    """
     return {
         "message_id": message_id,
         "date": 0,
-        "chat": {"id": chat_id, "type": "private"},
-        "from": {"id": 999999, "is_bot": True, "first_name": "Test Bot"},
+        "chat": {"id": chat_id, "type": chat_type},
+        "from": {"id": from_id, "is_bot": is_bot, "first_name": "Test Bot"},
         "text": text,
     }
 

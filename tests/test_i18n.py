@@ -57,3 +57,10 @@ def test_stale_question_toast_names_the_way_out():
     """G1 review: the stale practice-question toast must tell the user what to do."""
     for lang in UI_LANGS:
         assert "/start" in _STRINGS[lang]["question_stale"], lang
+
+
+def test_support_reply_hint_says_the_reply_goes_to_support():
+    """Same meaning in every language: "Reply to this message to answer support"."""
+    support_word = {"de": "Support", "en": "support", "ru": "поддержк", "tr": "Desteğ"}
+    for lang in UI_LANGS:
+        assert support_word[lang] in _STRINGS[lang]["support_reply_hint"], lang

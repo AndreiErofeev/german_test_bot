@@ -5,9 +5,11 @@ On "Yes", the user's row is deleted; ``attempts``, ``srs_state``,
 ``exam_sessions`` and ``feedback`` all cascade at the DB level (each FK is
 ``ON DELETE CASCADE`` on ``user_id`` - see backend.core.models and their
 migrations), so a single ``DELETE FROM users`` removes every row of theirs
-everywhere. On "No", nothing changes. A returning (deleted) user who talks
-to the bot again just gets fresh onboarding via the normal
-``get_or_create_user`` bare-row path - no special-casing needed here.
+everywhere. ``support_threads`` is keyed by Telegram id (no FK) and is
+deleted explicitly, so a Reply to an old support answer is no longer caught.
+On "No", nothing changes. A returning (deleted) user who talks to the bot
+again just gets fresh onboarding via the normal ``get_or_create_user``
+bare-row path - no special-casing needed here.
 
 A duplicate "Yes" tap is a no-op twice over: the row lookup (a plain select
 - deliberately NOT ``get_or_create_user``, which would resurrect a bare row
@@ -21,13 +23,13 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.editing import try_edit
 from backend.bot.keyboards import EMPTY_KEYBOARD
 from backend.core.i18n import effective_lang, t
-from backend.core.models import User
+from backend.core.models import SupportThread, User
 
 
 def delete_confirm_keyboard(ui_lang: str | None) -> InlineKeyboardMarkup:
@@ -66,6 +68,9 @@ async def handle_delete_confirm_yes(callback: CallbackQuery, session: AsyncSessi
     )
     if applied:  # a racing duplicate tap must not run a second delete
         await session.delete(user)
+        await session.execute(
+            delete(SupportThread).where(SupportThread.tg_user_id == user.tg_user_id)
+        )
         await session.commit()
     await callback.answer()
 

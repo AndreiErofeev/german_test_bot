@@ -47,6 +47,8 @@ async def handle_feedback_reply(message: Message, session: AsyncSession, bot: Bo
     user = await get_or_create_user(session, message.from_user.id)
     context = await build_bot_context(session, user.id)
     settings = get_settings()
+    # Read before posting: a failed post can roll back and expire `user`.
+    thanks = t(user.ui_lang, "feedback_thanks")
 
     await submit_feedback(
         session,
@@ -59,7 +61,7 @@ async def handle_feedback_reply(message: Message, session: AsyncSession, bot: Bo
         text=message.text,
     )
 
-    await message.answer(t(user.ui_lang, "feedback_thanks"))
+    await message.answer(thanks)
 
 
 def register_feedback_handlers(router: Router) -> None:
