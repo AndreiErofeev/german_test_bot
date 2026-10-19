@@ -68,6 +68,15 @@ class Settings(BaseSettings):
         text = str(value).strip()
         return text or None
 
+    @field_validator("feedback_chat_id")
+    @classmethod
+    def _feedback_chat_id_is_a_group(cls, value: int | None) -> int | None:
+        """Group ids are negative. A positive id is a private chat, where the
+        admin-group handlers would take over that person's own messages."""
+        if value is not None and value >= 0:
+            raise ValueError("FEEDBACK_CHAT_ID must be a group id (negative, e.g. -100...)")
+        return value
+
     @model_validator(mode="after")
     def _no_shipped_webhook_secret_in_prod(self) -> "Settings":
         """Anyone who knows the shipped secret could post forged updates to
