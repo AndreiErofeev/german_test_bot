@@ -28,6 +28,8 @@ flowchart TD
 
 Bot commands: `/exam`, `/stats`, `/reminder`, `/language`, `/land`, `/translations`, `/feedback`, `/delete_me`.
 
+Feedback (`/feedback` or the Mini App form) goes to the admin group. The admin's answer arrives in the bot chat; a Reply to it goes back to the admin.
+
 ## 2. Question status (progress circles)
 
 Solid arrow = correct, dotted = wrong (resets the streak, ease −0.2, on any day). Only practice answers count. A correct answer adds 1 step only on a new Europe/Berlin calendar day; other correct answers that day change nothing.

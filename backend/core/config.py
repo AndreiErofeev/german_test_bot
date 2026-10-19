@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     # Private admin group chat id for live-posting feedback submissions
     # (issue #12, design §5): create the group, add the bot, use its chat id.
     # None/unset = skip posting; the feedback row is still stored either way.
+    # Also the only chat where support replies and /reply work (unset = off).
     feedback_chat_id: int | None = None
 
     @field_validator("feedback_chat_id", mode="before")
@@ -66,6 +67,15 @@ class Settings(BaseSettings):
             return None
         text = str(value).strip()
         return text or None
+
+    @field_validator("feedback_chat_id")
+    @classmethod
+    def _feedback_chat_id_is_a_group(cls, value: int | None) -> int | None:
+        """Group ids are negative. A positive id is a private chat, where the
+        admin-group handlers would take over that person's own messages."""
+        if value is not None and value >= 0:
+            raise ValueError("FEEDBACK_CHAT_ID must be a group id (negative, e.g. -100...)")
+        return value
 
     @model_validator(mode="after")
     def _no_shipped_webhook_secret_in_prod(self) -> "Settings":

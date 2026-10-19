@@ -15,10 +15,13 @@ from backend.bot.handlers.practice import register_practice_handlers
 from backend.bot.handlers.reminders import register_reminder_handlers
 from backend.bot.handlers.settings import register_settings_handlers
 from backend.bot.handlers.stats import register_stats_handlers
+from backend.bot.handlers.support import register_support_handlers
 
 
 def create_router() -> Router:
     router = Router(name="core")
+    # First, so admin-group messages never reach the user handlers.
+    register_support_handlers(router)
     register_onboarding_handlers(router)
     register_practice_handlers(router)
     register_exam_handlers(router)
