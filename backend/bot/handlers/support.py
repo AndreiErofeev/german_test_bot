@@ -21,10 +21,12 @@ from backend.core.feedback import resolve_thread_user, submit_feedback
 from backend.core.i18n import effective_lang, t
 from backend.core.support import (
     MAX_MESSAGE_LEN,
+    cut_to_fit,
     latest_group_message,
     post_in_group,
     receipt_text,
     send_answer,
+    tg_len,
     thread_user,
 )
 from backend.core.users import get_or_create_user
@@ -74,12 +76,12 @@ async def handle_admin_reply(message: Message, session: AsyncSession, bot: Bot) 
     if not text:
         await _notice(bot, message, NO_TEXT_NOTICE)
         return
-    failure = await send_answer(bot, session, tg_user_id, text)
+    delivery = await send_answer(bot, session, tg_user_id, text)
     await post_in_group(
         bot,
         session,
         message.chat.id,
-        receipt_text(tg_user_id, failure),
+        receipt_text(tg_user_id, delivery),
         tg_user_id=tg_user_id,
         reply_to_message_id=message.message_id,
     )
@@ -127,9 +129,9 @@ async def handle_reply_command(
         await _notice(bot, message, REPLY_USAGE)
         return
     tg_user_id, text = int(parts[0]), parts[1].strip()
-    failure = await send_answer(bot, session, tg_user_id, text)
-    receipt = receipt_text(tg_user_id, failure)
-    echo = text[: MAX_MESSAGE_LEN - len(receipt) - len("\n\n")]
+    delivery = await send_answer(bot, session, tg_user_id, text)
+    receipt = receipt_text(tg_user_id, delivery)
+    echo, _ = cut_to_fit(text, MAX_MESSAGE_LEN - tg_len(f"{receipt}\n\n"))
     await post_in_group(
         bot,
         session,

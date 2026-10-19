@@ -494,19 +494,51 @@ async def test_reply_command_outside_the_admin_group_does_nothing_visible(
     await bot.session.close()
 
 
-async def test_a_maximum_length_answer_still_fits_one_telegram_message(
-    db_session, bot, dp, feedback_chat_id
+def _tg_len(text: str) -> int:
+    """Length in Telegram units (UTF-16 code units)."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+@pytest.mark.parametrize("answer", ["x" * 4096, "😀" * 3000], ids=["ascii", "emoji"])
+async def test_a_too_long_answer_is_cut_to_one_message_and_the_receipt_says_so(
+    db_session, bot, dp, feedback_chat_id, answer
 ):
     await _seed_user(db_session)
     post_id = await _user_feedback(dp, bot)
     before = len(_sent(bot))
 
-    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="x" * 4096)
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text=answer)
 
     dm, receipt = _new_sent(bot, before)
-    assert len(dm.text) <= 4096
-    assert dm.text.endswith(t("ru", "support_reply_hint"))
+    assert _tg_len(dm.text) <= 4096
+    assert dm.text.endswith(f"…\n\n{t('ru', 'support_reply_hint')}")
     assert receipt.text.startswith("✅")
+    assert "(truncated)" in receipt.text
+    await bot.session.close()
+
+
+async def test_a_short_answer_receipt_does_not_say_truncated(db_session, bot, dp, feedback_chat_id):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="😀" * 10)
+
+    assert "(truncated)" not in _sent(bot)[-1].text
+    await bot.session.close()
+
+
+async def test_reply_command_with_emoji_heavy_text_fits_dm_and_echo(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+
+    await _group_command(dp, bot, "/reply 1001 " + "😀" * 2040)
+
+    dm, echo = _sent(bot)
+    assert _tg_len(dm.text) <= 4096
+    assert _tg_len(echo.text) <= 4096
+    assert echo.text.endswith("…")
+    assert "(truncated)" in echo.text
     await bot.session.close()
 
 

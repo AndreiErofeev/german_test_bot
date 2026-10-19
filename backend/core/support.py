@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import logging
+from typing import NamedTuple
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
@@ -24,8 +25,35 @@ from backend.core.models import SupportThread, User
 
 logger = logging.getLogger(__name__)
 
-# Telegram's text message limit.
+# Telegram's text message limit, in UTF-16 code units.
 MAX_MESSAGE_LEN = 4096
+
+
+def tg_len(text: str) -> int:
+    """Length as Telegram counts it: UTF-16 code units."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def cut_to_fit(text: str, room: int) -> tuple[str, bool]:
+    """`text` cut to `room` Telegram units with "…" at the end, and whether
+    it was cut. Cuts between code points, so never inside a surrogate pair."""
+    if tg_len(text) <= room:
+        return text, False
+    kept, used = [], 0
+    for char in text:
+        used += 2 if ord(char) > 0xFFFF else 1
+        if used > room - 1:
+            break
+        kept.append(char)
+    return "".join(kept) + "…", True
+
+
+class Delivery(NamedTuple):
+    """Outcome of one support answer: failure reason (None = sent), and
+    whether the text was cut to fit."""
+
+    failure: str | None
+    truncated: bool
 
 
 async def record_thread(
@@ -81,7 +109,7 @@ async def post_in_group(
     await record_thread(session, chat_id, sent.message_id, tg_user_id)
 
 
-async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: str) -> str | None:
+async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: str) -> Delivery:
     """DM a support answer to the user and record it.
 
     Args:
@@ -90,31 +118,31 @@ async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: st
         tg_user_id: the recipient.
         text: the admin's text, sent verbatim (HTML-escaped, cut to fit).
 
-    Returns None when sent, else a short failure reason for the receipt.
+    Returns the Delivery for the receipt.
     """
     ui_lang = await session.scalar(select(User.ui_lang).where(User.tg_user_id == tg_user_id))
     lang = effective_lang(ui_lang, None)
     header = t(lang, "support_reply_header")
     hint = t(lang, "support_reply_hint")
-    room = MAX_MESSAGE_LEN - len(header) - len(hint) - len("\n\n") * 2
-    body = html.escape(text[:room])
+    body, truncated = cut_to_fit(text, MAX_MESSAGE_LEN - tg_len(f"{header}\n\n\n\n{hint}"))
     try:
-        sent = await bot.send_message(tg_user_id, f"{header}\n\n{body}\n\n{hint}")
+        sent = await bot.send_message(tg_user_id, f"{header}\n\n{html.escape(body)}\n\n{hint}")
     except TelegramForbiddenError:
-        return "the user blocked the bot"
+        return Delivery("the user blocked the bot", truncated)
     except TelegramBadRequest as error:
         if "chat not found" in error.message.lower():
-            return "chat not found"
-        return f"other: {error.message}"
+            return Delivery("chat not found", truncated)
+        return Delivery(f"other: {error.message}", truncated)
     except Exception as error:
         logger.exception("Failed to send a support answer.")
-        return f"other: {type(error).__name__}"
+        return Delivery(f"other: {type(error).__name__}", truncated)
     await record_thread(session, tg_user_id, sent.message_id, tg_user_id)
-    return None
+    return Delivery(None, truncated)
 
 
-def receipt_text(tg_user_id: int, failure: str | None) -> str:
+def receipt_text(tg_user_id: int, delivery: Delivery) -> str:
     """The group receipt for one support answer."""
-    if failure is None:
-        return f"✅ Sent to id {tg_user_id}"
-    return f"❌ Not delivered to id {tg_user_id}: {html.escape(failure)}"
+    if delivery.failure is None:
+        cut = " (truncated)" if delivery.truncated else ""
+        return f"✅ Sent to id {tg_user_id}{cut}"
+    return f"❌ Not delivered to id {tg_user_id}: {html.escape(delivery.failure)}"
