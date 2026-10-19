@@ -595,3 +595,20 @@ async def test_admin_photo_reply_sends_its_caption(db_session, bot, dp, feedback
     assert "\n\nhi\n\n" in dm.text
     assert receipt.text.startswith("✅")
     await bot.session.close()
+
+
+@pytest.mark.parametrize("text", ["y" * 4096, "😀" * 2048], ids=["ascii", "emoji"])
+async def test_a_maximum_length_user_reply_still_reaches_the_group(
+    db_session, bot, dp, feedback_chat_id, text
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    before = len(_sent(bot))
+
+    await _user_message(dp, bot, text, reply_to=_dm_from_bot(bot, answer_id))
+
+    post, confirmation = _new_sent(bot, before)
+    assert post.chat_id == GROUP_ID
+    assert _tg_len(post.text) <= 4096
+    assert post.text.endswith("…")
+    assert confirmation.text == t("ru", "support_reply_sent")
+    await bot.session.close()

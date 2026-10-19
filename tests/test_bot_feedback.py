@@ -326,3 +326,32 @@ async def test_admin_post_strips_separators_and_newlines_from_names(
     assert header.count("\n") == 3
     assert "id 1001 · lang en · Bundesland BY\n" in header
     await bot.session.close()
+
+
+async def test_a_maximum_length_feedback_post_fits_one_message(
+    db_session, db_sessionmaker, feedback_chat_id
+):
+    user = await _seed_user(db_session)
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=1,
+            chat_id=42,
+            text="😀" * 2048,
+            reply_to_message=bot_message(
+                message_id=11, chat_id=42, text=t(user.ui_lang, "feedback_prompt")
+            ),
+        ),
+    )
+
+    post = next(
+        c for c in bot.session.calls if isinstance(c, SendMessage) and c.chat_id == feedback_chat_id
+    )
+    assert len(post.text.encode("utf-16-le")) // 2 <= 4096
+    assert post.text.endswith("😀…")
+    rows = (await db_session.execute(select(Feedback))).scalars().all()
+    assert rows[0].text == "😀" * 2048
+    await bot.session.close()

@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Attempt, Feedback, Question, User
-from backend.core.support import post_in_group, thread_user
+from backend.core.support import MAX_MESSAGE_LEN, cut_to_fit, post_in_group, tg_len, thread_user
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,8 @@ def format_admin_post(
 ) -> str:
     """Exact format from design §5. Goes out under Telegram's HTML parse
     mode, and `first_name`/`username`/`context`/`text` are all user-supplied
-    (or, for `context`, client-supplied), so they're HTML-escaped here.
+    (or, for `context`, client-supplied), so they're HTML-escaped here. The
+    text is cut (ending in "…") so the post fits one Telegram message.
     """
     who = html.escape(sanitize_name(first_name))
     if username:
@@ -73,13 +74,15 @@ def format_admin_post(
     lang = ui_lang or "-"
     land = bundesland or "-"
     context_line = html.escape(context) if context else "-"
-    return (
+    header = (
         f"{title}\n"
         f"From: {who} · id {tg_user_id} · lang {lang} · Bundesland {land}\n"
         f"Context: {context_line}\n"
         f"{SEPARATOR}\n"
-        f"{html.escape(text)}"
     )
+    # Telegram counts the text after HTML parsing, so measure it unescaped.
+    body, _ = cut_to_fit(text, MAX_MESSAGE_LEN - tg_len(html.unescape(header)))
+    return header + html.escape(body)
 
 
 # The last segments of format_admin_post's From line, anchored at the line
