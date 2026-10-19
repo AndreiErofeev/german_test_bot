@@ -204,3 +204,97 @@ async def test_unresolvable_admin_reply_warns_in_the_group_and_sends_no_dm(
     assert notice.text.startswith("⚠️")
     assert notice.reply_parameters.message_id == 500
     await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    ("fake_set", "reason"),
+    [("blocked_chat_ids", "blocked the bot"), ("unknown_chat_ids", "chat not found")],
+)
+async def test_undeliverable_answer_gets_a_named_failure_receipt(
+    db_session, bot, dp, feedback_chat_id, fake_set, reason
+):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    getattr(bot.session, fake_set).add(USER_ID)
+    before = len(_sent(bot))
+
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="answer")
+
+    attempted_dm, receipt = _new_sent(bot, before)
+    assert attempted_dm.chat_id == USER_ID
+    assert receipt.chat_id == GROUP_ID
+    assert receipt.text.startswith("❌")
+    assert reason in receipt.text
+    assert receipt.reply_parameters.message_id == 500
+    await bot.session.close()
+
+
+async def test_group_messages_that_are_not_replies_to_the_bot_are_ignored(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    before = len(_sent(bot))
+
+    # plain message in the group
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=next(_update_ids),
+            chat_id=GROUP_ID,
+            chat_type="supergroup",
+            from_id=ADMIN_ID,
+            text="note to self",
+        ),
+    )
+    # reply to a human's message that quotes a feedback header
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=next(_update_ids),
+            chat_id=GROUP_ID,
+            chat_type="supergroup",
+            from_id=ADMIN_ID,
+            text="answer",
+            reply_to_message=bot_message(
+                message_id=post_id,
+                chat_id=GROUP_ID,
+                chat_type="supergroup",
+                from_id=ADMIN_ID,
+                is_bot=False,
+                text=_old_post("From: Ann · id 1001 · lang ru · Bundesland BY"),
+            ),
+        ),
+    )
+
+    assert _new_sent(bot, before) == []
+    await bot.session.close()
+
+
+async def test_non_text_admin_reply_gets_a_notice_and_no_dm(db_session, bot, dp, feedback_chat_id):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    before = len(_sent(bot))
+    update = message_update(
+        update_id=next(_update_ids),
+        chat_id=GROUP_ID,
+        chat_type="supergroup",
+        from_id=ADMIN_ID,
+        message_id=500,
+        text="placeholder",
+        reply_to_message=bot_message(
+            message_id=post_id,
+            chat_id=GROUP_ID,
+            chat_type="supergroup",
+            from_id=bot.id,
+            text="-",
+        ),
+    )
+    sticker = update.message.model_copy(update={"text": None})
+
+    await dp.feed_update(bot, update.model_copy(update={"message": sticker}))
+
+    (notice,) = _new_sent(bot, before)
+    assert notice.chat_id == GROUP_ID
+    assert notice.text.startswith("⚠️")
+    await bot.session.close()

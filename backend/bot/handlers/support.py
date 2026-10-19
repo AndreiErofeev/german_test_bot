@@ -24,6 +24,7 @@ UNRESOLVED_NOTICE = (
     "⚠️ Can't tell who this is for. Reply to the original feedback message, "
     "or use /reply &lt;user id&gt; &lt;text&gt;."
 )
+NO_TEXT_NOTICE = "⚠️ Nothing sent: only text (or a caption) can be sent."
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,11 @@ async def handle_admin_reply(message: Message, session: AsyncSession, bot: Bot) 
     if tg_user_id is None:
         await _notice(bot, message, UNRESOLVED_NOTICE)
         return
-    failure = await send_answer(bot, session, tg_user_id, message.text)
+    text = (message.text or message.caption or "").strip()
+    if not text:
+        await _notice(bot, message, NO_TEXT_NOTICE)
+        return
+    failure = await send_answer(bot, session, tg_user_id, text)
     await post_in_group(
         bot,
         session,
