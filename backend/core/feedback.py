@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Attempt, Feedback, Question, User
+from backend.core.support import post_in_group
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +83,7 @@ async def post_to_admin_group(
     bot: Bot | None,
     feedback_chat_id: int | None,
     *,
+    session: AsyncSession,
     first_name: str,
     username: str | None,
     tg_user_id: int,
@@ -105,10 +107,7 @@ async def post_to_admin_group(
         context=context,
         text=text,
     )
-    try:
-        await bot.send_message(feedback_chat_id, message)
-    except Exception:
-        logger.exception("Failed to post feedback to admin group (feedback preserved in DB).")
+    await post_in_group(bot, session, feedback_chat_id, message, tg_user_id=tg_user_id)
 
 
 async def submit_feedback(
@@ -133,6 +132,7 @@ async def submit_feedback(
     await post_to_admin_group(
         bot,
         feedback_chat_id,
+        session=session,
         first_name=first_name,
         username=username,
         tg_user_id=user.tg_user_id,

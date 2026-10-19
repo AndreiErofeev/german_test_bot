@@ -331,3 +331,21 @@ class ExamSession(Base):
     # A resend on /exam resume removes that message's buttons first (QA
     # 2026-10-02 #6c), so only one copy is live (backend.bot.handlers.exam).
     question_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class SupportThread(Base):
+    """Routing for support replies: a bot message (in the admin group, or a
+    support answer in a user's DM) -> the Telegram user it concerns. Routing
+    only, no text: the admin group itself is the record. Keyed by chat too,
+    because Telegram message ids are unique per chat only.
+    See backend.core.support.
+    """
+
+    __tablename__ = "support_threads"
+
+    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    message_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tg_user_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

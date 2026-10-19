@@ -14,6 +14,7 @@ from backend.core.models import (
     Question,
     QuestionTranslation,
     SrsState,
+    SupportThread,
     User,
 )
 
@@ -52,6 +53,7 @@ async def db_engine():
         await conn.execute(delete(ExamSession))
         await conn.execute(delete(Question))
         await conn.execute(delete(User))
+        await conn.execute(delete(SupportThread))
     yield engine
     await engine.dispose()
 
