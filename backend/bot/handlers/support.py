@@ -8,9 +8,11 @@ messages are not touched. See backend.core.support. Unset
 
 from __future__ import annotations
 
+import html
 import logging
 
 from aiogram import Bot, Router
+from aiogram.filters import Command, CommandObject
 from aiogram.types import Message, ReplyParameters
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +20,7 @@ from backend.core.config import get_settings
 from backend.core.feedback import submit_feedback
 from backend.core.i18n import effective_lang, t
 from backend.core.support import (
+    MAX_MESSAGE_LEN,
     latest_group_message,
     post_in_group,
     receipt_text,
@@ -34,12 +37,14 @@ UNRESOLVED_NOTICE = (
     "⚠️ Can't tell who this is for. Reply to the original feedback message, "
     "or use /reply &lt;user id&gt; &lt;text&gt;."
 )
+REPLY_USAGE = "Usage: /reply &lt;user id&gt; &lt;text&gt;"
 NO_TEXT_NOTICE = "⚠️ Nothing sent: only text (or a caption) can be sent."
 
 logger = logging.getLogger(__name__)
 
 
-def _in_admin_group(message: Message) -> bool:
+def in_admin_group(message: Message) -> bool:
+    """Whether the message is in the admin group."""
     chat_id = get_settings().feedback_chat_id
     return chat_id is not None and message.chat.id == chat_id
 
@@ -48,7 +53,7 @@ def is_admin_reply(message: Message, bot: Bot) -> bool:
     """Whether the message is a non-command Reply to a bot message in the admin group."""
     reply = message.reply_to_message
     return (
-        _in_admin_group(message)
+        in_admin_group(message)
         and reply is not None
         and reply.from_user is not None
         and reply.from_user.id == bot.id
@@ -112,6 +117,28 @@ async def handle_user_reply(message: Message, session: AsyncSession, bot: Bot) -
     await message.answer(t(lang, "support_reply_sent"))
 
 
+async def handle_reply_command(
+    message: Message, command: CommandObject, session: AsyncSession, bot: Bot
+) -> None:
+    """`/reply <user id> <text>`: answer a user without a message to reply to.
+    The echo is a new post in the group, so the group stays the record."""
+    parts = (command.args or "").split(None, 1)
+    if len(parts) < 2 or not parts[0].isdigit():
+        await _notice(bot, message, REPLY_USAGE)
+        return
+    tg_user_id, text = int(parts[0]), parts[1].strip()
+    failure = await send_answer(bot, session, tg_user_id, text)
+    receipt = receipt_text(tg_user_id, failure)
+    echo = text[: MAX_MESSAGE_LEN - len(receipt) - len("\n\n")]
+    await post_in_group(
+        bot,
+        session,
+        message.chat.id,
+        f"{receipt}\n\n{html.escape(echo)}",
+        tg_user_id=tg_user_id,
+    )
+
+
 async def _notice(bot: Bot, message: Message, text: str) -> None:
     """Tell the admin, as a reply in the group, why nothing was sent."""
     try:
@@ -128,4 +155,5 @@ async def _notice(bot: Bot, message: Message, text: str) -> None:
 
 def register_support_handlers(router: Router) -> None:
     router.message.register(handle_admin_reply, is_admin_reply)
+    router.message.register(handle_reply_command, Command("reply"), in_admin_group)
     router.message.register(handle_user_reply, is_user_reply)

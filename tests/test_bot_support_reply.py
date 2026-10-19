@@ -402,3 +402,104 @@ async def test_user_reply_to_an_answer_with_the_feature_off_is_ignored(
 
     assert _new_sent(bot, before) == []
     await bot.session.close()
+
+
+async def _group_command(dp, bot, text: str, chat_id: int = GROUP_ID, message_id: int = 700):
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=next(_update_ids),
+            chat_id=chat_id,
+            chat_type="supergroup",
+            from_id=ADMIN_ID,
+            message_id=message_id,
+            text=text,
+        ),
+    )
+
+
+async def test_reply_command_sends_the_answer_and_echoes_it_to_the_group(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+
+    await _group_command(dp, bot, "/reply 1001 Hello <there>\nsecond line")
+
+    dm, echo = _sent(bot)
+    assert dm.chat_id == USER_ID
+    assert dm.text == (
+        f"{t('ru', 'support_reply_header')}\n\n"
+        "Hello &lt;there&gt;\nsecond line\n\n"
+        f"{t('ru', 'support_reply_hint')}"
+    )
+    assert echo.chat_id == GROUP_ID
+    assert echo.reply_parameters is None
+    assert echo.text.startswith("✅")
+    assert "1001" in echo.text
+    assert "Hello &lt;there&gt;\nsecond line" in echo.text
+
+    # the echo is part of the thread: a reply to it reaches the user
+    before = len(_sent(bot))
+    await _admin_reply(dp, bot, to_message_id=_message_id_of(bot, echo), to_text="-", text="p.s.")
+    dm, _ = _new_sent(bot, before)
+    assert dm.chat_id == USER_ID
+    await bot.session.close()
+
+
+async def test_reply_command_reports_a_failed_delivery_in_the_echo(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    bot.session.blocked_chat_ids.add(USER_ID)
+
+    await _group_command(dp, bot, "/reply 1001 hi")
+
+    _attempted_dm, echo = _sent(bot)
+    assert echo.text.startswith("❌")
+    assert "blocked the bot" in echo.text
+    await bot.session.close()
+
+
+@pytest.mark.parametrize("text", ["/reply", "/reply 1001", "/reply abc hi", "/reply 1001   "])
+async def test_reply_command_with_bad_args_answers_with_usage(
+    db_session, bot, dp, feedback_chat_id, text
+):
+    await _seed_user(db_session)
+
+    await _group_command(dp, bot, text)
+
+    (usage,) = _sent(bot)
+    assert usage.chat_id == GROUP_ID
+    assert "Usage: /reply" in usage.text
+    assert usage.reply_parameters.message_id == 700
+    await bot.session.close()
+
+
+async def test_reply_command_outside_the_admin_group_does_nothing_visible(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    await _seed_user(db_session, tg_user_id=2002)
+
+    # from a user's DM, and from another group
+    await _user_message(dp, bot, "/reply 2002 hi")
+    await _group_command(dp, bot, "/reply 2002 hi", chat_id=-100555)
+
+    assert _sent(bot) == []
+    await bot.session.close()
+
+
+async def test_a_maximum_length_answer_still_fits_one_telegram_message(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    before = len(_sent(bot))
+
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="x" * 4096)
+
+    dm, receipt = _new_sent(bot, before)
+    assert len(dm.text) <= 4096
+    assert dm.text.endswith(t("ru", "support_reply_hint"))
+    assert receipt.text.startswith("✅")
+    await bot.session.close()
