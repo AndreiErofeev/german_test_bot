@@ -111,6 +111,24 @@ async def post_in_group(
     return True
 
 
+# Bot API error text -> receipt reason, first match wins.
+_FAILURE_REASONS = (
+    ("blocked", "blocked the bot"),
+    ("deactivated", "account deleted"),
+    ("initiate", "user never started the bot"),
+    ("chat not found", "chat not found"),
+)
+
+
+def failure_reason(error_message: str) -> str:
+    """A short receipt reason for a Bot API delivery error."""
+    lowered = error_message.lower()
+    for marker, reason in _FAILURE_REASONS:
+        if marker in lowered:
+            return reason
+    return f"other: {error_message}"
+
+
 async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: str) -> Delivery:
     """DM a support answer to the user and record it.
 
@@ -129,12 +147,8 @@ async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: st
     body, truncated = cut_to_fit(text, MAX_MESSAGE_LEN - tg_len(f"{header}\n\n\n\n{hint}"))
     try:
         sent = await bot.send_message(tg_user_id, f"{header}\n\n{html.escape(body)}\n\n{hint}")
-    except TelegramForbiddenError:
-        return Delivery("the user blocked the bot", truncated)
-    except TelegramBadRequest as error:
-        if "chat not found" in error.message.lower():
-            return Delivery("chat not found", truncated)
-        return Delivery(f"other: {error.message}", truncated)
+    except (TelegramForbiddenError, TelegramBadRequest) as error:
+        return Delivery(failure_reason(error.message), truncated)
     except Exception as error:
         logger.exception("Failed to send a support answer.")
         return Delivery(f"other: {type(error).__name__}", truncated)

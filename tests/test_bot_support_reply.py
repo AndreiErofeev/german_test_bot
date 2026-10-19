@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.methods import SendMessage
 from aiogram.types import PhotoSize
 from sqlalchemy import select
@@ -214,16 +215,32 @@ async def test_unresolvable_admin_reply_warns_in_the_group_and_sends_no_dm(
     await bot.session.close()
 
 
+_SEND = SendMessage(chat_id=USER_ID, text="-")
+
+
 @pytest.mark.parametrize(
-    ("fake_set", "reason"),
-    [("blocked_chat_ids", "blocked the bot"), ("unknown_chat_ids", "chat not found")],
+    ("error", "reason"),
+    [
+        (
+            TelegramForbiddenError(_SEND, "Forbidden: bot was blocked by the user"),
+            "blocked the bot",
+        ),
+        (TelegramForbiddenError(_SEND, "Forbidden: user is deactivated"), "account deleted"),
+        (
+            TelegramForbiddenError(_SEND, "Forbidden: bot can't initiate conversation with a user"),
+            "user never started the bot",
+        ),
+        (TelegramBadRequest(_SEND, "Bad Request: chat not found"), "chat not found"),
+        (TelegramBadRequest(_SEND, "Bad Request: odd"), "other: Bad Request: odd"),
+    ],
+    ids=["blocked", "deactivated", "never_started", "chat_not_found", "other"],
 )
 async def test_undeliverable_answer_gets_a_named_failure_receipt(
-    db_session, bot, dp, feedback_chat_id, fake_set, reason
+    db_session, bot, dp, feedback_chat_id, error, reason
 ):
     await _seed_user(db_session)
     post_id = await _user_feedback(dp, bot)
-    getattr(bot.session, fake_set).add(USER_ID)
+    bot.session.send_errors[USER_ID] = error
     before = len(_sent(bot))
 
     await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="answer")
@@ -231,8 +248,7 @@ async def test_undeliverable_answer_gets_a_named_failure_receipt(
     attempted_dm, receipt = _new_sent(bot, before)
     assert attempted_dm.chat_id == USER_ID
     assert receipt.chat_id == GROUP_ID
-    assert receipt.text.startswith("❌")
-    assert reason in receipt.text
+    assert receipt.text == f"❌ Not delivered to id {USER_ID}: {reason}"
     assert receipt.reply_parameters.message_id == 500
     await bot.session.close()
 

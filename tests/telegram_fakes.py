@@ -74,9 +74,8 @@ class RecordingSession(BaseSession):
         # sendMessage to one of these raises TelegramForbiddenError instead
         # of succeeding, mirroring the real Bot API.
         self.blocked_chat_ids: set[int] = set()
-        # chat_ids the Bot API does not know: sendMessage raises
-        # "chat not found", as for a user who never started the bot.
-        self.unknown_chat_ids: set[int] = set()
+        # chat_id -> exception that sendMessage to that chat raises.
+        self.send_errors: dict[int, Exception] = {}
         # id(SendMessage call) -> message id the fake gave it, so a test can
         # reply to a message the bot sent.
         self.sent_ids: dict[int, int] = {}
@@ -126,8 +125,8 @@ class RecordingSession(BaseSession):
                 raise TelegramForbiddenError(
                     method=method, message="Forbidden: bot was blocked by the user"
                 )
-            if method.chat_id in self.unknown_chat_ids:
-                raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
+            if method.chat_id in self.send_errors:
+                raise self.send_errors[method.chat_id]
             message_id = next(self._message_ids)
             self.sent_ids[id(method)] = message_id
             self._messages[(method.chat_id, message_id)] = {
