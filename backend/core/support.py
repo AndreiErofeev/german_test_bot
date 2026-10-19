@@ -94,8 +94,9 @@ async def post_in_group(
     *,
     tg_user_id: int,
     reply_to_message_id: int | None = None,
-) -> None:
-    """Post to the admin group and record the post. Failures are logged."""
+) -> bool:
+    """Post to the admin group and record the post. Returns whether it was
+    posted; a failure is logged at error level, not raised."""
     reply = (
         ReplyParameters(message_id=reply_to_message_id, allow_sending_without_reply=True)
         if reply_to_message_id is not None
@@ -105,8 +106,9 @@ async def post_in_group(
         sent = await bot.send_message(chat_id, text, reply_parameters=reply)
     except Exception:
         logger.exception("Failed to post to the admin group.")
-        return
+        return False
     await record_thread(session, chat_id, sent.message_id, tg_user_id)
+    return True
 
 
 async def send_answer(bot: Bot, session: AsyncSession, tg_user_id: int, text: str) -> Delivery:

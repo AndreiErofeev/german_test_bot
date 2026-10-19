@@ -5,6 +5,8 @@ Dispatcher routing over the fake Bot API transport (tests/telegram_fakes.py).
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from aiogram.methods import SendMessage
 from aiogram.types import PhotoSize
@@ -611,4 +613,25 @@ async def test_a_maximum_length_user_reply_still_reaches_the_group(
     assert _tg_len(post.text) <= 4096
     assert post.text.endswith("…")
     assert confirmation.text == t("ru", "support_reply_sent")
+    await bot.session.close()
+
+
+async def test_failed_group_post_still_confirms_and_logs_the_feedback_id(
+    db_session, bot, dp, feedback_chat_id, caplog
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    bot.session.blocked_chat_ids.add(GROUP_ID)
+    before = len(_sent(bot))
+
+    with caplog.at_level(logging.ERROR):
+        await _user_message(dp, bot, "are you there?", reply_to=_dm_from_bot(bot, answer_id))
+
+    _failed_post, confirmation = _new_sent(bot, before)
+    assert (confirmation.chat_id, confirmation.text) == (USER_ID, t("ru", "support_reply_sent"))
+    row = (
+        (await db_session.execute(select(Feedback).order_by(Feedback.id.desc()))).scalars().first()
+    )
+    assert row.text == "are you there?"
+    errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert any(f"Feedback {row.id} " in message for message in errors), errors
     await bot.session.close()

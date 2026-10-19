@@ -133,13 +133,14 @@ async def post_to_admin_group(
     text: str,
     title: str = FEEDBACK_TITLE,
     reply_to_message_id: int | None = None,
-) -> None:
+) -> bool:
+    """Post the feedback to the admin group; returns whether it was posted."""
     if bot is None or feedback_chat_id is None:
         logger.info(
             "Feedback stored but not posted to admin group "
             "(bot instance or FEEDBACK_CHAT_ID not configured)."
         )
-        return
+        return False
     message = format_admin_post(
         first_name=first_name,
         username=username,
@@ -150,7 +151,7 @@ async def post_to_admin_group(
         text=text,
         title=title,
     )
-    await post_in_group(
+    return await post_in_group(
         bot,
         session,
         feedback_chat_id,
@@ -182,7 +183,7 @@ async def submit_feedback(
     session.add(feedback)
     await session.commit()
 
-    await post_to_admin_group(
+    posted = await post_to_admin_group(
         bot,
         feedback_chat_id,
         session=session,
@@ -196,4 +197,6 @@ async def submit_feedback(
         title=title,
         reply_to_message_id=reply_to_message_id,
     )
+    if not posted and bot is not None and feedback_chat_id is not None:
+        logger.error("Feedback %s is stored but not in the admin group.", feedback.id)
     return feedback
