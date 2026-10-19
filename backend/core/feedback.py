@@ -56,6 +56,7 @@ def format_admin_post(
     bundesland: str | None,
     context: str | None,
     text: str,
+    title: str = "💬 Feedback",
 ) -> str:
     """Exact format from design §5. Goes out under Telegram's HTML parse
     mode, and `first_name`/`username`/`context`/`text` are all user-supplied
@@ -68,7 +69,7 @@ def format_admin_post(
     land = bundesland or "-"
     context_line = html.escape(context) if context else "-"
     return (
-        "💬 Feedback\n"
+        f"{title}\n"
         f"From: {who} · id {tg_user_id} · lang {lang} · Bundesland {land}\n"
         f"Context: {context_line}\n"
         f"{SEPARATOR}\n"
@@ -88,6 +89,8 @@ async def post_to_admin_group(
     bundesland: str | None,
     context: str | None,
     text: str,
+    title: str = "💬 Feedback",
+    reply_to_message_id: int | None = None,
 ) -> None:
     if bot is None or feedback_chat_id is None:
         logger.info(
@@ -103,8 +106,16 @@ async def post_to_admin_group(
         bundesland=bundesland,
         context=context,
         text=text,
+        title=title,
     )
-    await post_in_group(bot, session, feedback_chat_id, message, tg_user_id=tg_user_id)
+    await post_in_group(
+        bot,
+        session,
+        feedback_chat_id,
+        message,
+        tg_user_id=tg_user_id,
+        reply_to_message_id=reply_to_message_id,
+    )
 
 
 async def submit_feedback(
@@ -117,10 +128,13 @@ async def submit_feedback(
     username: str | None,
     context: str | None,
     text: str,
+    title: str = "💬 Feedback",
+    reply_to_message_id: int | None = None,
 ) -> Feedback:
     """Store the feedback row (committed first) then best-effort post it to
-    the admin group. Shared by the bot's `/feedback` reply handler and the
-    Mini App's `POST /api/feedback` route.
+    the admin group. Shared by the bot's `/feedback` reply handler, the
+    Mini App's `POST /api/feedback` route and a user's Reply to a support
+    answer (which passes its own `title` and the group thread to reply to).
     """
     feedback = Feedback(user_id=user.id, text=text, context=context)
     session.add(feedback)
@@ -137,5 +151,7 @@ async def submit_feedback(
         bundesland=user.bundesland,
         context=context,
         text=text,
+        title=title,
+        reply_to_message_id=reply_to_message_id,
     )
     return feedback

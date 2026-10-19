@@ -1,7 +1,9 @@
-"""Support replies in the admin group (``FEEDBACK_CHAT_ID``): the admin
-Replies to a bot message there, and the bot DMs the answer to the user the
-message concerns, then posts a receipt as a reply to the admin's message.
-See backend.core.support. Unset ``FEEDBACK_CHAT_ID`` = feature off.
+"""Support replies. In the admin group (``FEEDBACK_CHAT_ID``) the admin
+Replies to a bot message, and the bot DMs the answer to the user the message
+concerns, then posts a receipt as a reply to the admin's message. In the DM,
+a user's Reply to a support answer goes back into the group thread. Other DM
+messages are not touched. See backend.core.support. Unset
+``FEEDBACK_CHAT_ID`` = feature off.
 """
 
 from __future__ import annotations
@@ -13,12 +15,20 @@ from aiogram.types import Message, ReplyParameters
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
+from backend.core.feedback import submit_feedback
+from backend.core.i18n import effective_lang, t
 from backend.core.support import (
+    latest_group_message,
     post_in_group,
     receipt_text,
     resolve_thread_user,
     send_answer,
+    thread_user,
 )
+from backend.core.users import get_or_create_user
+
+USER_REPLY_TITLE = "↩️ Reply from user"
+USER_REPLY_CONTEXT = "reply to support"
 
 UNRESOLVED_NOTICE = (
     "⚠️ Can't tell who this is for. Reply to the original feedback message, "
@@ -67,6 +77,41 @@ async def handle_admin_reply(message: Message, session: AsyncSession, bot: Bot) 
     )
 
 
+async def is_user_reply(message: Message, session: AsyncSession, bot: Bot) -> bool:
+    """Whether the message is a DM text Reply to a support answer sent to this user."""
+    reply = message.reply_to_message
+    if not (
+        get_settings().feedback_chat_id is not None
+        and message.chat.type == "private"
+        and message.text
+        and not message.text.startswith("/")
+        and reply is not None
+        and reply.from_user is not None
+        and reply.from_user.id == bot.id
+    ):
+        return False
+    return await thread_user(session, message.chat.id, reply.message_id) == message.from_user.id
+
+
+async def handle_user_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
+    group_id = get_settings().feedback_chat_id
+    user = await get_or_create_user(session, message.from_user.id)
+    await submit_feedback(
+        session,
+        bot=bot,
+        feedback_chat_id=group_id,
+        user=user,
+        first_name=message.from_user.first_name,
+        username=message.from_user.username,
+        context=USER_REPLY_CONTEXT,
+        text=message.text,
+        title=USER_REPLY_TITLE,
+        reply_to_message_id=await latest_group_message(session, group_id, user.tg_user_id),
+    )
+    lang = effective_lang(user.ui_lang, message.from_user.language_code)
+    await message.answer(t(lang, "support_reply_sent"))
+
+
 async def _notice(bot: Bot, message: Message, text: str) -> None:
     """Tell the admin, as a reply in the group, why nothing was sent."""
     try:
@@ -83,3 +128,4 @@ async def _notice(bot: Bot, message: Message, text: str) -> None:
 
 def register_support_handlers(router: Router) -> None:
     router.message.register(handle_admin_reply, is_admin_reply)
+    router.message.register(handle_user_reply, is_user_reply)

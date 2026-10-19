@@ -17,7 +17,7 @@ import re
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import ReplyParameters
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.i18n import effective_lang, t
@@ -55,6 +55,15 @@ async def thread_user(session: AsyncSession, chat_id: int, message_id: int) -> i
     return await session.scalar(
         select(SupportThread.tg_user_id).where(
             SupportThread.chat_id == chat_id, SupportThread.message_id == message_id
+        )
+    )
+
+
+async def latest_group_message(session: AsyncSession, chat_id: int, tg_user_id: int) -> int | None:
+    """The newest recorded bot message in the group for this user, or None."""
+    return await session.scalar(
+        select(func.max(SupportThread.message_id)).where(
+            SupportThread.chat_id == chat_id, SupportThread.tg_user_id == tg_user_id
         )
     )
 

@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import pytest
 from aiogram.methods import SendMessage
+from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
 from backend.core.i18n import t
-from backend.core.models import User
+from backend.core.models import Feedback, User
 from tests.telegram_fakes import bot_message, make_bot, message_update
 
 GROUP_ID = -1009999999999
@@ -297,4 +298,107 @@ async def test_non_text_admin_reply_gets_a_notice_and_no_dm(db_session, bot, dp,
     (notice,) = _new_sent(bot, before)
     assert notice.chat_id == GROUP_ID
     assert notice.text.startswith("⚠️")
+    await bot.session.close()
+
+
+async def _answered_user(dp, bot, db_session) -> int:
+    """A user with feedback answered by the admin; returns the DM answer's id."""
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="answer")
+    (dm,) = [c for c in _sent(bot) if c.chat_id == USER_ID and "answer" in c.text]
+    return _message_id_of(bot, dm)
+
+
+async def _user_message(dp, bot, text: str, reply_to: dict | None = None) -> None:
+    await dp.feed_update(
+        bot,
+        message_update(
+            update_id=next(_update_ids),
+            chat_id=USER_ID,
+            text=text,
+            first_name="Ann",
+            reply_to_message=reply_to,
+        ),
+    )
+
+
+def _dm_from_bot(bot, message_id: int, text: str = "-") -> dict:
+    return bot_message(message_id=message_id, chat_id=USER_ID, from_id=bot.id, text=text)
+
+
+async def test_user_reply_to_an_answer_goes_to_the_group_thread_and_is_confirmed(
+    db_session, bot, dp, feedback_chat_id
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    receipt_id = _message_id_of(bot, _sent(bot)[-1])
+    before = len(_sent(bot))
+
+    await _user_message(dp, bot, "Still broken <here>", reply_to=_dm_from_bot(bot, answer_id))
+
+    post, confirmation = _new_sent(bot, before)
+    assert post.chat_id == GROUP_ID
+    assert post.reply_parameters.message_id == receipt_id
+    assert post.text == (
+        "↩️ Reply from user\n"
+        "From: Ann · id 1001 · lang ru · Bundesland BY\n"
+        "Context: reply to support\n"
+        "———\n"
+        "Still broken &lt;here&gt;"
+    )
+    assert (confirmation.chat_id, confirmation.text) == (USER_ID, t("ru", "support_reply_sent"))
+    rows = (await db_session.execute(select(Feedback))).scalars().all()
+    assert [r.text for r in rows] == ["The Why button is broken", "Still broken <here>"]
+
+    # the admin can answer the forwarded reply again
+    before = len(_sent(bot))
+    await _admin_reply(
+        dp, bot, to_message_id=_message_id_of(bot, post), to_text="-", text="again", message_id=600
+    )
+    dm, receipt = _new_sent(bot, before)
+    assert dm.chat_id == USER_ID
+    assert "again" in dm.text
+    assert receipt.text.startswith("✅")
+    await bot.session.close()
+
+
+async def test_dm_messages_that_are_not_replies_to_an_answer_route_as_before(
+    db_session, bot, dp, feedback_chat_id
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    before = len(_sent(bot))
+
+    # plain text, and a reply to another bot message: no handler, as before
+    await _user_message(dp, bot, "hello")
+    await _user_message(dp, bot, "hello", reply_to=_dm_from_bot(bot, 12345, "a question"))
+    assert _new_sent(bot, before) == []
+
+    # a command sent as a reply to the answer still runs the command
+    await _user_message(dp, bot, "/exam", reply_to=_dm_from_bot(bot, answer_id))
+    (exam_intro,) = _new_sent(bot, before)
+    assert (exam_intro.chat_id, exam_intro.text) == (USER_ID, t("ru", "exam_framing_intro"))
+
+    # the /feedback ForceReply flow is unchanged
+    before = len(_sent(bot))
+    await _user_message(
+        dp, bot, "new idea", reply_to=_dm_from_bot(bot, 13, t("ru", "feedback_prompt"))
+    )
+    post, thanks = _new_sent(bot, before)
+    assert post.text.startswith("💬 Feedback\n")
+    assert post.reply_parameters is None
+    assert (thanks.chat_id, thanks.text) == (USER_ID, t("ru", "feedback_thanks"))
+    await bot.session.close()
+
+
+async def test_user_reply_to_an_answer_with_the_feature_off_is_ignored(
+    db_session, bot, dp, feedback_chat_id, monkeypatch
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    monkeypatch.setenv("FEEDBACK_CHAT_ID", "")
+    get_settings.cache_clear()
+    before = len(_sent(bot))
+
+    await _user_message(dp, bot, "hello?", reply_to=_dm_from_bot(bot, answer_id))
+
+    assert _new_sent(bot, before) == []
     await bot.session.close()
