@@ -87,7 +87,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "feedback_prompt": "Was möchtest du uns mitteilen? Antworte auf diese Nachricht.",
         "feedback_thanks": "Danke! Ich lese alles.",
         "support_reply_header": "💬 Antwort vom Support",
-        "support_reply_hint": "↩️ Antworte auf diese Nachricht, um dem Support zu schreiben.",
+        "support_reply_hint": "↩️ Antworte auf diese Nachricht, um dem Support zu antworten.",
         "support_reply_sent": "✅ An den Support gesendet.",
         "stats_text": "📊 Bereitschaft: {readiness}%\n🔥 Serie: {streak} Tage\n📚 Fällig: {due}",
         "open_dashboard": "📊 Übersicht öffnen",
@@ -200,7 +200,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "feedback_prompt": "What would you like to tell us? Reply to this message.",
         "feedback_thanks": "Thanks! I read everything.",
         "support_reply_header": "💬 Reply from support",
-        "support_reply_hint": "↩️ Reply to this message to answer.",
+        "support_reply_hint": "↩️ Reply to this message to answer support.",
         "support_reply_sent": "✅ Sent to support.",
         "stats_text": "📊 Readiness: {readiness}%\n🔥 Streak: {streak} days\n📚 Due: {due}",
         "open_dashboard": "📊 Open dashboard",
@@ -312,7 +312,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "feedback_prompt": "Что бы вы хотели нам сообщить? Ответьте на это сообщение.",
         "feedback_thanks": "Спасибо! Я читаю всё.",
         "support_reply_header": "💬 Ответ от поддержки",
-        "support_reply_hint": "↩️ Ответьте на это сообщение, чтобы написать в поддержку.",
+        "support_reply_hint": "↩️ Ответьте на это сообщение, чтобы ответить поддержке.",
         "support_reply_sent": "✅ Отправлено в поддержку.",
         "stats_text": (
             "📊 Готовность: {readiness}%\n🔥 Серия: {streak} дней\n📚 К повторению: {due}"
@@ -428,7 +428,7 @@ _STRINGS: dict[str, dict[str, str]] = {
         "feedback_prompt": "Bize ne iletmek istersiniz? Bu mesaja yanıt verin.",
         "feedback_thanks": "Teşekkürler! Her şeyi okuyorum.",
         "support_reply_header": "💬 Destekten yanıt",
-        "support_reply_hint": "↩️ Yanıtlamak için bu mesajı yanıtlayın.",
+        "support_reply_hint": "↩️ Desteğe yanıt vermek için bu mesajı yanıtlayın.",
         "support_reply_sent": "✅ Desteğe gönderildi.",
         "stats_text": (
             "📊 Hazır olma durumu: {readiness}%\n🔥 Seri: {streak} gün\n"
