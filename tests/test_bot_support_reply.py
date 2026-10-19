@@ -669,3 +669,15 @@ async def test_a_failed_routing_insert_does_not_break_the_feedback_flow(
     rows = (await db_session.execute(select(Feedback))).scalars().all()
     assert [r.text for r in rows] == ["The Why button is broken"]
     await bot.session.close()
+
+
+async def test_other_admin_group_messages_run_no_user_handler(
+    db_session, bot, dp, feedback_chat_id
+):
+    for text in ("/start", "/stats", "/feedback", "/exam", "hello"):
+        await _group_command(dp, bot, text)
+    await _admin_reply(dp, bot, to_message_id=77, to_text="-", text="/stats")
+
+    assert _sent(bot) == []
+    assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()

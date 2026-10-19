@@ -141,6 +141,10 @@ async def handle_reply_command(
     )
 
 
+async def ignore_admin_group_message(message: Message) -> None:
+    """Swallow an admin-group message no support handler takes."""
+
+
 async def _notice(bot: Bot, message: Message, text: str) -> None:
     """Tell the admin, as a reply in the group, why nothing was sent."""
     try:
@@ -159,3 +163,5 @@ def register_support_handlers(router: Router) -> None:
     router.message.register(handle_admin_reply, is_admin_reply)
     router.message.register(handle_reply_command, Command("reply"), in_admin_group)
     router.message.register(handle_user_reply, is_user_reply)
+    # Anything else in the admin group stops here: no user handler runs there.
+    router.message.register(ignore_admin_group_message, in_admin_group)
