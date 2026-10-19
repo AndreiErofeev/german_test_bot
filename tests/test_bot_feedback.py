@@ -318,9 +318,7 @@ async def test_admin_post_strips_separators_and_newlines_from_names(
     )
 
     sent = next(
-        c
-        for c in bot.session.calls
-        if isinstance(c, SendMessage) and c.chat_id == feedback_chat_id
+        c for c in bot.session.calls if isinstance(c, SendMessage) and c.chat_id == feedback_chat_id
     )
     header = sent.text.split("———")[0]
     assert header.count("·") == 3
