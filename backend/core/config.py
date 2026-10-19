@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     # Private admin group chat id for live-posting feedback submissions
     # (issue #12, design §5): create the group, add the bot, use its chat id.
     # None/unset = skip posting; the feedback row is still stored either way.
+    # Also the only chat where support replies and /reply work (unset = off).
     feedback_chat_id: int | None = None
 
     @field_validator("feedback_chat_id", mode="before")

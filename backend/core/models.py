@@ -281,7 +281,8 @@ class Feedback(Base):
     admin group (``FEEDBACK_CHAT_ID``, see backend.core.feedback) - a
     posting failure never loses the row, since the DB commit happens first.
     ``status`` distinguishes new from answered; v1 ships no status-management
-    UI or reply-relay (both later niceties).
+    UI. A user's Reply to a support answer is stored here too (see
+    backend.core.support).
     """
 
     __tablename__ = "feedback"
