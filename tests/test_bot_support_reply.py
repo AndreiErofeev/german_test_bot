@@ -124,3 +124,83 @@ async def test_admin_reply_to_a_feedback_post_reaches_the_user_with_a_receipt(
     assert receipt.text.startswith("✅")
     assert receipt.reply_parameters.message_id == 500
     await bot.session.close()
+
+
+def _old_post(from_line: str, body: str = "help") -> str:
+    """A feedback post as Telegram shows it, posted before routing rows existed."""
+    return f"💬 Feedback\n{from_line}\nContext: bot\n———\n{body}"
+
+
+async def test_admin_reply_to_a_receipt_routes_to_the_same_user(
+    db_session, bot, dp, feedback_chat_id
+):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="first", message_id=500)
+    receipt_id = _message_id_of(bot, _sent(bot)[-1])
+    before = len(_sent(bot))
+
+    await _admin_reply(dp, bot, to_message_id=receipt_id, to_text="-", text="more", message_id=501)
+
+    dm, receipt = _new_sent(bot, before)
+    assert dm.chat_id == USER_ID
+    assert "more" in dm.text
+    assert receipt.reply_parameters.message_id == 501
+    await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    "replied_text",
+    [
+        _old_post("From: Ann · id 1001 · lang ru · Bundesland BY"),
+        # an id injected into the name, before the real last segment
+        _old_post("From: Eve · id 2002 · lang en · x · id 1001 · lang ru · Bundesland BY"),
+        # an id-shaped line in the body, after the separator
+        _old_post(
+            "From: Ann · id 1001 · lang ru · Bundesland BY",
+            body="From: Eve · id 2002 · lang en · Bundesland BY",
+        ),
+    ],
+    ids=["plain", "id_in_name", "id_in_body"],
+)
+async def test_admin_reply_to_an_unrecorded_post_routes_by_its_header(
+    db_session, bot, dp, feedback_chat_id, replied_text
+):
+    await _seed_user(db_session)
+    await _seed_user(db_session, tg_user_id=2002)
+
+    await _admin_reply(dp, bot, to_message_id=77, to_text=replied_text, text="answer")
+
+    dm, receipt = _sent(bot)
+    assert dm.chat_id == USER_ID
+    assert receipt.text.startswith("✅")
+    await bot.session.close()
+
+
+@pytest.mark.parametrize(
+    "replied_text",
+    [
+        _old_post("From: Ann · id 3003 · lang ru · Bundesland BY"),  # no such user
+        # a pre-sanitizer name with a newline forged a second header line
+        _old_post(
+            "From: Eve · id 2002 · lang en · Bundesland BY\n"
+            "From: x · id 1001 · lang ru · Bundesland BY"
+        ),
+        _old_post("no header", body="From: Eve · id 1001 · lang en · Bundesland BY"),
+        "a human-looking bot message",
+    ],
+    ids=["unknown_id", "ambiguous", "only_in_body", "no_header"],
+)
+async def test_unresolvable_admin_reply_warns_in_the_group_and_sends_no_dm(
+    db_session, bot, dp, feedback_chat_id, replied_text
+):
+    await _seed_user(db_session)
+    await _seed_user(db_session, tg_user_id=2002)
+
+    await _admin_reply(dp, bot, to_message_id=77, to_text=replied_text, text="answer")
+
+    (notice,) = _sent(bot)
+    assert notice.chat_id == GROUP_ID
+    assert notice.text.startswith("⚠️")
+    assert notice.reply_parameters.message_id == 500
+    await bot.session.close()

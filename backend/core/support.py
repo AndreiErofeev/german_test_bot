@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import logging
+import re
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
@@ -24,8 +25,17 @@ from backend.core.models import SupportThread, User
 
 logger = logging.getLogger(__name__)
 
+# Design §5's exact separator between the feedback header and the text.
+SEPARATOR = "———"
+
 # Telegram's text message limit.
 MAX_MESSAGE_LEN = 4096
+
+# The last segments of the feedback header's From line, anchored at the line
+# end, so an id typed earlier in the line (in a name) cannot match.
+_HEADER_ID_RE = re.compile(
+    r"·\s*id\s+(\d+)\s*·\s*lang\s+\S+\s*·\s*Bundesland\s+\S+\s*$", re.MULTILINE
+)
 
 
 async def record_thread(
@@ -47,6 +57,33 @@ async def thread_user(session: AsyncSession, chat_id: int, message_id: int) -> i
             SupportThread.chat_id == chat_id, SupportThread.message_id == message_id
         )
     )
+
+
+def header_user_id(text: str | None) -> int | None:
+    """The user id in a feedback post's header; None if absent or ambiguous.
+
+    Only the part before the separator is read, so the body cannot supply
+    an id. More than one match (a name with a line break, posted before
+    names were sanitized) is refused rather than guessed.
+    """
+    head = (text or "").split(f"\n{SEPARATOR}", 1)[0]
+    matches = _HEADER_ID_RE.findall(head)
+    return int(matches[0]) if len(matches) == 1 else None
+
+
+async def resolve_thread_user(
+    session: AsyncSession, chat_id: int, message_id: int, text: str | None
+) -> int | None:
+    """The user a bot message concerns: its routing row first, else the id
+    in its feedback header if that id is a known user. None if neither.
+    """
+    tg_user_id = await thread_user(session, chat_id, message_id)
+    if tg_user_id is not None:
+        return tg_user_id
+    parsed = header_user_id(text)
+    if parsed is None:
+        return None
+    return await session.scalar(select(User.tg_user_id).where(User.tg_user_id == parsed))
 
 
 async def post_in_group(

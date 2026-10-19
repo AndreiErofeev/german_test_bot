@@ -16,12 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Attempt, Feedback, Question, User
-from backend.core.support import post_in_group
+from backend.core.support import SEPARATOR, post_in_group
 
 logger = logging.getLogger(__name__)
-
-# Design §5's exact separator between the header block and the feedback text.
-SEPARATOR = "———"
 
 # The header's field separator and line breaks; a name holding one could
 # forge header fields, and the header is routing data (backend.core.support).
