@@ -103,6 +103,8 @@ async def is_user_reply(message: Message, session: AsyncSession, bot: Bot) -> bo
 async def handle_user_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
     group_id = get_settings().feedback_chat_id
     user = await get_or_create_user(session, message.from_user.id)
+    # Read before posting: a failed post can roll back and expire `user`.
+    lang = effective_lang(user.ui_lang, message.from_user.language_code)
     await submit_feedback(
         session,
         bot=bot,
@@ -115,7 +117,6 @@ async def handle_user_reply(message: Message, session: AsyncSession, bot: Bot) -
         title=USER_REPLY_TITLE,
         reply_to_message_id=await latest_group_message(session, group_id, user.tg_user_id),
     )
-    lang = effective_lang(user.ui_lang, message.from_user.language_code)
     await message.answer(t(lang, "support_reply_sent"))
 
 

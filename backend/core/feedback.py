@@ -182,6 +182,8 @@ async def submit_feedback(
     feedback = Feedback(user_id=user.id, text=text, context=context)
     session.add(feedback)
     await session.commit()
+    # Read before posting: a failed post can roll back and expire it.
+    feedback_id = feedback.id
 
     posted = await post_to_admin_group(
         bot,
@@ -198,5 +200,5 @@ async def submit_feedback(
         reply_to_message_id=reply_to_message_id,
     )
     if not posted and bot is not None and feedback_chat_id is not None:
-        logger.error("Feedback %s is stored but not in the admin group.", feedback.id)
+        logger.error("Feedback %s is stored but not in the admin group.", feedback_id)
     return feedback

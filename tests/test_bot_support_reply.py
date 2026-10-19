@@ -11,7 +11,9 @@ import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramMigrateToChat
 from aiogram.methods import SendMessage
 from aiogram.types import PhotoSize
-from sqlalchemy import select
+from sqlalchemy import event, select
+from sqlalchemy import text as sql_text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
@@ -708,4 +710,83 @@ async def test_group_upgraded_to_a_supergroup_logs_the_new_chat_id(
 
     errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
     assert any("-1001112223334" in m and "FEEDBACK_CHAT_ID" in m for m in errors), errors
+    await bot.session.close()
+
+
+@pytest.fixture
+def break_commit_of_thread(monkeypatch):
+    """Make the commit that stores the routing row for `chat_id` fail the way
+    a lost connection does: the DB transaction is aborted under the session."""
+    real_commit = AsyncSession.commit
+    broken: set[int] = set()
+    inserted: list[int] = []
+
+    def on_insert(mapper, connection, row):
+        inserted.append(row.chat_id)
+
+    async def commit(self):
+        if any(chat_id in broken for chat_id in inserted):
+            broken.clear()
+            await self.execute(sql_text("SELECT 1/0"))
+        inserted.clear()
+        return await real_commit(self)
+
+    event.listen(SupportThread, "after_insert", on_insert)
+    monkeypatch.setattr(AsyncSession, "commit", commit)
+    yield broken
+    event.remove(SupportThread, "after_insert", on_insert)
+
+
+async def test_a_failed_routing_commit_on_the_feedback_post_still_thanks_the_user(
+    db_session, bot, dp, feedback_chat_id, break_commit_of_thread
+):
+    await _seed_user(db_session)
+    break_commit_of_thread.add(GROUP_ID)
+
+    await _user_feedback(dp, bot)
+
+    post, thanks = _sent(bot)
+    assert post.chat_id == GROUP_ID
+    assert (thanks.chat_id, thanks.text) == (USER_ID, t("ru", "feedback_thanks"))
+    await bot.session.close()
+
+
+async def test_a_failed_routing_commit_on_the_dm_answer_leaves_the_session_usable(
+    db_session, bot, dp, feedback_chat_id, break_commit_of_thread
+):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    break_commit_of_thread.add(USER_ID)
+
+    await _admin_reply(dp, bot, to_message_id=post_id, to_text="-", text="first", message_id=500)
+
+    receipt = _sent(bot)[-1]
+    assert receipt.text.startswith("✅")
+    # the receipt was still recorded after the failed commit: a Reply to it routes
+    before = len(_sent(bot))
+    await _admin_reply(
+        dp,
+        bot,
+        to_message_id=_message_id_of(bot, receipt),
+        to_text="-",
+        text="more",
+        message_id=501,
+    )
+    dm, _ = _new_sent(bot, before)
+    assert dm.chat_id == USER_ID
+    await bot.session.close()
+
+
+async def test_a_failed_routing_commit_on_a_user_reply_still_confirms(
+    db_session, bot, dp, feedback_chat_id, break_commit_of_thread
+):
+    answer_id = await _answered_user(dp, bot, db_session)
+    break_commit_of_thread.add(GROUP_ID)
+    before = len(_sent(bot))
+
+    await _user_message(dp, bot, "still here", reply_to=_dm_from_bot(bot, answer_id))
+
+    post, confirmation = _new_sent(bot, before)
+    assert post.chat_id == GROUP_ID
+    assert (confirmation.chat_id, confirmation.text) == (USER_ID, t("ru", "support_reply_sent"))
     await bot.session.close()
