@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 
 import pytest
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramMigrateToChat
 from aiogram.methods import SendMessage
 from aiogram.types import PhotoSize
 from sqlalchemy import select
@@ -680,4 +680,32 @@ async def test_other_admin_group_messages_run_no_user_handler(
 
     assert _sent(bot) == []
     assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()
+
+
+async def test_group_upgraded_to_a_supergroup_logs_the_new_chat_id(
+    db_session, bot, dp, feedback_chat_id, caplog
+):
+    await _seed_user(db_session)
+    bot.session.send_errors[GROUP_ID] = TelegramMigrateToChat(
+        SendMessage(chat_id=GROUP_ID, text="-"),
+        "Bad Request: group chat was upgraded to a supergroup chat",
+        migrate_to_chat_id=-1001112223334,
+    )
+
+    with caplog.at_level(logging.ERROR):
+        await dp.feed_update(
+            bot,
+            message_update(
+                update_id=next(_update_ids),
+                chat_id=USER_ID,
+                text="hi",
+                reply_to_message=bot_message(
+                    message_id=11, chat_id=USER_ID, text=t("ru", "feedback_prompt")
+                ),
+            ),
+        )
+
+    errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert any("-1001112223334" in m and "FEEDBACK_CHAT_ID" in m for m in errors), errors
     await bot.session.close()

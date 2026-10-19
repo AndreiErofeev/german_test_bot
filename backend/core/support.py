@@ -15,7 +15,11 @@ import logging
 from typing import NamedTuple
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramMigrateToChat,
+)
 from aiogram.types import ReplyParameters
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -110,6 +114,12 @@ async def post_in_group(
     )
     try:
         sent = await bot.send_message(chat_id, text, reply_parameters=reply)
+    except TelegramMigrateToChat as error:
+        logger.error(
+            "The admin group became a supergroup with chat id %s: set FEEDBACK_CHAT_ID to it.",
+            error.migrate_to_chat_id,
+        )
+        return False
     except Exception:
         logger.exception("Failed to post to the admin group.")
         return False
