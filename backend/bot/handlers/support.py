@@ -17,14 +17,13 @@ from aiogram.types import Message, ReplyParameters
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
-from backend.core.feedback import submit_feedback
+from backend.core.feedback import resolve_thread_user, submit_feedback
 from backend.core.i18n import effective_lang, t
 from backend.core.support import (
     MAX_MESSAGE_LEN,
     latest_group_message,
     post_in_group,
     receipt_text,
-    resolve_thread_user,
     send_answer,
     thread_user,
 )
@@ -49,16 +48,20 @@ def in_admin_group(message: Message) -> bool:
     return chat_id is not None and message.chat.id == chat_id
 
 
-def is_admin_reply(message: Message, bot: Bot) -> bool:
-    """Whether the message is a non-command Reply to a bot message in the admin group."""
+def _replies_to_bot(message: Message, bot: Bot) -> bool:
+    """Whether the message is a non-command Reply to this bot's message."""
     reply = message.reply_to_message
     return (
-        in_admin_group(message)
-        and reply is not None
+        reply is not None
         and reply.from_user is not None
         and reply.from_user.id == bot.id
         and not (message.text or "").startswith("/")
     )
+
+
+def is_admin_reply(message: Message, bot: Bot) -> bool:
+    """Whether the message is a non-command Reply to a bot message in the admin group."""
+    return in_admin_group(message) and _replies_to_bot(message, bot)
 
 
 async def handle_admin_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
@@ -84,18 +87,15 @@ async def handle_admin_reply(message: Message, session: AsyncSession, bot: Bot) 
 
 async def is_user_reply(message: Message, session: AsyncSession, bot: Bot) -> bool:
     """Whether the message is a DM text Reply to a support answer sent to this user."""
-    reply = message.reply_to_message
     if not (
         get_settings().feedback_chat_id is not None
         and message.chat.type == "private"
         and message.text
-        and not message.text.startswith("/")
-        and reply is not None
-        and reply.from_user is not None
-        and reply.from_user.id == bot.id
+        and _replies_to_bot(message, bot)
     ):
         return False
-    return await thread_user(session, message.chat.id, reply.message_id) == message.from_user.id
+    replied_id = message.reply_to_message.message_id
+    return await thread_user(session, message.chat.id, replied_id) == message.from_user.id
 
 
 async def handle_user_reply(message: Message, session: AsyncSession, bot: Bot) -> None:

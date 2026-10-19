@@ -10,15 +10,20 @@ from __future__ import annotations
 
 import html
 import logging
+import re
 
 from aiogram import Bot
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Attempt, Feedback, Question, User
-from backend.core.support import SEPARATOR, post_in_group
+from backend.core.support import post_in_group, thread_user
 
 logger = logging.getLogger(__name__)
+
+# Design §5's exact title and separator of the admin-group post.
+FEEDBACK_TITLE = "💬 Feedback"
+SEPARATOR = "———"
 
 # The header's field separator and line breaks; a name holding one could
 # forge header fields, and the header is routing data (backend.core.support).
@@ -56,7 +61,7 @@ def format_admin_post(
     bundesland: str | None,
     context: str | None,
     text: str,
-    title: str = "💬 Feedback",
+    title: str = FEEDBACK_TITLE,
 ) -> str:
     """Exact format from design §5. Goes out under Telegram's HTML parse
     mode, and `first_name`/`username`/`context`/`text` are all user-supplied
@@ -77,6 +82,40 @@ def format_admin_post(
     )
 
 
+# The last segments of format_admin_post's From line, anchored at the line
+# end, so an id typed earlier in the line (in a name) cannot match.
+_HEADER_ID_RE = re.compile(
+    r"·\s*id\s+(\d+)\s*·\s*lang\s+\S+\s*·\s*Bundesland\s+\S+\s*$", re.MULTILINE
+)
+
+
+def header_user_id(text: str | None) -> int | None:
+    """The user id in a feedback post's header; None if absent or ambiguous.
+
+    Only the part before the separator is read, so the body cannot supply
+    an id. More than one match (a name with a line break, posted before
+    names were sanitized) is refused rather than guessed.
+    """
+    head = (text or "").split(f"\n{SEPARATOR}", 1)[0]
+    matches = _HEADER_ID_RE.findall(head)
+    return int(matches[0]) if len(matches) == 1 else None
+
+
+async def resolve_thread_user(
+    session: AsyncSession, chat_id: int, message_id: int, text: str | None
+) -> int | None:
+    """The user a bot message concerns: its routing row first, else the id
+    in its feedback header if that id is a known user. None if neither.
+    """
+    tg_user_id = await thread_user(session, chat_id, message_id)
+    if tg_user_id is not None:
+        return tg_user_id
+    parsed = header_user_id(text)
+    if parsed is None:
+        return None
+    return await session.scalar(select(User.tg_user_id).where(User.tg_user_id == parsed))
+
+
 async def post_to_admin_group(
     bot: Bot | None,
     feedback_chat_id: int | None,
@@ -89,7 +128,7 @@ async def post_to_admin_group(
     bundesland: str | None,
     context: str | None,
     text: str,
-    title: str = "💬 Feedback",
+    title: str = FEEDBACK_TITLE,
     reply_to_message_id: int | None = None,
 ) -> None:
     if bot is None or feedback_chat_id is None:
@@ -128,7 +167,7 @@ async def submit_feedback(
     username: str | None,
     context: str | None,
     text: str,
-    title: str = "💬 Feedback",
+    title: str = FEEDBACK_TITLE,
     reply_to_message_id: int | None = None,
 ) -> Feedback:
     """Store the feedback row (committed first) then best-effort post it to
