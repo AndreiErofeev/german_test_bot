@@ -23,6 +23,7 @@ from backend.core.support import (
     MAX_MESSAGE_LEN,
     cut_to_fit,
     latest_group_message,
+    log_group_migrated,
     post_in_group,
     receipt_text,
     send_answer,
@@ -143,7 +144,10 @@ async def handle_reply_command(
 
 
 async def ignore_admin_group_message(message: Message) -> None:
-    """Swallow an admin-group message no support handler takes."""
+    """Swallow an admin-group message no support handler takes. The one
+    kept trace: Telegram's notice that the group got a new chat id."""
+    if message.migrate_to_chat_id is not None:
+        log_group_migrated(message.migrate_to_chat_id)
 
 
 async def _notice(bot: Bot, message: Message, text: str) -> None:

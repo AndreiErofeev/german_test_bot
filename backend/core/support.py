@@ -103,6 +103,14 @@ async def latest_group_message(session: AsyncSession, chat_id: int, tg_user_id: 
     )
 
 
+def log_group_migrated(new_chat_id: int) -> None:
+    """Log that the admin group got a new chat id, which FEEDBACK_CHAT_ID must take."""
+    logger.error(
+        "The admin group became a supergroup with chat id %s: set FEEDBACK_CHAT_ID to it.",
+        new_chat_id,
+    )
+
+
 async def post_in_group(
     bot: Bot,
     session: AsyncSession,
@@ -122,10 +130,7 @@ async def post_in_group(
     try:
         sent = await bot.send_message(chat_id, text, reply_parameters=reply)
     except TelegramMigrateToChat as error:
-        logger.error(
-            "The admin group became a supergroup with chat id %s: set FEEDBACK_CHAT_ID to it.",
-            error.migrate_to_chat_id,
-        )
+        log_group_migrated(error.migrate_to_chat_id)
         return False
     except Exception:
         logger.exception("Failed to post to the admin group.")

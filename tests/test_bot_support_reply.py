@@ -10,7 +10,7 @@ import logging
 import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramMigrateToChat
 from aiogram.methods import SendMessage
-from aiogram.types import PhotoSize
+from aiogram.types import PhotoSize, Update
 from sqlalchemy import event, select
 from sqlalchemy import text as sql_text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -789,4 +789,29 @@ async def test_a_failed_routing_commit_on_a_user_reply_still_confirms(
     post, confirmation = _new_sent(bot, before)
     assert post.chat_id == GROUP_ID
     assert (confirmation.chat_id, confirmation.text) == (USER_ID, t("ru", "support_reply_sent"))
+    await bot.session.close()
+
+
+async def test_admin_group_migration_notice_logs_the_new_chat_id(
+    db_session, bot, dp, feedback_chat_id, caplog
+):
+    update = Update.model_validate(
+        {
+            "update_id": next(_update_ids),
+            "message": {
+                "message_id": 900,
+                "date": 0,
+                "chat": {"id": GROUP_ID, "type": "group"},
+                "from": {"id": ADMIN_ID, "is_bot": False, "first_name": "Admin"},
+                "migrate_to_chat_id": -1001112223334,
+            },
+        }
+    )
+
+    with caplog.at_level(logging.ERROR):
+        await dp.feed_update(bot, update)
+
+    errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert any("-1001112223334" in m and "FEEDBACK_CHAT_ID" in m for m in errors), errors
+    assert _sent(bot) == []
     await bot.session.close()
