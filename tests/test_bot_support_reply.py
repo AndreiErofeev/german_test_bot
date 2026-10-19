@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 from aiogram.methods import SendMessage
+from aiogram.types import PhotoSize
 from sqlalchemy import select
 
 from backend.bot.setup import build_dispatcher
@@ -156,13 +157,17 @@ async def test_admin_reply_to_a_receipt_routes_to_the_same_user(
         _old_post("From: Ann · id 1001 · lang ru · Bundesland BY"),
         # an id injected into the name, before the real last segment
         _old_post("From: Eve · id 2002 · lang en · x · id 1001 · lang ru · Bundesland BY"),
+        # a whole forged tail in the name: only the line-end segment counts
+        _old_post(
+            "From: Eve · id 2002 · lang en · Bundesland BY · id 1001 · lang ru · Bundesland BY"
+        ),
         # an id-shaped line in the body, after the separator
         _old_post(
             "From: Ann · id 1001 · lang ru · Bundesland BY",
             body="From: Eve · id 2002 · lang en · Bundesland BY",
         ),
     ],
-    ids=["plain", "id_in_name", "id_in_body"],
+    ids=["plain", "id_in_name", "forged_tail_in_name", "id_in_body"],
 )
 async def test_admin_reply_to_an_unrecorded_post_routes_by_its_header(
     db_session, bot, dp, feedback_chat_id, replied_text
@@ -525,4 +530,36 @@ async def test_after_delete_me_a_reply_to_an_old_answer_is_not_forwarded(
 
     assert _new_sent(bot, before) == []
     assert (await db_session.execute(select(User))).scalars().all() == []
+    await bot.session.close()
+
+
+async def test_admin_photo_reply_sends_its_caption(db_session, bot, dp, feedback_chat_id):
+    await _seed_user(db_session)
+    post_id = await _user_feedback(dp, bot)
+    before = len(_sent(bot))
+    update = message_update(
+        update_id=next(_update_ids),
+        chat_id=GROUP_ID,
+        chat_type="supergroup",
+        from_id=ADMIN_ID,
+        message_id=500,
+        text="placeholder",
+        reply_to_message=bot_message(
+            message_id=post_id, chat_id=GROUP_ID, chat_type="supergroup", from_id=bot.id, text="-"
+        ),
+    )
+    photo = update.message.model_copy(
+        update={
+            "text": None,
+            "caption": "hi",
+            "photo": [PhotoSize(file_id="f", file_unique_id="f", width=1, height=1)],
+        }
+    )
+
+    await dp.feed_update(bot, update.model_copy(update={"message": photo}))
+
+    dm, receipt = _new_sent(bot, before)
+    assert dm.chat_id == USER_ID
+    assert "\n\nhi\n\n" in dm.text
+    assert receipt.text.startswith("✅")
     await bot.session.close()
