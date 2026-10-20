@@ -130,23 +130,36 @@ PROMPTS = {
         f"(JPEG, PNG or WebP, at most {ads.MAX_IMAGE_BYTES // 1024} KB)."
     ),
 }
+PREVIEW_REFUSED = "Telegram cannot show this image here, but the Mini App still shows it."
+IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 INPUT_STATES = {"text": AdInput.text, "link": AdInput.link, "image": AdInput.image}
 
 
-async def _preview(bot: Bot, chat_id: int, slot: str, ad: AdSlot) -> None:
+async def _preview(bot: Bot, chat_id: int, slot: str, ad: AdSlot) -> str | None:
+    """Send the ad to the admin; return an alert text when Telegram refuses it."""
     if slot == ads.EXAM_RESULT:
         await bot.send_message(
             chat_id, f"Preview, under the exam result card:\n\n{render_ad_line(ad, None)}"
         )
-        return
+        return None
     lines = [f"Preview: {SLOT_LABELS[slot]}"]
     lines += [html.escape(value) for value in (ad.text, ad.link_url) if value]
     caption = "\n".join(lines)
     if ad.image is not None:
-        photo = BufferedInputFile(ad.image, filename=slot)
-        await bot.send_photo(chat_id, photo, caption=caption)
+        extension = IMAGE_EXTENSIONS.get(ad.image_content_type or "", "bin")
+        file = BufferedInputFile(ad.image, filename=f"{slot}.{extension}")
+        try:
+            await bot.send_photo(chat_id, file, caption=caption)
+        except TelegramBadRequest:
+            # Telegram refuses some valid images as photos (e.g. a very wide
+            # banner); the Mini App still shows them.
+            try:
+                await bot.send_document(chat_id, file, caption=caption)
+            except TelegramBadRequest:
+                return PREVIEW_REFUSED
     else:
         await bot.send_message(chat_id, caption)
+    return None
 
 
 async def handle_ads_callback(
@@ -203,7 +216,7 @@ async def _slot_action(
     elif action == "preview":
         if not ads.has_content(ad):
             return "Nothing to preview: the slot is empty."
-        await _preview(bot, callback.from_user.id, slot, ad)
+        return await _preview(bot, callback.from_user.id, slot, ad)
     elif action in INPUT_STATES:
         if action == "image" and slot not in ads.MINIAPP_SLOTS:
             return "Only the Mini App slots can have an image."

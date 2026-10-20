@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage, SendPhoto
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import (
+    AnswerCallbackQuery,
+    EditMessageText,
+    SendDocument,
+    SendMessage,
+    SendPhoto,
+)
 from sqlalchemy import func, select
 
 from backend.bot.handlers.admin_ads import AdInput
@@ -16,6 +23,7 @@ from tests.test_bot_admin import ADMIN_ID, OTHER_ID, admin_id  # noqa: F401
 from tests.test_exam import _finish_exam_and_get_card
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 GIF = b"GIF89a" + b"\x00" * 32
 
 
@@ -343,6 +351,48 @@ async def test_preview_of_a_banner_sends_image_text_and_link_to_the_admin(chat, 
     assert [c.chat_id for c in photos] == [ADMIN_ID]
     assert "Kurs &lt;b&gt;" in photos[0].caption
     assert "https://example.com" in photos[0].caption
+
+
+@pytest.mark.parametrize(
+    ("data", "filename"), [(PNG, "home_banner.png"), (JPEG, "home_banner.jpg")], ids=["png", "jpg"]
+)
+async def test_preview_photo_file_name_has_the_extension_of_its_type(
+    chat, db_session, data, filename
+):
+    await ads.set_image(db_session, "home_banner", data)
+
+    calls = await chat.tap("admin:ads:preview:home_banner")
+
+    assert [c.photo.filename for c in calls if isinstance(c, SendPhoto)] == [filename]
+
+
+async def test_preview_falls_back_to_a_file_when_telegram_rejects_the_photo(chat, db_session):
+    await ads.set_text(db_session, "home_banner", "Wide banner")
+    await ads.set_image(db_session, "home_banner", PNG)
+    chat.bot.session.photo_errors[ADMIN_ID] = TelegramBadRequest(
+        method=None, message="Bad Request: PHOTO_INVALID_DIMENSIONS"
+    )
+
+    calls = await chat.tap("admin:ads:preview:home_banner")
+
+    documents = [c for c in calls if isinstance(c, SendDocument)]
+    assert [c.chat_id for c in documents] == [ADMIN_ID]
+    assert documents[0].document.filename == "home_banner.png"
+    assert "Wide banner" in documents[0].caption
+    assert any(isinstance(c, AnswerCallbackQuery) for c in calls)
+
+
+async def test_preview_says_so_when_telegram_rejects_photo_and_file(chat, db_session):
+    await ads.set_image(db_session, "home_banner", PNG)
+    error = TelegramBadRequest(method=None, message="Bad Request: IMAGE_PROCESS_FAILED")
+    chat.bot.session.photo_errors[ADMIN_ID] = error
+    chat.bot.session.document_errors[ADMIN_ID] = error
+
+    calls = await chat.tap("admin:ads:preview:home_banner")
+
+    assert _alerts(calls) == [
+        "Telegram cannot show this image here, but the Mini App still shows it."
+    ]
 
 
 async def test_preview_of_an_empty_slot_says_so(chat):

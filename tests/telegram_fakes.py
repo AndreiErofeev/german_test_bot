@@ -26,6 +26,7 @@ from aiogram.methods import (
     GetFile,
     GetMe,
     GetWebhookInfo,
+    SendDocument,
     SendMessage,
     SendPhoto,
     SetChatMenuButton,
@@ -78,6 +79,10 @@ class RecordingSession(BaseSession):
         self.blocked_chat_ids: set[int] = set()
         # chat_id -> exception that sendMessage to that chat raises.
         self.send_errors: dict[int, Exception] = {}
+        # chat_id -> exception that sendPhoto to that chat raises.
+        self.photo_errors: dict[int, Exception] = {}
+        # chat_id -> exception that sendDocument to that chat raises.
+        self.document_errors: dict[int, Exception] = {}
         # id(SendMessage call) -> message id the fake gave it, so a test can
         # reply to a message the bot sent.
         self.sent_ids: dict[int, int] = {}
@@ -143,6 +148,17 @@ class RecordingSession(BaseSession):
                 date=0,
                 chat=Chat(id=method.chat_id, type="private"),
                 text=method.text,
+            )
+        if isinstance(method, SendPhoto) and method.chat_id in self.photo_errors:
+            raise self.photo_errors[method.chat_id]
+        if isinstance(method, SendDocument) and method.chat_id in self.document_errors:
+            raise self.document_errors[method.chat_id]
+        if isinstance(method, SendDocument):
+            return Message.model_construct(
+                message_id=next(self._message_ids),
+                date=0,
+                chat=Chat(id=method.chat_id, type="private"),
+                caption=method.caption,
             )
         if isinstance(method, SendPhoto):
             message_id = next(self._message_ids)
