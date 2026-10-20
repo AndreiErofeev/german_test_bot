@@ -31,6 +31,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.types import User as TgUser
 from sqlalchemy import select
 
+from backend.bot.handlers.admin import ADMIN_CALLBACK_PREFIX, is_admin
 from backend.bot.handlers.feedback import is_feedback_reply
 from backend.core.i18n import effective_lang, t
 from backend.core.models import User
@@ -109,6 +110,8 @@ class KnownUserMiddleware(BaseMiddleware):
         if not (
             callback_data.startswith(ONBOARDING_ENTRY_PREFIX)
             or callback_data in (DELETE_CONFIRM_YES, DELETE_CONFIRM_NO)
+            # The admin may have no user row; the handler checks the id itself.
+            or (callback_data.startswith(ADMIN_CALLBACK_PREFIX) and is_admin(event.from_user.id))
         ):
             # None for no row and for a bare row (no UI language yet): the
             # Mini App API creates a bare row on first contact, also after

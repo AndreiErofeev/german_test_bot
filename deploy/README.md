@@ -11,6 +11,7 @@ Do not put the server's address, host alias or public host name in git. They liv
 1. In the local `.env`, set `DEPLOY_HOST=<ssh host alias>`.
 2. Run `ssh <host> 'bash -s -- <public-host>' < deploy/setup-server.sh`. This installs Docker, creates `/opt/german_test_bot/.env` with generated secrets, and installs the nightly backup cron.
 3. Add the prod `BOT_TOKEN` to `/opt/german_test_bot/.env` on the server.
+   Optional: set `ADMIN_USER_ID` there to your personal Telegram user id (a number). Only this user can open `/admin` (usage stats). Empty = no admin menu for anyone. Restart the app after a change.
 4. Run `deploy/deploy.sh`.
 5. Seed the content once, and again after content changes:
    `ssh <host> 'cd /opt/german_test_bot && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec app sh -c "python -m pipelines.seed && python -m pipelines.seed_content"'`

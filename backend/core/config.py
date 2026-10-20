@@ -77,6 +77,19 @@ class Settings(BaseSettings):
             raise ValueError("FEEDBACK_CHAT_ID must be a group id (negative, e.g. -100...)")
         return value
 
+    # Telegram user id of the owner, who may use /admin. None/unset = the
+    # admin menu is off for everyone.
+    admin_user_id: int | None = None
+
+    @field_validator("admin_user_id", mode="before")
+    @classmethod
+    def _empty_admin_user_id_as_none(cls, value: object) -> object:
+        """An empty-string env value (the shipped .env.example default) means off."""
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None
+
     @model_validator(mode="after")
     def _no_shipped_webhook_secret_in_prod(self) -> "Settings":
         """Anyone who knows the shipped secret could post forged updates to
