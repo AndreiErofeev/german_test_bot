@@ -302,7 +302,15 @@ async def handle_image_input(
     try:
         if file.file_size is not None:
             ads.check_image_size(file.file_size)
-        data = (await bot.download(file)).read()
+        try:
+            data = (await bot.download(file)).read()
+        except TelegramBadRequest as error:
+            # Telegram gives bots files up to 20 MB only; the size may be unknown before.
+            if "too big" in str(error):
+                raise ads.AdInputError(
+                    f"The image is too big; the limit is {ads.MAX_IMAGE_BYTES // 1024} KB."
+                ) from error
+            raise ads.AdInputError("Telegram did not give the bot this file.") from error
         ad = await ads.set_image(session, slot, data)
     except ads.AdInputError as error:
         await _refuse(message, str(error))

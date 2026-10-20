@@ -273,6 +273,18 @@ async def test_too_big_downloaded_image_is_refused(chat, db_session):
     assert await _slot(db_session, "practice_banner") is None
 
 
+async def test_image_telegram_will_not_hand_over_is_refused_as_too_big(chat, db_session):
+    await chat.tap("admin:ads:image:home_banner")
+    chat.bot.session.file_errors["file0"] = TelegramBadRequest(
+        method=None, message="Bad Request: file is too big"
+    )
+
+    calls = await chat.send_media(PNG, document=True)
+
+    assert any("the limit is 1024 KB" in text for text in _texts(calls))
+    assert await _slot(db_session, "home_banner") is None
+
+
 async def test_text_in_the_image_step_is_refused(chat, db_session):
     await chat.tap("admin:ads:image:home_banner")
 

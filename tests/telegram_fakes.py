@@ -94,6 +94,8 @@ class RecordingSession(BaseSession):
         # file_id -> bytes that getFile + the file download return, so a
         # handler can download a photo or document the user sent.
         self.files: dict[str, bytes] = {}
+        # file_id -> exception that getFile raises (e.g. "file is too big").
+        self.file_errors: dict[str, Exception] = {}
         self.closed = False
 
     async def close(self) -> None:
@@ -212,6 +214,8 @@ class RecordingSession(BaseSession):
             return WebhookInfo(
                 url=self.webhook_url, has_custom_certificate=False, pending_update_count=0
             )
+        if isinstance(method, GetFile) and method.file_id in self.file_errors:
+            raise self.file_errors[method.file_id]
         if isinstance(method, GetFile):
             data = self.files[method.file_id]
             return File(
