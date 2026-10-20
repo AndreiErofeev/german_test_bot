@@ -29,7 +29,7 @@ flowchart TD
     AD["/admin: only the user in ADMIN_USER_ID, private chat, not in the command menu"] --> AM["Admin menu"]
     AM --> AS["Stats button: one message with usage numbers and a Refresh button"]
     AM --> ADS["Ads button: one toggle per slot (Home banner, Practice banner, Exam result line)<br/>a tap switches that slot only; an empty slot is refused with a reason"]
-    ADS --> ASL["Edit slot: set text, link (https only), image (Mini App slots: JPEG, PNG or WebP, max 1 MB)<br/>enable or disable, clear, Preview (sent to the admin only)<br/>bad input is refused with a reason; Cancel or /cancel leaves the input step"]
+    ADS --> ASL["Edit slot: set text, link (https only), image (Mini App slots: JPEG, PNG or WebP, max 1 MB)<br/>enable or disable, clear, Preview (sent to the admin only)<br/>bad input is refused with a reason<br/>the input step ends on Cancel, /cancel, any other command (still handled) or opening the overview or a slot screen<br/>replies to other bot prompts are not taken as ad input"]
     ASL -.->|"enabled slots, no restart"| ADV["Users see: Home and Practice banners in the Mini App<br/>ad line under the bot exam result card"]
     AN["Any other user: /admin and admin buttons get no reply, like an unknown command"] -.-> AD
 ```
