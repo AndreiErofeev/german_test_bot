@@ -112,8 +112,12 @@ async def set_link(session: AsyncSession, slot: str, link: str | None) -> AdSlot
     """Set the slot's link (https only), or remove it with None."""
     if link is not None:
         link = link.strip()
-        parts = urlsplit(link)
-        if parts.scheme != "https" or not parts.hostname or any(c.isspace() for c in link):
+        try:
+            parts = urlsplit(link)
+            valid = parts.scheme == "https" and bool(parts.hostname)
+        except ValueError:
+            valid = False
+        if not valid or any(c.isspace() for c in link):
             raise AdInputError("The link must be a full https:// URL with no spaces.")
         if len(link) > MAX_LINK_LENGTH:
             raise AdInputError(f"The link is longer than {MAX_LINK_LENGTH} characters.")

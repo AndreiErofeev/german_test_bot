@@ -108,6 +108,7 @@ async def test_empty_text_is_refused(db_session):
         "https://",
         "https://exa mple.com",
         "javascript:alert(1)",
+        "https://[abc",
     ],
 )
 async def test_non_https_link_is_refused(db_session, link):
