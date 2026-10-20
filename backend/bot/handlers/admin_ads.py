@@ -235,8 +235,12 @@ async def _slot_action(
 
 
 def _command_name(message: Message) -> str | None:
+    """The command name without "/" and "@bot"; "" for a bare "/"; None for no command."""
     text = message.text or ""
-    return text[1:].split(maxsplit=1)[0].split("@")[0].lower() if text.startswith("/") else None
+    if not text.startswith("/"):
+        return None
+    words = text[1:].split(maxsplit=1)
+    return words[0].split("@")[0].lower() if words else ""
 
 
 def _is_other_command(message: Message) -> bool:

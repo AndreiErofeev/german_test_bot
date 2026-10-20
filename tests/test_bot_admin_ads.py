@@ -358,6 +358,16 @@ async def test_a_command_during_input_is_handled_and_ends_the_step(chat, db_sess
     assert await _slot(db_session, "home_banner") is None
 
 
+@pytest.mark.parametrize("text", ["/", "/   "])
+async def test_a_bare_slash_during_input_ends_the_step_without_an_error(chat, db_session, text):
+    await chat.tap("admin:ads:text:home_banner")
+
+    await chat.send(text)
+
+    assert await chat.send("Later text") == []
+    assert await _slot(db_session, "home_banner") is None
+
+
 @pytest.mark.parametrize("screen", ["admin:ads", "admin:ads:slot:practice_banner"])
 async def test_opening_a_screen_ends_a_pending_input_step(chat, db_session, screen):
     await chat.tap("admin:ads:text:home_banner")
