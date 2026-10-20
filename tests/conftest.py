@@ -8,6 +8,7 @@ from backend.api.main import create_app
 from backend.core.config import get_settings
 from backend.core.db import Base
 from backend.core.models import (
+    AdSlot,
     Attempt,
     ExamSession,
     Explanation,
@@ -54,6 +55,7 @@ async def db_engine():
         await conn.execute(delete(Question))
         await conn.execute(delete(User))
         await conn.execute(delete(SupportThread))
+        await conn.execute(delete(AdSlot))
     yield engine
     await engine.dispose()
 
