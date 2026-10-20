@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, insert, select
 
 from backend.core import ads
 from backend.core.models import AdSlot
@@ -195,3 +197,24 @@ async def test_too_long_link_is_refused(db_session):
 
     with pytest.raises(ads.AdInputError, match="longer than 500"):
         await ads.set_link(db_session, "home_banner", link)
+
+
+async def test_off_actions_on_a_slot_with_no_row_insert_nothing(db_session):
+    await ads.remove_image(db_session, "home_banner")
+    await ads.set_enabled(db_session, "practice_banner", False)
+    await ads.clear_slot(db_session, "exam_result")
+
+    assert await db_session.scalar(select(func.count()).select_from(AdSlot)) == 0
+
+
+async def test_first_write_racing_another_tap_does_not_fail(db_sessionmaker):
+    """A double tap: another session inserts the same new slot first."""
+    async with db_sessionmaker() as other_tap, db_sessionmaker() as session:
+        await other_tap.execute(insert(AdSlot).values(slot="home_banner", text="Other tap"))
+        write = asyncio.create_task(ads.set_text(session, "home_banner", "Mine"))
+        await asyncio.sleep(0.2)  # the write now waits for the other tap's row
+        await other_tap.commit()
+        await write
+
+    async with db_sessionmaker() as session:
+        assert (await ads.load_slot(session, "home_banner")).text == "Mine"

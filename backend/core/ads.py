@@ -12,6 +12,7 @@ import hashlib
 from urllib.parse import urlsplit
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import AdSlot
@@ -86,11 +87,12 @@ async def load_enabled_ads(session: AsyncSession) -> dict[str, AdSlot]:
 
 
 async def _row(session: AsyncSession, slot: str) -> AdSlot:
-    ad = await load_slot(session, slot)
-    if ad is None:
-        ad = AdSlot(slot=slot, enabled=False)
-        session.add(ad)
-    return ad
+    """The slot's row, inserted first if missing; safe when two taps race."""
+    _check_slot(slot)
+    await session.execute(
+        insert(AdSlot).values(slot=slot).on_conflict_do_nothing(index_elements=[AdSlot.slot])
+    )
+    return await load_slot(session, slot)
 
 
 async def set_text(session: AsyncSession, slot: str, text: str) -> AdSlot:
@@ -144,9 +146,11 @@ async def set_image(session: AsyncSession, slot: str, data: bytes) -> AdSlot:
     return ad
 
 
-async def remove_image(session: AsyncSession, slot: str) -> AdSlot:
+async def remove_image(session: AsyncSession, slot: str) -> AdSlot | None:
     """Remove the image; refuse when it is the only content of an enabled slot."""
-    ad = await _row(session, slot)
+    ad = await load_slot(session, slot)
+    if ad is None:
+        return None
     if ad.enabled and not ad.text:
         raise AdInputError("The image is the only content of this enabled slot. Disable it first.")
     ad.image = ad.image_content_type = ad.image_hash = None
@@ -154,9 +158,11 @@ async def remove_image(session: AsyncSession, slot: str) -> AdSlot:
     return ad
 
 
-async def set_enabled(session: AsyncSession, slot: str, enabled: bool) -> AdSlot:
+async def set_enabled(session: AsyncSession, slot: str, enabled: bool) -> AdSlot | None:
     """Switch the slot on or off; a slot with no content cannot be switched on."""
-    ad = await _row(session, slot)
+    ad = await load_slot(session, slot)
+    if ad is None and not enabled:
+        return None
     if enabled and not has_content(ad):
         what = "text or image" if slot in MINIAPP_SLOTS else "text"
         raise AdInputError(f"This slot has no {what} yet, so it cannot be enabled.")
@@ -165,9 +171,11 @@ async def set_enabled(session: AsyncSession, slot: str, enabled: bool) -> AdSlot
     return ad
 
 
-async def clear_slot(session: AsyncSession, slot: str) -> AdSlot:
+async def clear_slot(session: AsyncSession, slot: str) -> AdSlot | None:
     """Remove text, link and image, and switch the slot off."""
-    ad = await _row(session, slot)
+    ad = await load_slot(session, slot)
+    if ad is None:
+        return None
     ad.text = ad.link_url = ad.image = ad.image_content_type = ad.image_hash = None
     ad.enabled = False
     await session.commit()
