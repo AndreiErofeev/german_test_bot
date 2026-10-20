@@ -87,7 +87,7 @@ async def load_enabled_ads(session: AsyncSession) -> dict[str, AdSlot]:
     rows = await session.scalars(
         select(AdSlot)
         .where(AdSlot.enabled.is_(True))
-        .options(defer(AdSlot.image))
+        .options(defer(AdSlot.image, raiseload=True))
         .execution_options(populate_existing=True)
     )
     return {ad.slot: ad for ad in rows}

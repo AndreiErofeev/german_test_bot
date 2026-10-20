@@ -6,6 +6,7 @@ import asyncio
 
 import pytest
 from sqlalchemy import func, insert, inspect, select
+from sqlalchemy.exc import InvalidRequestError
 
 from backend.core import ads
 from backend.core.models import AdSlot
@@ -228,4 +229,6 @@ async def test_enabled_ads_are_loaded_without_the_image_bytes(db_session, db_ses
         ad = (await ads.load_enabled_ads(session))["home_banner"]
 
         assert "image" in inspect(ad).unloaded
+        with pytest.raises(InvalidRequestError, match="raiseload"):
+            ad.image
         assert ads.image_url(ad) == f"/api/ads/home_banner/image/{ad.image_hash}"
