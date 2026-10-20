@@ -25,12 +25,13 @@ from aiogram.types import (
     LinkPreviewOptions,
     Message,
 )
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.bot.handlers.admin import ADS_CALLBACK, is_admin
 from backend.core import ads
 from backend.core.exam import render_ad_line
-from backend.core.models import AdSlot
+from backend.core.models import AdSlot, User
 
 logger = logging.getLogger(__name__)
 
@@ -140,12 +141,16 @@ IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp
 INPUT_STATES = {"text": AdInput.text, "link": AdInput.link, "image": AdInput.image}
 
 
-async def _preview(bot: Bot, chat_id: int, slot: str, ad: AdSlot) -> str | None:
+async def _preview(
+    bot: Bot, session: AsyncSession, chat_id: int, slot: str, ad: AdSlot
+) -> str | None:
     """Send the ad to the admin; return an alert text when Telegram refuses it."""
     if slot == ads.EXAM_RESULT:
+        # The admin's own UI language; no user row = the default language.
+        ui_lang = await session.scalar(select(User.ui_lang).where(User.tg_user_id == chat_id))
         await bot.send_message(
             chat_id,
-            f"Preview, under the exam result card:\n\n{render_ad_line(ad, None)}",
+            f"Preview, under the exam result card:\n\n{render_ad_line(ad, ui_lang)}",
             link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
         return None
@@ -227,7 +232,7 @@ async def _slot_action(
     elif action == "preview":
         if not ads.has_content(ad):
             return "Nothing to preview: the slot is empty."
-        return await _preview(bot, callback.from_user.id, slot, ad)
+        return await _preview(bot, session, callback.from_user.id, slot, ad)
     elif action in INPUT_STATES:
         if action == "image" and slot not in ads.MINIAPP_SLOTS:
             return "Only the Mini App slots can have an image."

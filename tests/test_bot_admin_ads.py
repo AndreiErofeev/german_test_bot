@@ -448,6 +448,21 @@ async def test_preview_of_the_bot_slot_sends_the_result_line_to_the_admin(chat, 
     assert sent[0].link_preview_options.is_disabled is True
 
 
+@pytest.mark.parametrize(("ui_lang", "label"), [("en", "🔸 Ad:"), ("ru", "🔸 Реклама:")])
+async def test_preview_of_the_bot_slot_uses_the_admins_ui_language(
+    chat, db_session, ui_lang, label
+):
+    db_session.add(User(tg_user_id=ADMIN_ID, ui_lang=ui_lang, translation_lang="none"))
+    await db_session.commit()
+    await ads.set_text(db_session, "exam_result", "Sprachkurs")
+
+    calls = await chat.tap("admin:ads:preview:exam_result")
+
+    sent = [c for c in calls if isinstance(c, SendMessage)]
+    assert f"{label} Sprachkurs" in sent[0].text
+    assert "Anzeige" not in sent[0].text
+
+
 async def test_preview_of_a_banner_sends_image_text_and_link_to_the_admin(chat, db_session):
     await ads.set_text(db_session, "home_banner", "Kurs <b>")
     await ads.set_link(db_session, "home_banner", "https://example.com")
