@@ -14,6 +14,7 @@ flowchart TD
     H --> P["Practice<br/>feedback and progress circles after each answer<br/>wrong answers auto-saved (setting)<br/>never ends: when nothing is new or due, serves the other questions"]
     H --> D["Reviews due<br/>list, then due-only practice (ends when none is due)"]
     H --> E["Exam<br/>33 questions (30 general + 3 Land)<br/>60 min, no feedback, no circles"]
+    H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
 
     P --> SRS[("SRS update + practice attempt")]
     D --> SRS
