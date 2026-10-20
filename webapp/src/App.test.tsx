@@ -469,6 +469,18 @@ describe("App navigation", () => {
     expect(tab("Settings")).toHaveAttribute("aria-current", "page");
   });
 
+  it("returns from Feedback opened on Home to the Home tab", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByTestId("home-feedback-link"));
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(backHandlers.size).toBe(1);
+
+    pressBack();
+
+    expect(await screen.findByTestId("home")).toBeInTheDocument();
+    expect(tab("Home")).toHaveAttribute("aria-current", "page");
+  });
+
   it("reloads the dashboard when a flow ends so the saved count is fresh", async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Practice" }));

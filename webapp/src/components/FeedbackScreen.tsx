@@ -4,10 +4,8 @@ import { stringsFor } from "../i18n";
 
 type SubmitState = "idle" | "submitting" | "error" | "success";
 
-// Feedback form (issue #12, design §5): its own route reachable from a
-// small link on the dashboard (the settings screen linking here is #16).
-// `context` is fixed to "miniapp:dashboard" since that's the only entry
-// point today.
+// Feedback form: its own flow, opened from a link on Home or in Settings.
+// `context` is fixed to "miniapp:dashboard" for both entry points.
 export function FeedbackScreen({
   initData,
   uiLang,
