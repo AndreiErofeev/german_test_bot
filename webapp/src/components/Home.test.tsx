@@ -29,6 +29,7 @@ function renderHome(data: Partial<DashboardResponse> = {}, handlers: Partial<Rec
       onStartExam={handlers.onStartExam ?? noop}
       onOpenSettings={handlers.onOpenSettings ?? noop}
       onOpenDue={handlers.onOpenDue ?? noop}
+      onOpenFeedback={handlers.onOpenFeedback ?? noop}
     />,
   );
 }
@@ -91,7 +92,7 @@ describe("Home", () => {
     const { rerender } = renderHome({ due_count: 1 });
     expect(screen.getByText("1 question due for review")).toBeInTheDocument();
 
-    rerender(<Home data={{ ...baseData, due_count: 0 }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} />);
+    rerender(<Home data={{ ...baseData, due_count: 0 }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} onOpenFeedback={noop} />);
     expect(screen.queryByTestId("home-review")).not.toBeInTheDocument();
   });
 
@@ -109,11 +110,25 @@ describe("Home", () => {
     const { container, rerender } = renderHome();
     expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
 
-    rerender(<Home data={{ ...baseData, ads_enabled: true }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} />);
+    rerender(<Home data={{ ...baseData, ads_enabled: true }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} onOpenFeedback={noop} />);
     const actions = container.querySelector(".home__actions")!;
     expect(actions.compareDocumentPosition(screen.getByTestId("ad-banner"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
+  });
+
+  it("shows a feedback link between the actions and the ad banner", () => {
+    const onOpenFeedback = vi.fn();
+    const { container } = renderHome({ ads_enabled: true }, { onOpenFeedback });
+    const link = screen.getByTestId("home-feedback-link");
+
+    expect(link).toHaveTextContent("Send feedback");
+    expect(container.querySelector(".home__actions")!.compareDocumentPosition(link)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(link.compareDocumentPosition(screen.getByTestId("ad-banner"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(link);
+    expect(onOpenFeedback).toHaveBeenCalledTimes(1);
   });
 
   it("nudges to Settings while the Bundesland is unset", () => {

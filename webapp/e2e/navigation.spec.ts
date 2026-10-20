@@ -23,6 +23,13 @@ test.describe("navigation", () => {
     await pressBack(page);
     await expect(page.getByTestId("tab-home")).toHaveAttribute("aria-current", "page");
 
+    await page.getByTestId("home-feedback-link").click();
+    await expect(page.getByRole("textbox")).toBeVisible();
+    expect(await backVisible(page)).toBe(true);
+    await pressBack(page);
+    await expect(page.getByTestId("tab-home")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("home")).toBeVisible();
+
     await page.getByTestId("tab-settings").click();
     await page.getByTestId("feedback-link").click();
     expect(await backVisible(page)).toBe(true);

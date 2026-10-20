@@ -222,6 +222,7 @@ export default function App() {
           onStartExam={() => setFlow("exam")}
           onOpenSettings={() => selectTab("settings")}
           onOpenDue={() => setDueOpen(true)}
+          onOpenFeedback={() => setFlow("feedback")}
         />
       )}
       {tab === "questions" && (
