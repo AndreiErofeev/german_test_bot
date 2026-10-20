@@ -34,6 +34,7 @@ export interface TelegramWebApp {
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
   BackButton?: TelegramBackButton;
+  openLink?: (url: string) => void;
 }
 
 declare global {

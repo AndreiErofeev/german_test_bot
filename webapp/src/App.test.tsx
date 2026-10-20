@@ -37,7 +37,6 @@ const dashboard: DashboardResponse = {
   pool_size: 10,
   mastery: [],
   weakest_questions: [],
-  ads_enabled: false,
   has_attempts: true,
   explored_count: 4,
   bundesland: "BY",

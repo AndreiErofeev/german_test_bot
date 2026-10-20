@@ -148,7 +148,7 @@ export default function App() {
   }
 
   if (flow && state.status === "ready") {
-    const { ui_lang: uiLang, ads_enabled: adsEnabled } = state.data;
+    const { ui_lang: uiLang, ads } = state.data;
     return (
       <>
         {!hasNativeBack && (
@@ -160,7 +160,7 @@ export default function App() {
           <PracticeScreen
             initData={initData}
             uiLang={uiLang}
-            adsEnabled={adsEnabled}
+            ad={ads?.practice_banner}
             source={practiceSource}
           />
         )}

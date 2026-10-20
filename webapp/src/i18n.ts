@@ -24,6 +24,7 @@ export interface Strings {
   bundeslandNudge: string;
   retryButton: string;
   backButton: string;
+  adLabel: string;
   tabHome: string;
   tabQuestions: string;
   tabSaved: string;
@@ -152,6 +153,7 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Wähle dein Bundesland in den Einstellungen für genauere Ergebnisse.",
     retryButton: "Erneut versuchen",
     backButton: "Zurück",
+    adLabel: "Anzeige",
     tabHome: "Start",
     tabQuestions: "Fragen",
     tabSaved: "Gemerkt",
@@ -264,6 +266,7 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Choose your federal state in Settings for more accurate results.",
     retryButton: "Try again",
     backButton: "Back",
+    adLabel: "Ad",
     tabHome: "Home",
     tabQuestions: "Questions",
     tabSaved: "Saved",
@@ -374,6 +377,7 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Укажите свою федеральную землю в настройках для более точных результатов.",
     retryButton: "Повторить",
     backButton: "Назад",
+    adLabel: "Реклама",
     tabHome: "Главная",
     tabQuestions: "Вопросы",
     tabSaved: "Отмеченные",
@@ -485,6 +489,7 @@ export const STRINGS: Record<Lang, Strings> = {
     bundeslandNudge: "Daha doğru sonuçlar için Ayarlar'dan eyaletinizi seçin.",
     retryButton: "Tekrar dene",
     backButton: "Geri",
+    adLabel: "Reklam",
     tabHome: "Ana sayfa",
     tabQuestions: "Sorular",
     tabSaved: "Kayıtlı",
