@@ -54,12 +54,19 @@ class Chat:
             )
         )
 
-    async def send(self, text: str, reply_to_text: str | None = None) -> list:
+    async def send(self, text: str, reply_to_text: str | None = None, reply_to=None) -> list:
+        """`reply_to` is a SendMessage the bot sent: a Telegram Reply to it."""
         reply = None
         if reply_to_text is not None:
             reply = bot_message(
                 message_id=11, chat_id=self.chat_id, text=reply_to_text, from_id=self.bot.id
             )
+        if reply_to is not None:
+            reply = bot_message(
+                message_id=12, chat_id=self.chat_id, text=reply_to.text, from_id=self.bot.id
+            )
+            if reply_to.reply_markup is not None:
+                reply["reply_markup"] = reply_to.reply_markup.model_dump(exclude_none=True)
         return await self._feed(
             message_update(
                 update_id=next(self._ids),
@@ -380,11 +387,20 @@ async def test_opening_a_screen_ends_a_pending_input_step(chat, db_session, scre
 
 async def test_a_reply_to_the_prompt_is_taken_as_input(chat, db_session):
     prompt = await chat.tap("admin:ads:text:home_banner")
-    prompt_text = next(c for c in prompt if isinstance(c, SendMessage)).text
 
-    await chat.send("Replied text", reply_to_text=prompt_text)
+    await chat.send("Replied text", reply_to=next(c for c in prompt if isinstance(c, SendMessage)))
 
     assert (await _slot(db_session, "home_banner")).text == "Replied text"
+
+
+async def test_a_reply_to_the_refusal_is_taken_as_input(chat, db_session):
+    await chat.tap("admin:ads:link:home_banner")
+    refused = await chat.send("http://example.com")
+    refusal = next(c for c in refused if isinstance(c, SendMessage))
+
+    await chat.send("https://example.com", reply_to=refusal)
+
+    assert (await _slot(db_session, "home_banner")).link_url == "https://example.com"
 
 
 async def test_remove_image_and_clear(chat, db_session):
