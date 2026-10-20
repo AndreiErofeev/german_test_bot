@@ -20,6 +20,7 @@ from backend.core.config import get_settings
 
 ADMIN_CALLBACK_PREFIX = "admin:"
 STATS_CALLBACK = "admin:stats"
+ADS_CALLBACK = "admin:ads"
 
 
 def is_admin(tg_user_id: int | None) -> bool:
@@ -37,7 +38,7 @@ def _keyboard(rows: list[tuple[str, str]]) -> InlineKeyboardMarkup:
 
 
 # One button per admin section: add a pair here to extend the menu.
-MENU_BUTTONS = [("Stats", STATS_CALLBACK)]
+MENU_BUTTONS = [("Stats", STATS_CALLBACK), ("Ads", ADS_CALLBACK)]
 
 
 def format_admin_stats(stats: AdminStats, now: datetime) -> str:

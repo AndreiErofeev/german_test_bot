@@ -85,7 +85,6 @@ async def test_dashboard_returns_contract_for_authed_user(
         "pool_size": 1,
         "mastery": [{"topic": None, "mastery": 0.0, "attempted": 0, "total": 1}],
         "weakest_questions": [],
-        "ads_enabled": False,
         "has_attempts": False,
         "explored_count": 0,
         "bundesland": None,
@@ -95,29 +94,23 @@ async def test_dashboard_returns_contract_for_authed_user(
     assert 0.0 <= body["readiness"] <= 1.0
 
 
-async def test_dashboard_reflects_ui_lang_and_ads_enabled_flag(
-    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+async def test_dashboard_reflects_ui_lang(
+    app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
-    monkeypatch.setenv("ADS_ENABLED", "true")
-    get_settings.cache_clear()
-    try:
-        user = User(tg_user_id=333222111, ui_lang="ru")
-        db_session.add(user)
-        await db_session.commit()
+    user = User(tg_user_id=333222111, ui_lang="ru")
+    db_session.add(user)
+    await db_session.commit()
 
-        init_data = build_init_data(user_id=333222111)
-        response = await client.get(
-            "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
-        )
+    init_data = build_init_data(user_id=333222111)
+    response = await client.get(
+        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
+    )
 
-        assert response.status_code == 200
-        body = response.json()
-        assert body["ui_lang"] == "ru"
-        assert body["ads_enabled"] is True
-        assert body["pool_size"] == 0  # no questions seeded in this test
-    finally:
-        get_settings.cache_clear()
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ui_lang"] == "ru"
+    assert body["pool_size"] == 0  # no questions seeded in this test
 
 
 async def test_dashboard_creates_user_on_first_contact(

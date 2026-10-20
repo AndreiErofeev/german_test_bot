@@ -23,8 +23,10 @@ from aiogram.methods import (
     EditMessageCaption,
     EditMessageReplyMarkup,
     EditMessageText,
+    GetFile,
     GetMe,
     GetWebhookInfo,
+    SendDocument,
     SendMessage,
     SendPhoto,
     SetChatMenuButton,
@@ -37,6 +39,7 @@ from aiogram.methods import (
 from aiogram.methods.base import TelegramType
 from aiogram.types import (
     Chat,
+    File,
     InlineKeyboardMarkup,
     Message,
     PhotoSize,
@@ -76,6 +79,10 @@ class RecordingSession(BaseSession):
         self.blocked_chat_ids: set[int] = set()
         # chat_id -> exception that sendMessage to that chat raises.
         self.send_errors: dict[int, Exception] = {}
+        # chat_id -> exception that sendPhoto to that chat raises.
+        self.photo_errors: dict[int, Exception] = {}
+        # chat_id -> exception that sendDocument to that chat raises.
+        self.document_errors: dict[int, Exception] = {}
         # id(SendMessage call) -> message id the fake gave it, so a test can
         # reply to a message the bot sent.
         self.sent_ids: dict[int, int] = {}
@@ -84,6 +91,11 @@ class RecordingSession(BaseSession):
         # Edits the fake rejected with "message is not modified", so a test
         # can assert the bot never makes a pointless edit.
         self.not_modified: list[TelegramMethod] = []
+        # file_id -> bytes that getFile + the file download return, so a
+        # handler can download a photo or document the user sent.
+        self.files: dict[str, bytes] = {}
+        # file_id -> exception that getFile raises (e.g. "file is too big").
+        self.file_errors: dict[str, Exception] = {}
         self.closed = False
 
     async def close(self) -> None:
@@ -139,6 +151,17 @@ class RecordingSession(BaseSession):
                 chat=Chat(id=method.chat_id, type="private"),
                 text=method.text,
             )
+        if isinstance(method, SendPhoto) and method.chat_id in self.photo_errors:
+            raise self.photo_errors[method.chat_id]
+        if isinstance(method, SendDocument) and method.chat_id in self.document_errors:
+            raise self.document_errors[method.chat_id]
+        if isinstance(method, SendDocument):
+            return Message.model_construct(
+                message_id=next(self._message_ids),
+                date=0,
+                chat=Chat(id=method.chat_id, type="private"),
+                caption=method.caption,
+            )
         if isinstance(method, SendPhoto):
             message_id = next(self._message_ids)
             self._messages[(method.chat_id, message_id)] = {
@@ -191,6 +214,16 @@ class RecordingSession(BaseSession):
             return WebhookInfo(
                 url=self.webhook_url, has_custom_certificate=False, pending_update_count=0
             )
+        if isinstance(method, GetFile) and method.file_id in self.file_errors:
+            raise self.file_errors[method.file_id]
+        if isinstance(method, GetFile):
+            data = self.files[method.file_id]
+            return File(
+                file_id=method.file_id,
+                file_unique_id=method.file_id,
+                file_size=len(data),
+                file_path=f"files/{method.file_id}",
+            )
         if isinstance(method, GetMe):
             return User(
                 id=bot.id, is_bot=True, first_name="Test Bot", username=FAKE_BOT_USERNAME
@@ -205,7 +238,8 @@ class RecordingSession(BaseSession):
         chunk_size: int = 65536,
         raise_for_status: bool = True,
     ):
-        raise NotImplementedError
+        file_id = url.rsplit("/files/", 1)[1]
+        yield self.files[file_id]
 
 
 def make_bot() -> Bot:
@@ -335,3 +369,44 @@ def callback_update(
             },
         }
     )
+
+
+def media_update(
+    *,
+    update_id: int,
+    chat_id: int,
+    photo_file_id: str | None = None,
+    document_file_id: str | None = None,
+    file_size: int | None = None,
+    mime_type: str = "image/png",
+    caption: str | None = None,
+) -> Update:
+    """A private message with a photo (several sizes, the last is the
+    largest, as Telegram sends them) or a document."""
+    message: dict = {
+        "message_id": 10,
+        "date": 0,
+        "chat": {"id": chat_id, "type": "private"},
+        "from": {"id": chat_id, "is_bot": False, "first_name": "Test"},
+    }
+    if photo_file_id is not None:
+        message["photo"] = [
+            {"file_id": "thumb", "file_unique_id": "thumb", "width": 90, "height": 90},
+            {
+                "file_id": photo_file_id,
+                "file_unique_id": photo_file_id,
+                "width": 800,
+                "height": 400,
+                **({"file_size": file_size} if file_size is not None else {}),
+            },
+        ]
+    if document_file_id is not None:
+        message["document"] = {
+            "file_id": document_file_id,
+            "file_unique_id": document_file_id,
+            "mime_type": mime_type,
+            **({"file_size": file_size} if file_size is not None else {}),
+        }
+    if caption is not None:
+        message["caption"] = caption
+    return Update.model_validate({"update_id": update_id, "message": message})

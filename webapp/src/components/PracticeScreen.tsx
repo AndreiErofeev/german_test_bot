@@ -7,7 +7,7 @@ import {
   unmarkQuestion,
 } from "../api";
 import { TRANSLATION_LANG_CODES, stringsFor } from "../i18n";
-import type { ExplanationPayload, PracticeSource, QuestionPayload, QuestionProgress } from "../types";
+import type { Ad, ExplanationPayload, PracticeSource, QuestionPayload, QuestionProgress } from "../types";
 import { AdBanner } from "./AdBanner";
 import { OptionList } from "./OptionList";
 import { ProgressCircles } from "./ProgressCircles";
@@ -34,12 +34,12 @@ type PracticeState =
 export function PracticeScreen({
   initData,
   uiLang,
-  adsEnabled,
+  ad,
   source = "mixed",
 }: {
   initData: string;
   uiLang: string | null;
-  adsEnabled: boolean;
+  ad?: Ad;
   source?: PracticeSource;
 }) {
   const strings = stringsFor(uiLang);
@@ -159,7 +159,7 @@ export function PracticeScreen({
         <p className="notice__body">
           {source === "due" ? strings.dueDoneBody : strings.practiceDoneBody}
         </p>
-        <AdBanner adsEnabled={adsEnabled} />
+        <AdBanner ad={ad} uiLang={uiLang} />
       </div>
     );
   }

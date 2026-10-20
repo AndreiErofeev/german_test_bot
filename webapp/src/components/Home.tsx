@@ -138,7 +138,7 @@ export function Home({
       <button className="btn btn--text" onClick={onOpenFeedback} data-testid="home-feedback-link">
         {strings.feedbackLinkLabel}
       </button>
-      <AdBanner adsEnabled={data.ads_enabled} />
+      <AdBanner ad={data.ads?.home_banner} uiLang={data.ui_lang} />
     </div>
   );
 }

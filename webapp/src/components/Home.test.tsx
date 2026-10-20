@@ -13,7 +13,6 @@ const baseData: DashboardResponse = {
   pool_size: 310,
   mastery: [],
   weakest_questions: [],
-  ads_enabled: false,
   has_attempts: true,
   explored_count: 53,
   bundesland: "BY",
@@ -106,20 +105,33 @@ describe("Home", () => {
     expect(screen.queryByTestId("feedback-link")).not.toBeInTheDocument();
   });
 
-  it("renders the ad banner container only when ads are enabled, below the buttons", () => {
+  it("renders the ad banner container only when the home slot is on, below the buttons", () => {
     const { container, rerender } = renderHome();
     expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
 
-    rerender(<Home data={{ ...baseData, ads_enabled: true }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} onOpenFeedback={noop} />);
+    rerender(<Home data={{ ...baseData, ads: { home_banner: { text: "Hi", link_url: null, image_url: null } } }} onStartPractice={noop} onStartExam={noop} onOpenSettings={noop} onOpenDue={noop} onOpenFeedback={noop} />);
     const actions = container.querySelector(".home__actions")!;
     expect(actions.compareDocumentPosition(screen.getByTestId("ad-banner"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
 
+  it("shows no ad trace when only the practice slot is on", () => {
+    const { container } = renderHome({ ads: { practice_banner: { text: "P", link_url: null, image_url: null } } });
+    expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ad-label")).not.toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("shows the home ad with its text and label", () => {
+    renderHome({ ads: { home_banner: { text: "Home ad", link_url: null, image_url: null } } });
+    expect(screen.getByText("Home ad")).toBeInTheDocument();
+    expect(screen.getByTestId("ad-label")).toHaveTextContent("Ad");
+  });
+
   it("shows a feedback link between the actions and the ad banner", () => {
     const onOpenFeedback = vi.fn();
-    const { container } = renderHome({ ads_enabled: true }, { onOpenFeedback });
+    const { container } = renderHome({ ads: { home_banner: { text: "Hi", link_url: null, image_url: null } } }, { onOpenFeedback });
     const link = screen.getByTestId("home-feedback-link");
 
     expect(link).toHaveTextContent("Send feedback");

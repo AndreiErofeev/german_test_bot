@@ -37,7 +37,6 @@ const dashboard: DashboardResponse = {
   pool_size: 10,
   mastery: [],
   weakest_questions: [],
-  ads_enabled: false,
   has_attempts: true,
   explored_count: 4,
   bundesland: "BY",
@@ -342,6 +341,35 @@ describe("App navigation", () => {
     expect(await screen.findByRole("navigation")).toBeInTheDocument();
     expect(tab("Home")).toHaveAttribute("aria-current", "page");
     expect(backHandlers.size).toBe(0);
+  });
+
+  it("shows no ad on the Practice done screen when only the home slot is on", async () => {
+    vi.mocked(fetchDashboard).mockResolvedValue({
+      ...dashboard,
+      ads: { home_banner: { text: "Home ad", link_url: null, image_url: null } },
+    });
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+    render(<App />);
+    expect(await screen.findByText("Home ad")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Practice" }));
+
+    await screen.findByTestId("practice-done");
+    expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
+  });
+
+  it("shows the practice ad on the Practice done screen when only the practice slot is on", async () => {
+    vi.mocked(fetchDashboard).mockResolvedValue({
+      ...dashboard,
+      ads: { practice_banner: { text: "Practice ad", link_url: null, image_url: null } },
+    });
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+    render(<App />);
+    await screen.findByRole("button", { name: "Practice" });
+    expect(screen.queryByTestId("ad-banner")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Practice" }));
+
+    await screen.findByTestId("practice-done");
+    expect(screen.getByText("Practice ad")).toBeInTheDocument();
   });
 
   describe("reviews due", () => {
