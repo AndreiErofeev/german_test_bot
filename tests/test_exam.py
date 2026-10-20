@@ -1013,7 +1013,8 @@ async def test_answering_all_questions_finalizes_and_sends_result_card(db_sessio
     await bot.session.close()
 
 
-async def _finish_exam_and_get_card(db_session, db_sessionmaker) -> str:
+async def _finish_exam_and_get_card(db_session, db_sessionmaker, full: bool = False):
+    """Finish an exam through the bot; the card text, or the SendMessage with `full`."""
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
     question_ids = [q.id for q in general] + [q.id for q in state]
@@ -1033,7 +1034,7 @@ async def _finish_exam_and_get_card(db_session, db_sessionmaker) -> str:
     await bot.session.close()
     sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
     assert len(sent) == 1
-    return sent[0].text
+    return sent[0] if full else sent[0].text
 
 
 async def test_result_card_has_no_ad_trace_with_no_ad_rows(db_session, db_sessionmaker):
@@ -1063,9 +1064,10 @@ async def test_result_card_shows_the_enabled_exam_result_ad(db_session, db_sessi
     await ads.set_link(db_session, "exam_result", "https://example.com/kurs")
     await ads.set_enabled(db_session, "exam_result", True)
 
-    text = await _finish_exam_and_get_card(db_session, db_sessionmaker)
+    card = await _finish_exam_and_get_card(db_session, db_sessionmaker, full=True)
 
-    assert text.endswith('🔸 Anzeige: <a href="https://example.com/kurs">Sprachkurs</a>')
+    assert card.text.endswith('🔸 Anzeige: <a href="https://example.com/kurs">Sprachkurs</a>')
+    assert card.link_preview_options.is_disabled is True
 
 
 async def test_result_card_has_no_dashboard_button_without_webapp_url(

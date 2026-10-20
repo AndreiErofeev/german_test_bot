@@ -338,6 +338,7 @@ async def test_preview_of_the_bot_slot_sends_the_result_line_to_the_admin(chat, 
     sent = [c for c in calls if isinstance(c, SendMessage)]
     assert [c.chat_id for c in sent] == [ADMIN_ID]
     assert '🔸 Anzeige: <a href="https://example.com/kurs">Sprachkurs</a>' in sent[0].text
+    assert sent[0].link_preview_options.is_disabled is True
 
 
 async def test_preview_of_a_banner_sends_image_text_and_link_to_the_admin(chat, db_session):

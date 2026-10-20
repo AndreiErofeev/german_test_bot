@@ -21,7 +21,13 @@ from datetime import UTC, datetime
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    FSInputFile,
+    InlineKeyboardMarkup,
+    LinkPreviewOptions,
+    Message,
+)
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.editing import try_edit
@@ -161,7 +167,13 @@ async def _send_result_card(
     keyboard = exam_result_keyboard(
         username, result, ui_lang, settings.webapp_url, exam_session_id
     )
-    await bot.send_message(chat_id, text, reply_markup=keyboard)
+    await bot.send_message(
+        chat_id,
+        text,
+        reply_markup=keyboard,
+        # The ad link must not add a large link preview under the card.
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
 
 
 async def _finalize_and_send_result(

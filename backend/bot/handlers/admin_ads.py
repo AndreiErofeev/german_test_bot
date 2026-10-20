@@ -20,6 +20,7 @@ from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    LinkPreviewOptions,
     Message,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -139,7 +140,9 @@ async def _preview(bot: Bot, chat_id: int, slot: str, ad: AdSlot) -> str | None:
     """Send the ad to the admin; return an alert text when Telegram refuses it."""
     if slot == ads.EXAM_RESULT:
         await bot.send_message(
-            chat_id, f"Preview, under the exam result card:\n\n{render_ad_line(ad, None)}"
+            chat_id,
+            f"Preview, under the exam result card:\n\n{render_ad_line(ad, None)}",
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
         return None
     lines = [f"Preview: {SLOT_LABELS[slot]}"]
