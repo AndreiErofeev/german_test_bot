@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, inspect, select
 
 from backend.core import ads
 from backend.core.models import AdSlot
@@ -81,7 +81,7 @@ async def test_image_alone_is_content_for_a_banner(db_session):
 
     enabled = await ads.load_enabled_ads(db_session)
 
-    assert enabled["practice_banner"].image == PNG
+    assert set(enabled) == {"practice_banner"}
     assert enabled["practice_banner"].image_content_type == "image/png"
 
 
@@ -218,3 +218,14 @@ async def test_first_write_racing_another_tap_does_not_fail(db_sessionmaker):
 
     async with db_sessionmaker() as session:
         assert (await ads.load_slot(session, "home_banner")).text == "Mine"
+
+
+async def test_enabled_ads_are_loaded_without_the_image_bytes(db_session, db_sessionmaker):
+    await ads.set_image(db_session, "home_banner", PNG)
+    await ads.set_enabled(db_session, "home_banner", True)
+
+    async with db_sessionmaker() as session:
+        ad = (await ads.load_enabled_ads(session))["home_banner"]
+
+        assert "image" in inspect(ad).unloaded
+        assert ads.image_url(ad) == f"/api/ads/home_banner/image/{ad.image_hash}"

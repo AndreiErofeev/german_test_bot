@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from backend.core.models import AdSlot
 
@@ -43,7 +44,7 @@ def has_content(ad: AdSlot | None) -> bool:
 
 def image_url(ad: AdSlot) -> str | None:
     """Public URL of the slot's image; a new image gets a new URL."""
-    if ad.image is None or ad.image_hash is None:
+    if ad.image_hash is None:
         return None
     return f"/api/ads/{ad.slot}/image/{ad.image_hash}"
 
@@ -79,9 +80,15 @@ async def load_slot(session: AsyncSession, slot: str) -> AdSlot | None:
 
 
 async def load_enabled_ads(session: AsyncSession) -> dict[str, AdSlot]:
-    """The enabled slots, by slot name; empty when none is enabled."""
+    """The enabled slots, by slot name; empty when none is enabled.
+
+    The image bytes are not loaded (``image_url`` needs only the hash).
+    """
     rows = await session.scalars(
-        select(AdSlot).where(AdSlot.enabled.is_(True)).execution_options(populate_existing=True)
+        select(AdSlot)
+        .where(AdSlot.enabled.is_(True))
+        .options(defer(AdSlot.image))
+        .execution_options(populate_existing=True)
     )
     return {ad.slot: ad for ad in rows}
 
