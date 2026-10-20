@@ -393,6 +393,15 @@ async def test_a_reply_to_the_prompt_is_taken_as_input(chat, db_session):
     assert (await _slot(db_session, "home_banner")).text == "Replied text"
 
 
+async def test_a_reply_to_the_prompt_without_its_keyboard_is_taken_as_input(chat, db_session):
+    prompt = await chat.tap("admin:ads:text:home_banner")
+    prompt_text = next(c for c in prompt if isinstance(c, SendMessage)).text
+
+    await chat.send("Replied text", reply_to_text=prompt_text)
+
+    assert (await _slot(db_session, "home_banner")).text == "Replied text"
+
+
 async def test_a_reply_to_the_refusal_is_taken_as_input(chat, db_session):
     await chat.tap("admin:ads:link:home_banner")
     refused = await chat.send("http://example.com")

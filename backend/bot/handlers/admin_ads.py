@@ -253,6 +253,9 @@ def _is_other_command(message: Message) -> bool:
     return name is not None and name != "cancel"
 
 
+PROMPT_TEXTS = frozenset(prompt(slot) for prompt in PROMPTS.values() for slot in ads.SLOTS)
+
+
 def _has_ad_cancel_button(message: Message) -> bool:
     markup = message.reply_markup
     return markup is not None and any(
@@ -263,12 +266,13 @@ def _has_ad_cancel_button(message: Message) -> bool:
 def _is_ad_input(message: Message) -> bool:
     """A private non-command message that is not a reply to another bot message
     (e.g. a /feedback prompt). A reply to a message of the ad step (the prompt
-    or a refusal, both with the Cancel button) counts."""
+    or a refusal, both with the Cancel button) counts; so does a reply to the
+    prompt text, in case Telegram leaves out the keyboard."""
     reply = message.reply_to_message
     return (
         message.chat.type == "private"
         and _command_name(message) is None
-        and (reply is None or _has_ad_cancel_button(reply))
+        and (reply is None or _has_ad_cancel_button(reply) or reply.text in PROMPT_TEXTS)
     )
 
 
