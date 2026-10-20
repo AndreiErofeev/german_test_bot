@@ -36,12 +36,14 @@ export function Home({
   onStartExam,
   onOpenSettings,
   onOpenDue,
+  onOpenFeedback,
 }: {
   data: DashboardResponse;
   onStartPractice: () => void;
   onStartExam: () => void;
   onOpenSettings: () => void;
   onOpenDue: () => void;
+  onOpenFeedback: () => void;
 }) {
   const strings = stringsFor(data.ui_lang);
   const percent = data.has_attempts ? Math.round(data.readiness * 100) : 0;
@@ -133,6 +135,9 @@ export function Home({
           {strings.examButton}
         </button>
       </div>
+      <button className="btn btn--text" onClick={onOpenFeedback} data-testid="home-feedback-link">
+        {strings.feedbackLinkLabel}
+      </button>
       <AdBanner adsEnabled={data.ads_enabled} />
     </div>
   );
