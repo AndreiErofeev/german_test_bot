@@ -16,8 +16,15 @@ from sqlalchemy import func, select
 from backend.bot.handlers.admin_ads import AdInput
 from backend.bot.setup import build_dispatcher
 from backend.core import ads
-from backend.core.models import AdSlot, User
-from tests.telegram_fakes import callback_update, make_bot, media_update, message_update
+from backend.core.i18n import t
+from backend.core.models import AdSlot, Feedback, User
+from tests.telegram_fakes import (
+    bot_message,
+    callback_update,
+    make_bot,
+    media_update,
+    message_update,
+)
 from tests.test_ads_api import _dashboard, fake_bot_token  # noqa: F401
 from tests.test_bot_admin import ADMIN_ID, OTHER_ID, admin_id  # noqa: F401
 from tests.test_exam import _finish_exam_and_get_card
@@ -47,9 +54,19 @@ class Chat:
             )
         )
 
-    async def send(self, text: str) -> list:
+    async def send(self, text: str, reply_to_text: str | None = None) -> list:
+        reply = None
+        if reply_to_text is not None:
+            reply = bot_message(
+                message_id=11, chat_id=self.chat_id, text=reply_to_text, from_id=self.bot.id
+            )
         return await self._feed(
-            message_update(update_id=next(self._ids), chat_id=self.chat_id, text=text)
+            message_update(
+                update_id=next(self._ids),
+                chat_id=self.chat_id,
+                text=text,
+                reply_to_message=reply,
+            )
         )
 
     async def send_media(self, data: bytes, **kwargs) -> list:
@@ -315,6 +332,49 @@ async def test_cancel_leaves_the_input_step(chat, db_session, cancel):
     after = await chat.send("Should not be stored")
     assert after == []
     assert await _slot(db_session, "home_banner") is None
+
+
+async def test_feedback_reply_during_a_pending_text_step_is_feedback_not_ad_text(chat, db_session):
+    db_session.add(User(tg_user_id=ADMIN_ID, ui_lang="en", translation_lang="none"))
+    await db_session.commit()
+    await chat.tap("admin:ads:text:home_banner")
+
+    await chat.send("/feedback")
+    await chat.send("The app is great", reply_to_text=t("en", "feedback_prompt"))
+
+    feedback = (await db_session.scalars(select(Feedback))).all()
+    assert [f.text for f in feedback] == ["The app is great"]
+    assert await _slot(db_session, "home_banner") is None
+
+
+@pytest.mark.parametrize("command", ["/admin", "/help"])
+async def test_a_command_during_input_is_handled_and_ends_the_step(chat, db_session, command):
+    await chat.tap("admin:ads:text:home_banner")
+
+    handled = await chat.send(command)
+    assert any(isinstance(c, SendMessage) for c in handled)
+
+    assert await chat.send("Later text") == []
+    assert await _slot(db_session, "home_banner") is None
+
+
+@pytest.mark.parametrize("screen", ["admin:ads", "admin:ads:slot:practice_banner"])
+async def test_opening_a_screen_ends_a_pending_input_step(chat, db_session, screen):
+    await chat.tap("admin:ads:text:home_banner")
+
+    await chat.tap(screen)
+
+    assert await chat.send("Later text") == []
+    assert await _slot(db_session, "home_banner") is None
+
+
+async def test_a_reply_to_the_prompt_is_taken_as_input(chat, db_session):
+    prompt = await chat.tap("admin:ads:text:home_banner")
+    prompt_text = next(c for c in prompt if isinstance(c, SendMessage)).text
+
+    await chat.send("Replied text", reply_to_text=prompt_text)
+
+    assert (await _slot(db_session, "home_banner")).text == "Replied text"
 
 
 async def test_remove_image_and_clear(chat, db_session):

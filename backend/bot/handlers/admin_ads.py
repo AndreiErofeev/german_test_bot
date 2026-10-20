@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 
 from aiogram import Bot, F, Router
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -175,6 +176,7 @@ async def handle_ads_callback(
     try:
         parts = (callback.data or "").split(":")
         if parts == ["admin", "ads"]:
+            await state.clear()
             await _show(callback, *await _overview(session))
             return
         if parts == ["admin", "ads", "cancel"]:
@@ -206,6 +208,7 @@ async def _slot_action(
         await ads.set_enabled(session, slot, not (ad is not None and ad.enabled))
         await _show(callback, *await _overview(session))
     elif action == "slot":
+        await state.clear()
         await _show(callback, *_slot_screen(slot, ad))
     elif action == "onoff":
         ad = await ads.set_enabled(session, slot, not (ad is not None and ad.enabled))
@@ -231,8 +234,35 @@ async def _slot_action(
     return None
 
 
-def _not_a_command(message: Message) -> bool:
-    return not (message.text or "").startswith("/")
+def _command_name(message: Message) -> str | None:
+    text = message.text or ""
+    return text[1:].split(maxsplit=1)[0].split("@")[0].lower() if text.startswith("/") else None
+
+
+def _is_other_command(message: Message) -> bool:
+    name = _command_name(message)
+    return name is not None and name != "cancel"
+
+
+PROMPT_TEXTS = frozenset(prompt(slot) for prompt in PROMPTS.values() for slot in ads.SLOTS)
+
+
+def _is_ad_input(message: Message) -> bool:
+    """A private non-command message that is not a reply to another bot message
+    (e.g. a /feedback prompt); a reply to the ad prompt itself counts."""
+    reply = message.reply_to_message
+    return (
+        message.chat.type == "private"
+        and _command_name(message) is None
+        and (reply is None or reply.text in PROMPT_TEXTS)
+    )
+
+
+async def reset_input_on_command(message: Message, state: FSMContext) -> None:
+    """Any command but /cancel ends the input step, then goes to its own handler."""
+    if is_admin(message.from_user.id if message.from_user else None):
+        await state.clear()
+    raise SkipHandler
 
 
 async def _input_slot(message: Message, state: FSMContext) -> str | None:
@@ -328,7 +358,8 @@ async def handle_cancel_command(message: Message, state: FSMContext) -> None:
 
 def register_admin_ads_handlers(router: Router) -> None:
     router.callback_query.register(handle_ads_callback, F.data.startswith(ADS_CALLBACK))
+    router.message.register(reset_input_on_command, StateFilter(AdInput), _is_other_command)
     router.message.register(handle_cancel_command, Command("cancel"), StateFilter(AdInput))
-    router.message.register(handle_text_input, AdInput.text, _not_a_command)
-    router.message.register(handle_link_input, AdInput.link, _not_a_command)
-    router.message.register(handle_image_input, AdInput.image, _not_a_command)
+    router.message.register(handle_text_input, AdInput.text, _is_ad_input)
+    router.message.register(handle_link_input, AdInput.link, _is_ad_input)
+    router.message.register(handle_image_input, AdInput.image, _is_ad_input)
