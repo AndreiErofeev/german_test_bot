@@ -14,6 +14,14 @@ export interface WeakQuestion {
   text_de: string;
 }
 
+export type AdSlot = "home_banner" | "practice_banner";
+
+export interface Ad {
+  text: string | null;
+  link_url: string | null;
+  image_url: string | null; // relative same-origin path
+}
+
 export interface DashboardResponse {
   ui_lang: string | null;
   readiness: number;
@@ -22,7 +30,7 @@ export interface DashboardResponse {
   pool_size: number;
   mastery: MasteryEntry[];
   weakest_questions: WeakQuestion[];
-  ads_enabled: boolean;
+  ads?: Partial<Record<AdSlot, Ad>>; // only enabled Mini App slots; absent when none is on
   has_attempts: boolean; // cold-start signal (issue #20): false -> empty state instead of the readiness hero
   explored_count: number; // pool questions with at least one attempt (Home progress bar)
   bundesland: string | null; // null -> settings nudge (issue #20)

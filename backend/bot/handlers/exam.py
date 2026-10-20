@@ -21,7 +21,13 @@ from datetime import UTC, datetime
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    FSInputFile,
+    InlineKeyboardMarkup,
+    LinkPreviewOptions,
+    Message,
+)
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.bot.editing import try_edit
@@ -33,6 +39,7 @@ from backend.bot.keyboards import (
     exam_result_keyboard,
     exam_review_keyboard,
 )
+from backend.core.ads import EXAM_RESULT, load_enabled_ads
 from backend.core.config import get_settings
 from backend.core.content import CONTENT_DIR
 from backend.core.exam import (
@@ -146,15 +153,27 @@ async def _resend_current_question(
 
 
 async def _send_result_card(
-    bot: Bot, chat_id: int, result: ExamResult, ui_lang: str | None, exam_session_id: int
+    bot: Bot,
+    session: AsyncSession,
+    chat_id: int,
+    result: ExamResult,
+    ui_lang: str | None,
+    exam_session_id: int,
 ) -> None:
     settings = get_settings()
-    text = render_result_card(result, ui_lang, settings.ads_enabled)
+    ad = (await load_enabled_ads(session)).get(EXAM_RESULT)
+    text = render_result_card(result, ui_lang, ad)
     username = (await bot.me()).username
     keyboard = exam_result_keyboard(
         username, result, ui_lang, settings.webapp_url, exam_session_id
     )
-    await bot.send_message(chat_id, text, reply_markup=keyboard)
+    await bot.send_message(
+        chat_id,
+        text,
+        reply_markup=keyboard,
+        # The ad link must not add a large link preview under the card.
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
 
 
 async def _finalize_and_send_result(
@@ -177,7 +196,7 @@ async def _finalize_and_send_result(
     await _clear_question_buttons(bot, chat_id, exam_session.question_message_id)
     exam_session.question_message_id = None
     result = await finalize_exam(session, exam_session, now)
-    await _send_result_card(bot, chat_id, result, ui_lang, exam_session.id)
+    await _send_result_card(bot, session, chat_id, result, ui_lang, exam_session.id)
 
 
 def _format_review_question(review: ReviewQuestion) -> str:
@@ -421,7 +440,7 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
             await callback.answer(t(ui_lang, "exam_already_finished"))
             result = await finalize_exam(session, exam_session, exam_session.finished_at)
             await _send_result_card(
-                bot, callback.message.chat.id, result, ui_lang, exam_session.id
+                bot, session, callback.message.chat.id, result, ui_lang, exam_session.id
             )
         else:
             await callback.answer()

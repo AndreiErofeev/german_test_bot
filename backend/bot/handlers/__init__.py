@@ -6,6 +6,7 @@ both long-polling (dev) and webhook (prod), and by tests.
 from aiogram import Router
 
 from backend.bot.handlers.admin import register_admin_handlers
+from backend.bot.handlers.admin_ads import register_admin_ads_handlers
 from backend.bot.handlers.debug import register_debug_handlers
 from backend.bot.handlers.delete_me import register_delete_me_handlers
 from backend.bot.handlers.exam import register_exam_handlers
@@ -21,7 +22,10 @@ from backend.bot.handlers.support import register_support_handlers
 
 def create_router() -> Router:
     router = Router(name="core")
-    # First, so admin-group messages never reach the user handlers.
+    # First: only acts on the admin's pending ad input step, and passes
+    # commands on to their own handlers.
+    register_admin_ads_handlers(router)
+    # Next, so admin-group messages never reach the user handlers.
     register_support_handlers(router)
     register_onboarding_handlers(router)
     register_practice_handlers(router)

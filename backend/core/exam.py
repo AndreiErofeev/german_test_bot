@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.i18n import t
-from backend.core.models import Attempt, ExamSession, Question
+from backend.core.models import AdSlot, Attempt, ExamSession, Question
 
 EXAM_QUESTION_COUNT = 33
 EXAM_GENERAL_COUNT = 30
@@ -35,9 +35,6 @@ MAX_MISSED_LISTED = 10
 # at most this many characters, at a word boundary, before appending the
 # scope+number suffix (QA 2026-10-02 #9: 60 cut too much).
 WEAK_AREA_TEXT_LIMIT = 100
-
-SPONSOR_LINE = "🔸 Gesponsert von: [Platzhalter]"
-
 
 @dataclass(frozen=True)
 class MissedQuestion:
@@ -340,11 +337,21 @@ def _weak_area_lines(
     return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 
-def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: bool) -> str:
+def render_ad_line(ad: AdSlot, ui_lang: str | None) -> str:
+    """The ad line under the result card: label, then the text as an HTML link."""
+    text = html.escape(ad.text or "")
+    if ad.link_url:
+        text = f'<a href="{html.escape(ad.link_url)}">{text}</a>'
+    return f"🔸 {t(ui_lang, 'ad_label')}: {text}"
+
+
+def render_result_card(result: ExamResult, ui_lang: str | None, ad: AdSlot | None = None) -> str:
     """Exam result text: score, pass/fail verdict, and weak areas, all
     localized via ``t(ui_lang, ...)``; the question stems quoted in the weak
     areas listing stay German (like the question stems themselves) but are
     HTML-escaped since this is sent under HTML parse mode.
+
+    ``ad`` is the enabled ``exam_result`` ad slot, or None for no ad line.
     """
     lines = [
         t(ui_lang, "exam_score_line").format(score=result.score, total=EXAM_QUESTION_COUNT),
@@ -353,7 +360,7 @@ def render_result_card(result: ExamResult, ui_lang: str | None, ads_enabled: boo
     # Every question not scored correct is missed; `missed` is capped.
     not_listed = EXAM_QUESTION_COUNT - result.score - len(result.missed)
     lines.extend(_weak_area_lines(result.missed, not_listed, ui_lang))
-    if ads_enabled:
+    if ad is not None:
         lines.append("")
-        lines.append(SPONSOR_LINE)
+        lines.append(render_ad_line(ad, ui_lang))
     return "\n".join(lines)

@@ -28,6 +28,7 @@ from sqlalchemy import select
 from backend.bot.handlers import exam as exam_handlers
 from backend.bot.handlers.exam import _send_exam_question
 from backend.bot.setup import build_dispatcher
+from backend.core import ads
 from backend.core.config import get_settings
 from backend.core.exam import (
     EXAM_GENERAL_COUNT,
@@ -35,7 +36,6 @@ from backend.core.exam import (
     EXAM_QUESTION_COUNT,
     EXAM_STATE_COUNT,
     MAX_MISSED_LISTED,
-    SPONSOR_LINE,
     WEAK_AREA_TEXT_LIMIT,
     ExamResult,
     MissedQuestion,
@@ -46,7 +46,7 @@ from backend.core.exam import (
     score_exam,
 )
 from backend.core.i18n import t
-from backend.core.models import Attempt, ExamSession, Question, SrsState, User
+from backend.core.models import AdSlot, Attempt, ExamSession, Question, SrsState, User
 from tests.telegram_fakes import FAKE_BOT_USERNAME, callback_update, make_bot, message_update
 
 
@@ -369,21 +369,33 @@ def test_is_expired_true_past_the_hour():
 # --- result card / ad slot (pure renderer) ----------------------------------------
 
 
-def test_render_result_card_hides_sponsor_line_when_ads_disabled():
-    result = ExamResult(score=20, passed=True, missed=[])
-    text = render_result_card(result, "de", ads_enabled=False)
-    assert SPONSOR_LINE not in text
+def test_render_result_card_has_no_ad_line_without_an_ad():
+    text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "de")
+    assert "🔸" not in text
+    assert t("de", "ad_label") not in text
 
 
-def test_render_result_card_shows_sponsor_line_when_ads_enabled():
-    result = ExamResult(score=20, passed=True, missed=[])
-    text = render_result_card(result, "de", ads_enabled=True)
-    assert SPONSOR_LINE in text
+def test_render_result_card_appends_the_ad_as_an_escaped_link():
+    ad = AdSlot(slot="exam_result", text="Kurs <b> & mehr", link_url="https://example.com/?a=1&b=2")
+
+    text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "de", ad)
+
+    assert text.endswith(
+        '\n\n🔸 Anzeige: <a href="https://example.com/?a=1&amp;b=2">Kurs &lt;b&gt; &amp; mehr</a>'
+    )
+
+
+def test_render_result_card_ad_without_link_is_plain_escaped_text_with_localized_label():
+    ad = AdSlot(slot="exam_result", text='Say "hi" <now>', link_url=None)
+
+    text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "en", ad)
+
+    assert text.endswith("\n\n🔸 Ad: Say &quot;hi&quot; &lt;now&gt;")
 
 
 def test_render_result_card_shows_score_and_pass_fail():
-    passed_text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "de", False)
-    failed_text = render_result_card(ExamResult(score=10, passed=False, missed=[]), "de", False)
+    passed_text = render_result_card(ExamResult(score=20, passed=True, missed=[]), "de")
+    failed_text = render_result_card(ExamResult(score=10, passed=False, missed=[]), "de")
     assert "20/33" in passed_text
     assert "Bestanden" in passed_text
     assert "10/33" in failed_text
@@ -397,7 +409,7 @@ def test_render_result_card_lists_missed_questions_when_topics_are_null():
         MissedQuestion(scope="general", catalog_number=12, topic=None),
         MissedQuestion(scope="BY", catalog_number=3, topic=None),
     ]
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
     assert "Allgemein #12" in text
     assert "BY #3" in text
 
@@ -405,7 +417,7 @@ def test_render_result_card_lists_missed_questions_when_topics_are_null():
 def test_render_result_card_localizes_the_general_scope():
     # QA 2026-10-02 #19: the scope word "general" was English everywhere.
     missed = [MissedQuestion(scope="general", catalog_number=12, topic=None, text="Frage?")]
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru")
     assert "(Общий #12)" in text
     assert "general" not in text
 
@@ -416,13 +428,13 @@ def test_render_result_card_says_how_many_missed_questions_are_not_listed():
         MissedQuestion(scope="general", catalog_number=i, topic=None, text="Frage?")
         for i in range(MAX_MISSED_LISTED)
     ]
-    text = render_result_card(ExamResult(score=17, passed=True, missed=missed), "en", False)
+    text = render_result_card(ExamResult(score=17, passed=True, missed=missed), "en")
     assert t("en", "exam_missed_more").format(count=6) in text
 
 
 def test_render_result_card_has_no_more_line_when_every_miss_is_listed():
     missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text="Frage?")]
-    text = render_result_card(ExamResult(score=32, passed=True, missed=missed), "en", False)
+    text = render_result_card(ExamResult(score=32, passed=True, missed=missed), "en")
     assert "+" not in text
 
 
@@ -433,7 +445,7 @@ def test_render_result_card_groups_by_topic_when_topics_are_set():
         MissedQuestion(scope="general", catalog_number=45, topic="Geschichte"),
         MissedQuestion(scope="general", catalog_number=7, topic="Grundrechte"),
     ]
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
     assert "Geschichte (2)" in text
     assert "Grundrechte (1)" in text
     assert "#12" not in text  # topic-grouped mode doesn't list catalog numbers
@@ -443,12 +455,12 @@ def test_render_result_card_groups_by_topic_when_topics_are_set():
 
 
 def test_render_result_card_localizes_score_verdict_and_headers_in_russian():
-    passed = render_result_card(ExamResult(score=20, passed=True, missed=[]), "ru", False)
+    passed = render_result_card(ExamResult(score=20, passed=True, missed=[]), "ru")
     assert t("ru", "exam_score_line").format(score=20, total=EXAM_QUESTION_COUNT) in passed
     assert t("ru", "exam_passed") in passed
 
     missed = [MissedQuestion(scope="general", catalog_number=12, topic=None, text="Frage?")]
-    failed = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    failed = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru")
     assert t("ru", "exam_failed") in failed
     assert t("ru", "exam_missed_questions_header") in failed
 
@@ -458,7 +470,7 @@ def test_render_result_card_localizes_weak_topics_header_in_russian():
         MissedQuestion(scope="general", catalog_number=12, topic="Geschichte"),
         MissedQuestion(scope="general", catalog_number=45, topic="Geschichte"),
     ]
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "ru")
     assert t("ru", "exam_weak_topics_header") in text
     assert "Geschichte (2)" in text  # the topic name itself isn't translated
 
@@ -470,7 +482,7 @@ def test_render_result_card_weak_areas_show_truncated_question_text_with_scope_s
     )
     missed = [MissedQuestion(scope="general", catalog_number=47, topic=None, text=long_text)]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     assert "(Allgemein #47)" in text
     assert long_text not in text  # truncated, not the full stem
@@ -482,7 +494,7 @@ def test_render_result_card_weak_area_truncation_cuts_at_a_word_boundary():
     long_text = "Abcdef " * 40
     missed = [MissedQuestion(scope="general", catalog_number=1, topic=None, text=long_text)]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     line = next(line for line in text.splitlines() if line.startswith("• "))
     stem = line.removeprefix("• ").removesuffix(" (Allgemein #1)")
@@ -502,7 +514,7 @@ def test_render_result_card_completion_stem_shows_the_correct_answer():
         )
     ]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     assert "• In Deutschland … darf man seine Meinung frei sagen. (Allgemein #252)" in text
 
@@ -521,7 +533,7 @@ def test_render_result_card_long_completion_stem_keeps_the_whole_answer():
         MissedQuestion(scope="general", catalog_number=7, topic=None, text=stem, answer=answer)
     ]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     line = _weak_area_stem(text, "Allgemein #7")
     assert line.endswith(f"… {answer}")
@@ -536,7 +548,7 @@ def test_render_result_card_ascii_ellipsis_stem_shows_the_answer():
         )
     ]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     assert "• In Deutschland ... x y. (Allgemein #9)" in text
 
@@ -560,7 +572,7 @@ def test_render_result_card_every_real_completion_stem_shows_its_answer():
                 answer=answer,
             )
         ]
-        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de")
         assert html.escape(answer) in text, q["catalog_number"]
         assert "……" not in text, q["catalog_number"]
 
@@ -572,7 +584,7 @@ def test_render_result_card_completion_stem_keeps_the_words_just_before_the_elli
         MissedQuestion(scope="general", catalog_number=185, topic=None, text=stem, answer=answer)
     ]
 
-    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de")
 
     line = _weak_area_stem(text, "Allgemein #185")
     assert "Abschottung … " + answer in line
@@ -597,7 +609,7 @@ def test_render_result_card_every_real_completion_stem_keeps_its_last_word():
                 answer=q["options"][q["correct_index"]],
             )
         ]
-        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+        text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de")
         assert f"{html.escape(last_word)} …" in text or f"{html.escape(last_word)} ..." in text, (
             q["scope"],
             q["catalog_number"],
@@ -618,7 +630,7 @@ async def test_finalize_exam_missed_question_carries_the_correct_answer(db_sessi
 def test_render_result_card_missed_question_text_under_the_limit_is_shown_in_full():
     missed = [MissedQuestion(scope="BY", catalog_number=3, topic=None, text="Kurze Frage?")]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     assert "Kurze Frage? (BY #3)" in text
 
@@ -631,7 +643,7 @@ def test_render_result_card_escapes_html_special_characters_in_missed_question_t
         MissedQuestion(scope="general", catalog_number=1, topic=None, text="A & B <script>?")
     ]
 
-    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=10, passed=False, missed=missed), "de")
 
     assert "A &amp; B &lt;script&gt;?" in text
     assert "<script>" not in text
@@ -999,6 +1011,63 @@ async def test_answering_all_questions_finalizes_and_sends_result_card(db_sessio
     assert button.url.startswith("https://t.me/share/url?")
     assert FAKE_BOT_USERNAME in button.url
     await bot.session.close()
+
+
+async def _finish_exam_and_get_card(db_session, db_sessionmaker, full: bool = False):
+    """Finish an exam through the bot; the card text, or the SendMessage with `full`."""
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
+    exam_session = await _make_exam_session(db_session, user, question_ids, answers)
+    bot = make_bot()
+    await build_dispatcher(sessionmaker=db_sessionmaker).feed_update(
+        bot,
+        callback_update(
+            update_id=1,
+            chat_id=42,
+            message_id=10,
+            data=f"exam:{exam_session.id}:{EXAM_QUESTION_COUNT - 1}:0",
+            text="...",
+        ),
+    )
+    await bot.session.close()
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    return sent[0] if full else sent[0].text
+
+
+async def test_result_card_has_no_ad_trace_with_no_ad_rows(db_session, db_sessionmaker):
+    text = await _finish_exam_and_get_card(db_session, db_sessionmaker)
+
+    assert "🔸" not in text
+    assert t("de", "ad_label") not in text
+
+
+async def test_result_card_has_no_ad_when_only_the_mini_app_slots_are_on(
+    db_session, db_sessionmaker
+):
+    await ads.set_text(db_session, "exam_result", "Exam ad (off)")
+    for slot in ads.MINIAPP_SLOTS:
+        await ads.set_text(db_session, slot, "Banner ad")
+        await ads.set_enabled(db_session, slot, True)
+
+    text = await _finish_exam_and_get_card(db_session, db_sessionmaker)
+
+    assert "🔸" not in text
+    assert "ad (off)" not in text
+    assert "Banner ad" not in text
+
+
+async def test_result_card_shows_the_enabled_exam_result_ad(db_session, db_sessionmaker):
+    await ads.set_text(db_session, "exam_result", "Sprachkurs")
+    await ads.set_link(db_session, "exam_result", "https://example.com/kurs")
+    await ads.set_enabled(db_session, "exam_result", True)
+
+    card = await _finish_exam_and_get_card(db_session, db_sessionmaker, full=True)
+
+    assert card.text.endswith('🔸 Anzeige: <a href="https://example.com/kurs">Sprachkurs</a>')
+    assert card.link_preview_options.is_disabled is True
 
 
 async def test_result_card_has_no_dashboard_button_without_webapp_url(
@@ -1639,7 +1708,7 @@ def test_render_result_card_completion_stem_cut_never_starts_at_an_inner_ellipsi
         MissedQuestion(scope="general", catalog_number=3, topic=None, text=stem, answer=answer)
     ]
 
-    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de", False)
+    text = render_result_card(ExamResult(score=0, passed=False, missed=missed), "de")
 
     line = _weak_area_stem(text, "Allgemein #3")
     assert "……" not in line

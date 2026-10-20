@@ -23,8 +23,6 @@ Response JSON:
   ],                           # <=5 pool questions answered wrong at least
                                # once, lowest accuracy first, ties broken by
                                # more lapses
-  "ads_enabled": false,        # dashboard banner container renders nothing
-                               # in the client while this is false
   "has_attempts": false,       # true once the user has ever answered a
                                # question, any mode (issue #20, UX review F7)
                                # - the Mini App's cold-start signal for an
@@ -47,9 +45,16 @@ Response JSON:
                                # set (backend.core.models.QuestionMark) -
                                # the Mini App's "Marked questions" entry
                                # point count.
-  "bg_color": null             # the Mini App background colour key (see
+  "bg_color": null,            # the Mini App background colour key (see
                                # settings.py), null = Telegram theme; rides
                                # here so the app paints it on first load
+  "ads": {                     # ONLY when >=1 Mini App ad slot is enabled;
+    "home_banner": {           # absent otherwise. One key per enabled slot:
+      "text": "..." | null,    # "home_banner", "practice_banner".
+      "link_url": "https://..." | null,
+      "image_url": "/api/ads/home_banner/image/<sha256>" | null
+    }
+  }
 }
 ```
 """
@@ -61,7 +66,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
-from backend.core.config import get_settings
+from backend.core.ads import MINIAPP_SLOTS, image_url, load_enabled_ads
 from backend.core.dashboard import build_dashboard
 from backend.core.db import get_session
 from backend.core.models import QuestionMark, User
@@ -75,11 +80,10 @@ async def get_dashboard(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     dashboard = await build_dashboard(session, user)
-    settings = get_settings()
     marked_count = await session.scalar(
         select(func.count()).select_from(QuestionMark).where(QuestionMark.user_id == user.id)
     )
-    return {
+    body = {
         "ui_lang": user.ui_lang,
         "readiness": dashboard.readiness,
         "streak_days": dashboard.streak_days,
@@ -102,10 +106,18 @@ async def get_dashboard(
             }
             for w in dashboard.weakest_questions
         ],
-        "ads_enabled": settings.ads_enabled,
         "has_attempts": dashboard.has_attempts,
         "explored_count": dashboard.explored_count,
         "bundesland": user.bundesland,
         "marked_count": marked_count or 0,
         "bg_color": user.bg_color,
     }
+    enabled = await load_enabled_ads(session)
+    banners = {
+        slot: {"text": ad.text, "link_url": ad.link_url, "image_url": image_url(ad)}
+        for slot, ad in enabled.items()
+        if slot in MINIAPP_SLOTS
+    }
+    if banners:
+        body["ads"] = banners
+    return body

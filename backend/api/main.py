@@ -6,6 +6,7 @@ from aiogram import Bot
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from backend.api.routes.ads import router as ads_router
 from backend.api.routes.browse import router as browse_router
 from backend.api.routes.dashboard import router as dashboard_router
 from backend.api.routes.exam import router as exam_router
@@ -147,6 +148,7 @@ def create_app() -> FastAPI:
     app.include_router(exam_router)
     app.include_router(feedback_router)
     app.include_router(settings_router)
+    app.include_router(ads_router)
     # Question images served over HTTP (issue #11) - the bot itself still
     # sends them from disk via FSInputFile; this is the Mini App's path.
     app.mount("/images", StaticFiles(directory=CONTENT_DIR / "images"), name="images")
