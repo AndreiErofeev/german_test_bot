@@ -9,6 +9,7 @@ go out under HTML parse mode, so the admin's text is escaped.
 from __future__ import annotations
 
 import html
+import logging
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
@@ -30,6 +31,8 @@ from backend.bot.handlers.admin import ADS_CALLBACK, is_admin
 from backend.core import ads
 from backend.core.exam import render_ad_line
 from backend.core.models import AdSlot
+
+logger = logging.getLogger(__name__)
 
 CANCEL_CALLBACK = f"{ADS_CALLBACK}:cancel"
 
@@ -154,12 +157,14 @@ async def _preview(bot: Bot, chat_id: int, slot: str, ad: AdSlot) -> str | None:
         file = BufferedInputFile(ad.image, filename=f"{slot}.{extension}")
         try:
             await bot.send_photo(chat_id, file, caption=caption)
-        except TelegramBadRequest:
+        except TelegramBadRequest as error:
             # Telegram refuses some valid images as photos (e.g. a very wide
             # banner); the Mini App still shows them.
+            logger.warning("Ad preview photo refused, sending a file: %s", error)
             try:
                 await bot.send_document(chat_id, file, caption=caption)
-            except TelegramBadRequest:
+            except TelegramBadRequest as file_error:
+                logger.warning("Ad preview file refused: %s", file_error)
                 return PREVIEW_REFUSED
     else:
         await bot.send_message(chat_id, caption)

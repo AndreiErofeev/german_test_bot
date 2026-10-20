@@ -465,7 +465,9 @@ async def test_preview_photo_file_name_has_the_extension_of_its_type(
     assert [c.photo.filename for c in calls if isinstance(c, SendPhoto)] == [filename]
 
 
-async def test_preview_falls_back_to_a_file_when_telegram_rejects_the_photo(chat, db_session):
+async def test_preview_falls_back_to_a_file_when_telegram_rejects_the_photo(
+    chat, db_session, caplog
+):
     await ads.set_text(db_session, "home_banner", "Wide banner")
     await ads.set_image(db_session, "home_banner", PNG)
     chat.bot.session.photo_errors[ADMIN_ID] = TelegramBadRequest(
@@ -478,6 +480,7 @@ async def test_preview_falls_back_to_a_file_when_telegram_rejects_the_photo(chat
     assert [c.chat_id for c in documents] == [ADMIN_ID]
     assert documents[0].document.filename == "home_banner.png"
     assert "Wide banner" in documents[0].caption
+    assert "PHOTO_INVALID_DIMENSIONS" in caplog.text
     assert any(isinstance(c, AnswerCallbackQuery) for c in calls)
 
 
