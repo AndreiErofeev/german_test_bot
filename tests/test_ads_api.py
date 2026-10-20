@@ -104,9 +104,7 @@ def fake_bot_token(monkeypatch):
 async def _dashboard(app, client, db_sessionmaker) -> dict:
     _override_session(app, db_sessionmaker)
     init_data = build_init_data(user_id=777000111)
-    response = await client.get(
-        "/api/me/dashboard", headers={"Authorization": f"tma {init_data}"}
-    )
+    response = await client.get("/api/me/dashboard", headers={"Authorization": f"tma {init_data}"})
     assert response.status_code == 200
     return response.json()
 

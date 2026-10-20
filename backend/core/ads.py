@@ -26,7 +26,8 @@ MINIAPP_SLOTS = (HOME_BANNER, PRACTICE_BANNER)
 # Characters. A banner is one or two short lines on a phone; the exam line
 # sits under the result card, so it may be a little longer.
 TEXT_LIMITS = {HOME_BANNER: 120, PRACTICE_BANNER: 120, EXAM_RESULT: 200}
-MAX_LINK_LENGTH = 2048
+# Keeps a banner preview caption under Telegram's 1024-character limit.
+MAX_LINK_LENGTH = 500
 MAX_IMAGE_BYTES = 1024 * 1024
 
 
@@ -55,6 +56,14 @@ def image_content_type(data: bytes) -> str | None:
     if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp"
     return None
+
+
+def check_image_size(size: int) -> None:
+    """Refuse an image over MAX_IMAGE_BYTES; the caller may check before a download."""
+    if size > MAX_IMAGE_BYTES:
+        raise AdInputError(
+            f"The image is {size // 1024} KB; the limit is {MAX_IMAGE_BYTES // 1024} KB."
+        )
 
 
 def _check_slot(slot: str) -> None:
@@ -104,13 +113,10 @@ async def set_link(session: AsyncSession, slot: str, link: str | None) -> AdSlot
     if link is not None:
         link = link.strip()
         parts = urlsplit(link)
-        if (
-            parts.scheme != "https"
-            or not parts.hostname
-            or any(c.isspace() for c in link)
-            or len(link) > MAX_LINK_LENGTH
-        ):
+        if parts.scheme != "https" or not parts.hostname or any(c.isspace() for c in link):
             raise AdInputError("The link must be a full https:// URL with no spaces.")
+        if len(link) > MAX_LINK_LENGTH:
+            raise AdInputError(f"The link is longer than {MAX_LINK_LENGTH} characters.")
     ad = await _row(session, slot)
     ad.link_url = link
     await session.commit()
@@ -125,10 +131,7 @@ async def set_image(session: AsyncSession, slot: str, data: bytes) -> AdSlot:
     content_type = image_content_type(data)
     if content_type is None:
         raise AdInputError("The image must be a JPEG, PNG or WebP file.")
-    if len(data) > MAX_IMAGE_BYTES:
-        raise AdInputError(
-            f"The image is {len(data) // 1024} KB; the limit is {MAX_IMAGE_BYTES // 1024} KB."
-        )
+    check_image_size(len(data))
     ad = await _row(session, slot)
     ad.image = data
     ad.image_content_type = content_type

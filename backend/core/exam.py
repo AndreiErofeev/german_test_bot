@@ -337,7 +337,8 @@ def _weak_area_lines(
     return ["", t(ui_lang, "exam_missed_questions_header"), *listing]
 
 
-def _ad_line(ad: AdSlot, ui_lang: str | None) -> str:
+def render_ad_line(ad: AdSlot, ui_lang: str | None) -> str:
+    """The ad line under the result card: label, then the text as an HTML link."""
     text = html.escape(ad.text or "")
     if ad.link_url:
         text = f'<a href="{html.escape(ad.link_url)}">{text}</a>'
@@ -361,5 +362,5 @@ def render_result_card(result: ExamResult, ui_lang: str | None, ad: AdSlot | Non
     lines.extend(_weak_area_lines(result.missed, not_listed, ui_lang))
     if ad is not None:
         lines.append("")
-        lines.append(_ad_line(ad, ui_lang))
+        lines.append(render_ad_line(ad, ui_lang))
     return "\n".join(lines)

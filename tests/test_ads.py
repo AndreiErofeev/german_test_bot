@@ -101,8 +101,14 @@ async def test_empty_text_is_refused(db_session):
 
 @pytest.mark.parametrize(
     "link",
-    ["http://example.com", "ftp://example.com", "example.com", "https://", "https://exa mple.com",
-     "javascript:alert(1)"],
+    [
+        "http://example.com",
+        "ftp://example.com",
+        "example.com",
+        "https://",
+        "https://exa mple.com",
+        "javascript:alert(1)",
+    ],
 )
 async def test_non_https_link_is_refused(db_session, link):
     with pytest.raises(ads.AdInputError, match="https"):
@@ -181,3 +187,10 @@ async def test_clear_removes_content_and_disables(db_session):
     assert await ads.load_enabled_ads(db_session) == {}
     ad = await ads.load_slot(db_session, "home_banner")
     assert ad is None or (ad.text, ad.link_url, ad.image, ad.enabled) == (None, None, None, False)
+
+
+async def test_too_long_link_is_refused(db_session):
+    link = "https://example.com/" + "a" * ads.MAX_LINK_LENGTH
+
+    with pytest.raises(ads.AdInputError, match="longer than 500"):
+        await ads.set_link(db_session, "home_banner", link)
