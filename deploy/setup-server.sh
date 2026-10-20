@@ -38,6 +38,7 @@ POSTGRES_USER=app
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 POSTGRES_DB=german_test_bot
 FEEDBACK_CHAT_ID=
+ADMIN_USER_ID=
 ENV
   )
 fi
