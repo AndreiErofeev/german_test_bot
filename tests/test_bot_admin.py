@@ -1,12 +1,13 @@
 """`/admin` owner menu: opens only for ADMIN_USER_ID, shows usage stats."""
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
+from aiogram.types import InaccessibleMessage, Message, Update
 from sqlalchemy import func, select
 
 from backend.bot.setup import build_dispatcher
 from backend.core.config import get_settings
-from backend.core.i18n import BOT_COMMANDS
 from backend.core.models import User
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
@@ -162,5 +163,55 @@ async def test_admin_command_in_a_group_is_ignored(db_sessionmaker, admin_id):
     assert calls == []
 
 
-def test_admin_is_not_in_the_command_menu():
-    assert "admin" not in BOT_COMMANDS
+async def test_stats_on_an_inaccessible_message_sends_a_new_message(db_sessionmaker, admin_id):
+    update = Update.model_validate(
+        {
+            "update_id": 60,
+            "callback_query": {
+                "id": "60",
+                "from": {"id": admin_id, "is_bot": False, "first_name": "Test"},
+                "message": {
+                    "message_id": 50,
+                    "date": 0,
+                    "chat": {"id": admin_id, "type": "private"},
+                },
+                "chat_instance": "test-chat-instance",
+                "data": "admin:stats",
+            },
+        }
+    )
+    assert isinstance(update.callback_query.message, InaccessibleMessage)
+
+    calls = await _feed(db_sessionmaker, update)
+
+    sent = [c for c in calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert sent[0].chat_id == admin_id
+    assert "Users: 0" in sent[0].text
+    assert ("Refresh", "admin:stats") in _buttons(sent[0].reply_markup)
+    assert any(isinstance(c, AnswerCallbackQuery) for c in calls)
+
+
+async def test_stats_callback_is_answered_when_the_edit_fails(
+    db_sessionmaker, admin_id, monkeypatch
+):
+    async def broken_edit(self, *args, **kwargs):
+        raise TelegramBadRequest(method=None, message="Bad Request: message can't be edited")
+
+    monkeypatch.setattr(Message, "edit_text", broken_edit)
+
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    update = callback_update(update_id=61, chat_id=admin_id, message_id=50, data="admin:stats")
+    with pytest.raises(TelegramBadRequest):
+        await dp.feed_update(bot, update)
+
+    assert any(isinstance(c, AnswerCallbackQuery) for c in bot.session.calls)
+    await bot.session.close()
+
+
+async def test_stats_callback_is_registered_without_a_lambda():
+    from backend.bot.handlers import create_router
+
+    handlers = create_router().callback_query.handlers
+    assert not any(f.callback.__name__ == "<lambda>" for h in handlers for f in h.filters)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
@@ -71,19 +71,23 @@ async def handle_admin_command(message: Message) -> None:
 async def handle_admin_stats(callback: CallbackQuery, session: AsyncSession) -> None:
     if not is_admin(callback.from_user.id):
         return
-    now = datetime.now(UTC)
-    text = format_admin_stats(await build_admin_stats(session, now), now)
-    if callback.message is not None:
-        try:
-            await callback.message.edit_text(
-                text, reply_markup=_keyboard([("Refresh", STATS_CALLBACK)])
-            )
-        except TelegramBadRequest as error:
-            if "message is not modified" not in str(error):
-                raise
-    await callback.answer()
+    try:
+        now = datetime.now(UTC)
+        text = format_admin_stats(await build_admin_stats(session, now), now)
+        keyboard = _keyboard([("Refresh", STATS_CALLBACK)])
+        if isinstance(callback.message, Message):
+            try:
+                await callback.message.edit_text(text, reply_markup=keyboard)
+            except TelegramBadRequest as error:
+                if "message is not modified" not in str(error):
+                    raise
+        else:
+            # The menu message is too old for the Bot API to give it to us.
+            await callback.bot.send_message(callback.from_user.id, text, reply_markup=keyboard)
+    finally:
+        await callback.answer()
 
 
 def register_admin_handlers(router: Router) -> None:
     router.message.register(handle_admin_command, Command("admin"))
-    router.callback_query.register(handle_admin_stats, lambda c: c.data == STATS_CALLBACK)
+    router.callback_query.register(handle_admin_stats, F.data == STATS_CALLBACK)
