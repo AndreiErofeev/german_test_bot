@@ -78,7 +78,7 @@ Run at the end, and also when you stop early.
 1. Stop what this run started, and only that (see the trace): background shells and agents, dev servers, emulator, tunnels, docker containers. Do not remove volumes. Before you stop a tunnel, check that the prod menu button does not use its URL.
 2. When any QA or browser-automation step finishes, close every Chrome tab opened by claude-in-chrome before reporting done. Treat leftover tabs as an incomplete task.
 3. Stop the `caffeinate` process by its PID.
-4. Make the delete list: temporary files (screenshots, artefacts), worktrees, trace file. One exact command per entry. Use `git worktree remove` for worktrees.
+4. Make the delete list: temporary files (screenshots, artefacts), worktrees. One exact command per entry. Use `git worktree remove` for worktrees.
 5. Give the list to a separate read-only agent. It checks each entry and reports SAFE or NOT SAFE with the reason:
    - Worktrees: the branch is merged, no uncommitted or unpushed changes.
    - Files: this run made them, or the user already reviewed them. Not tracked by git.
