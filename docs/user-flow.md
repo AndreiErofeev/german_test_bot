@@ -25,6 +25,10 @@ flowchart TD
 
     SRS --> Stats["Home stats: readiness, due count, streak, explored"]
     A --> Stats
+
+    AD["/admin: only the user in ADMIN_USER_ID, private chat, not in the command menu"] --> AM["Admin menu"]
+    AM --> AS["Stats button: one message with usage numbers and a Refresh button"]
+    AN["Any other user: /admin and admin buttons get no reply, like an unknown command"] -.-> AD
 ```
 
 Bot commands: `/exam`, `/stats`, `/reminder`, `/language`, `/land`, `/translations`, `/feedback`, `/delete_me`.
