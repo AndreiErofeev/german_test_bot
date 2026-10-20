@@ -70,6 +70,17 @@ async def test_set_bot_commands_excludes_timetravel_debug_command():
         assert "timetravel" not in [cmd.command for cmd in call.commands]
 
 
+async def test_set_bot_commands_excludes_admin_command():
+    bot = make_bot()
+
+    await set_bot_commands(bot)
+
+    calls = [c for c in bot.session.calls if isinstance(c, SetMyCommands)]
+    assert calls
+    for call in calls:
+        assert "admin" not in [cmd.command for cmd in call.commands]
+
+
 async def test_set_bot_descriptions_registers_english_default_and_language_overrides():
     bot = make_bot()
 
