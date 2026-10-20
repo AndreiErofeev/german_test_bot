@@ -29,7 +29,7 @@ A trainer for the German naturalization test (Einbürgerungstest), delivered as 
 | Live-chat models | Config map per language. v1 default for ALL languages: `google/gemma-4-31b-it:free` ($0, 140+ languages, 262K ctx). Paid candidates stay in config as upgrades: `deepseek/deepseek-v4-flash` ($0.09/$0.18 per 1M) for DE/EN/RU; `google/gemini-3.1-flash-lite` ($0.25/$1.50) for TR (and later AR) | Free model = zero cost while the tutor is a 5-message trial feature. Caveat: OpenRouter free variants have platform rate limits (~tens of req/min, daily cap tied to credit balance) — acceptable at trial-tier volume, swap to paid via config when it pinches. Cross-family fallback beats intra-family because family-level language weaknesses correlate. Week-1 eval (20 questions × candidate models × language, judge + native speaker) picks upgrade routing |
 | Pre-generation | Parallel Claude Haiku sub-agents, one per (language × ~50-question chunk), producing translation + explanation together per question (~30 chunks) | Chunking keeps each agent's context small; quality is enforced by CI content validation (full coverage, valid IDs) + owner spot-check of a Russian sample. The 1,840 texts are served forever, so validation gates merge |
 | Monetization | Freemium. Free: full question bank, translations, unlimited pre-generated explanations, live tutor **trial: 5 messages lifetime total**, then upgrade prompt. Premium (~€4/mo): unlimited tutor + full stats. Rails: Telegram Stars in TG, Stripe on web | Test costs €25, prep lasts weeks → capped willingness to pay, churn by design; volume product. Lifetime trial (vs daily cap) makes the upgrade moment explicit. Stars payout is TON crypto (accepted hassle); Stripe margins ~2-3% |
-| Ads | Placeholder slots shipped in v1, feature-flagged **off** (`ads_enabled=false`) | Enabling later is a config flip + creative, not a build. When enabled: non-personalized/affiliate first (no GDPR consent banner needed); personalized ads would require a consent flow |
+| Ads | Three slots (`ad_slots` table), all off until the owner enables one in `/admin` → Ads | No deploy to add, change or remove an ad. Non-personalized/affiliate first (no GDPR consent banner needed); personalized ads would require a consent flow |
 | Feedback channel | `/feedback` in bot + form on web/Mini App → stored in DB **and** posted by the bot into a private admin Telegram group (invisible to users) | Users must be able to reach the owner without opening the owner's personal chat; a group scales to multiple admins and keeps history in one place |
 | Prompt-injection posture | v1: zero free text to LLM ("Explain" button serves pre-generated content only). v1.5: free-text follow-ups with guardrails | Stakes are low (no tools, no sensitive context); real risk is cost abuse → caps + prepaid ceiling |
 
@@ -38,7 +38,7 @@ A trainer for the German naturalization test (Einbürgerungstest), delivered as 
 ### v1
 - Bot: onboarding (UI language → translation language → Bundesland), practice mode with SRS, exam simulation (33 q / 60 min / pass 17), pre-generated explanations via "Why?" button, compact `/stats`, opt-in daily reminder, `/feedback`, `/delete_me`.
 - Mini App: dashboard (readiness score, streak, due reviews, per-topic mastery), practice + exam with images/timer, settings, feedback form.
-- Ad placeholder slots (Mini App banner positions + optional sponsor line in bot result cards), feature-flagged off.
+- Ad slots (Mini App Home and Practice banners + a sponsor line on the bot exam result card), off until the owner enables them in `/admin`.
 - Content pipeline: BAMF ingestion → validated JSON in `content/` → Postgres; translation + explanation generation scripts.
 - Free tier only; no payments yet. AI = pre-generated only (no live LLM in the user path).
 
@@ -102,6 +102,9 @@ Money & AI:
 - `tutor_messages` — user_id, question_id, role, content, model, token counts, created_at (cost audit).
 - `payments` — user_id, provider (`stars`|`stripe`), amount, status, external_event_id (idempotency), created_at; plus subscription state (provider, current_period_end).
 
+Ads:
+- `ad_slots` — one row per slot (`home_banner`, `practice_banner`, `exam_result`): text (max 120 characters for a banner, 200 for the exam line), link (https only), image bytes + content type + sha256 (Mini App slots only; JPEG, PNG or WebP, max 1 MB), enabled, updated_at. No row = off. A slot with no text or image cannot be enabled. The owner edits the rows in `/admin` → Ads (`backend/core/ads.py`). The image is public at `/api/ads/<slot>/image/<sha256>` with an immutable cache header; a new image gets a new URL.
+
 Support:
 - `feedback` — user_id, text, context (screen/question the user was on), created_at, status (`new`|`answered`). Every submission is also posted live by the bot into a private admin group (`FEEDBACK_CHAT_ID` env var — create the group, add the bot, use its chat ID), formatted:
 
@@ -126,7 +129,7 @@ Support:
 - Daily reminder (opt-in), batched under Telegram's ~30 msg/s broadcast limit with jitter.
 - `/feedback`: prompts for a message (ForceReply) → saved to `feedback` table + posted to the private admin group (format in §5); user gets a "thanks, I read everything" confirmation.
 - `/language`, `/land`, `/translations` (translation on/off), `/help`, `/delete_me`. `/premium` comes with v1.5 (not built).
-- Ad slot (flagged off in v1): optional sponsor line appended to exam result cards.
+- Ad slot `exam_result`: when enabled, the result card ends with "🔸 Anzeige: text" (localized label; text is a link when the slot has one).
 
 ### Mini App / web
 - Dashboard: readiness score (estimated pass probability), streak, due count, per-topic mastery bars, weakest questions.
@@ -134,7 +137,7 @@ Support:
 - Browse: page through the full question pool with position and saved answer state.
 - Marked questions: manual marks, plus settings to auto-mark wrong answers and auto-unmark correct ones.
 - Settings: languages, Bundesland, reminder, premium/paywall (v1.5, not built), feedback form (POST `/api/feedback`).
-- Ad slots (flagged off in v1): banner container on dashboard bottom + between practice sessions; renders nothing while `ads_enabled=false`.
+- Ad slots `home_banner`, `practice_banner`: the dashboard response has an `ads` object with one entry per enabled slot (text, link, image URL), and no `ads` field when none is enabled. The banner shows an "Ad" label in the UI language.
 - Standalone site adds: landing page, Telegram Login, Stripe checkout.
 
 ### SRS
