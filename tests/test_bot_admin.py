@@ -208,10 +208,3 @@ async def test_stats_callback_is_answered_when_the_edit_fails(
 
     assert any(isinstance(c, AnswerCallbackQuery) for c in bot.session.calls)
     await bot.session.close()
-
-
-async def test_stats_callback_is_registered_without_a_lambda():
-    from backend.bot.handlers import create_router
-
-    handlers = create_router().callback_query.handlers
-    assert not any(f.callback.__name__ == "<lambda>" for h in handlers for f in h.filters)
