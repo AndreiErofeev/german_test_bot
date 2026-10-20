@@ -65,4 +65,18 @@ describe("AdBanner", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("Learn German fast")).toBeInTheDocument();
   });
+
+  it("renders nothing when an image-only ad fails to load", () => {
+    const { container } = render(<AdBanner ad={{ text: null, link_url: ad.link_url, image_url: ad.image_url }} uiLang="en" />);
+    fireEvent.error(screen.getByRole("img"));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("tries the new image after the image_url changes following a failure", () => {
+    const first = { text: null, link_url: null, image_url: "/api/ads/home_banner/image/one" };
+    const { rerender } = render(<AdBanner ad={first} uiLang="en" />);
+    fireEvent.error(screen.getByRole("img"));
+    rerender(<AdBanner ad={{ ...first, image_url: "/api/ads/home_banner/image/two" }} uiLang="en" />);
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/api/ads/home_banner/image/two");
+  });
 });

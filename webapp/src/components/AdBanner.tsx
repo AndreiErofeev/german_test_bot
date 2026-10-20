@@ -5,8 +5,11 @@ import type { Ad } from "../types";
 
 // Ad slot banner. Renders nothing when the slot has no ad (slot off).
 export function AdBanner({ ad, uiLang }: { ad: Ad | undefined; uiLang: string | null }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   if (!ad) return null;
+
+  const imageFailed = ad.image_url !== null && failedImage === ad.image_url;
+  if (!ad.text && imageFailed) return null;
 
   const content = (
     <>
@@ -18,7 +21,7 @@ export function AdBanner({ ad, uiLang }: { ad: Ad | undefined; uiLang: string | 
           className="ad-banner__image"
           src={ad.image_url}
           alt={ad.text ?? ""}
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedImage(ad.image_url)}
         />
       )}
       {ad.text && <span className="ad-banner__text">{ad.text}</span>}
