@@ -316,6 +316,16 @@ describe("ExamScreen", () => {
     expect(screen.queryByText("Answer not saved. Tap it again.")).not.toBeInTheDocument();
   });
 
+  it("on question 33 the hint names Finish exam", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+
+    expect(screen.getByText("Select an answer, then tap Finish exam.")).toBeInTheDocument();
+    expect(screen.queryByText("Select an answer, then tap Next.")).not.toBeInTheDocument();
+  });
+
   it("disables Previous on the first question", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState());
 

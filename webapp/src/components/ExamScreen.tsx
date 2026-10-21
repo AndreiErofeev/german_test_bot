@@ -378,7 +378,9 @@ export function ExamScreen({
             {strings.examNotSaved}
           </p>
         ) : saved === undefined ? (
-          <p className="exam-screen__note">{strings.examSelectHint}</p>
+          <p className="exam-screen__note">
+            {isLast ? strings.examSelectHintLast : strings.examSelectHint}
+          </p>
         ) : (
           <p className="exam-screen__note">{strings.examSavedNote}</p>
         )}
