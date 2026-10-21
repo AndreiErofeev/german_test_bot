@@ -60,7 +60,7 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(options.nth(2)).toHaveAttribute("aria-pressed", "true");
       await shoot("14-changed-answer");
 
-      await page.getByRole("button", { name: "Return to question 4" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.getByText("Question 4 / 33")).toBeVisible();
       await shoot("15-returned-to-current");
 

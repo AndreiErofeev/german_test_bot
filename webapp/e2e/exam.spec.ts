@@ -1,6 +1,6 @@
 // Exam smoke test against the real backend + DB - no API mocking. Starts
 // the exam from its introduction, saves and changes answers with Previous/
-// Next and "Return to question N", leaves with Telegram Back and resumes
+// Next, leaves with Telegram Back and resumes
 // (same question and option order), answers the rest, and finishes. Then
 // (issue #26) reopens that result + its review from the introduction.
 import { expect, pressBack, test } from "./fixtures";
@@ -44,7 +44,8 @@ test.describe("exam", () => {
     await expect(page.getByText("1 answered")).toBeVisible();
     expect(await optionTexts()).toEqual(firstOrder);
 
-    await page.getByRole("button", { name: "Return to question 2" }).click();
+    await expect(page.getByRole("button", { name: /Return to question/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Question 2 / 33")).toBeVisible();
 
     // Back asks first; Keep stays, Leave goes Home with the exam open.

@@ -348,13 +348,6 @@ export function ExamScreen({
     const question = data.questions[index];
     const answered = Object.keys(data.answers).length;
     const saved = data.answers[String(index)];
-    let firstUnanswered = -1;
-    for (let i = 0; i < total; i++) {
-      if (data.answers[String(i)] === undefined) {
-        firstUnanswered = i;
-        break;
-      }
-    }
     const unanswered = total - answered;
     const isLast = index === total - 1;
     return (
@@ -383,11 +376,6 @@ export function ExamScreen({
           </p>
         ) : (
           <p className="exam-screen__note">{strings.examSavedNote}</p>
-        )}
-        {saved !== undefined && firstUnanswered !== -1 && firstUnanswered !== index && (
-          <button className="btn btn--text exam-screen__return" onClick={() => goTo(firstUnanswered)}>
-            {strings.examReturnFormat.replace("{n}", String(firstUnanswered + 1))}
-          </button>
         )}
         <div className="exam-nav">
           <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>

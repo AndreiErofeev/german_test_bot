@@ -90,7 +90,6 @@ export interface Strings {
   examAnsweredFormat: string;
   examSelectHint: string;
   examSavedNote: string;
-  examReturnFormat: string;
   examPreviousButton: string;
   examFinishButton: string;
   examKeepButton: string;
@@ -245,7 +244,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examAnsweredFormat: "{count} beantwortet",
     examSelectHint: "Wähle eine Antwort und tippe dann auf Weiter.",
     examSavedNote: "Antwort gespeichert. Du kannst sie ändern.",
-    examReturnFormat: "Zurück zu Frage {n}",
     examPreviousButton: "Vorherige",
     examFinishButton: "Prüfung beenden",
     examKeepButton: "Prüfung fortsetzen",
@@ -374,7 +372,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examAnsweredFormat: "{count} answered",
     examSelectHint: "Select an answer, then tap Next.",
     examSavedNote: "Answer saved. You can change it.",
-    examReturnFormat: "Return to question {n}",
     examPreviousButton: "Previous",
     examFinishButton: "Finish exam",
     examKeepButton: "Keep taking exam",
@@ -504,7 +501,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examAnsweredFormat: "Отвечено: {count}",
     examSelectHint: "Выберите ответ и нажмите «Дальше».",
     examSavedNote: "Ответ сохранён. Его можно изменить.",
-    examReturnFormat: "Вернуться к вопросу {n}",
     examPreviousButton: "Предыдущий",
     examFinishButton: "Завершить экзамен",
     examKeepButton: "Продолжить экзамен",
@@ -633,7 +629,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examAnsweredFormat: "{count} cevaplandı",
     examSelectHint: "Bir cevap seçin, ardından Devam'a dokunun.",
     examSavedNote: "Cevap kaydedildi. Değiştirebilirsiniz.",
-    examReturnFormat: "{n}. soruya dönün",
     examPreviousButton: "Önceki",
     examFinishButton: "Sınavı bitirin",
     examKeepButton: "Sınava devam edin",

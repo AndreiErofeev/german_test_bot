@@ -353,10 +353,11 @@ describe("ExamScreen", () => {
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   });
 
-  it("on an earlier question says the answer is saved and offers a return to the first unanswered one", async () => {
+  it("on an earlier question says the answer is saved; no Return to question button shows", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(
       activeState({ current_index: 2, answers: { "0": 1, "1": 0 } }),
     );
+    const returnButton = () => screen.queryByRole("button", { name: /Return to question/ });
 
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 3 / 33")).toBeInTheDocument());
@@ -367,12 +368,13 @@ describe("ExamScreen", () => {
     expect(screen.getByText("Question 2 / 33")).toBeInTheDocument();
     expect(screen.getByText("Answer saved. You can change it.")).toBeInTheDocument();
     expect(screen.queryByText("Select an answer, then tap Next.")).not.toBeInTheDocument();
+    expect(returnButton()).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Return to question 3" }));
-
-    expect(screen.getByText("Question 3 / 33")).toBeInTheDocument();
-    expect(screen.getByText("Select an answer, then tap Next.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Return to question/ })).not.toBeInTheDocument();
+    for (const name of ["Previous", "Next", "Next", "Next", "Previous", "Previous", "Previous"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(returnButton()).not.toBeInTheDocument();
+    }
+    expect(screen.getByText("Question 1 / 33")).toBeInTheDocument();
   });
 
   it("a changed answer replaces only that question's answer and the count does not go down", async () => {

@@ -1382,10 +1382,6 @@ button.home__circle {
   color: #ff3b30;
 }
 
-.exam-screen__return {
-  margin-top: 10px;
-}
-
 /* Previous · Next, kept in view at the bottom of the screen. */
 .exam-nav {
   position: sticky;
