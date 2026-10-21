@@ -1038,3 +1038,25 @@ async def test_save_exam_answer_refuses_a_session_finished_after_it_was_loaded(
     assert exam_session.answers == {}
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert attempts == []
+
+
+async def test_exam_start_resumes_a_fully_answered_unexpired_session(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT)}
+    existing = await _make_exam_session(db_session, user, [q.id for q in questions], answers)
+
+    response = await client.post("/api/exam/start", headers=_auth_headers(AUTH_TG_ID))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["session_id"] == existing.id
+    assert body["current_index"] == EXAM_QUESTION_COUNT - 1
+    assert len(body["answers"]) == EXAM_QUESTION_COUNT
+    await db_session.refresh(existing)
+    assert existing.finished_at is None
+    sessions = (await db_session.execute(select(ExamSession))).scalars().all()
+    assert len(sessions) == 1
