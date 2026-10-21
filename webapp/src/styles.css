@@ -1390,7 +1390,7 @@ button.home__circle {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
   margin-top: 16px;
   padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   background: var(--c-bg);
@@ -1468,9 +1468,17 @@ button.home__circle {
   flex: 1;
 }
 
-/* Below Previous · Next, inside the bar that stays in view. */
+/* Below Previous · Next, inside the bar that stays in view: a compact
+   pill on its own centred line, so the bar grows little. */
 .exam-nav__back-to-review {
   flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.exam-nav__back-to-review .btn--text {
+  align-self: auto;
+  padding: 6px 14px;
 }
 
 /* Confirmation dialogs (leave, finish with unanswered questions). */

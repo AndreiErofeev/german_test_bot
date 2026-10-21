@@ -452,15 +452,17 @@ export function ExamScreen({
             {strings.nextButton}
           </button>
           {state.reviewReached && (
-            <button
-              className="btn exam-nav__back-to-review"
-              onClick={() => {
-                restoreScrollRef.current = listScrollRef.current;
-                openReview();
-              }}
-            >
-              {strings.examBackToReviewButton}
-            </button>
+            <div className="exam-nav__back-to-review">
+              <button
+                className="btn btn--text"
+                onClick={() => {
+                  restoreScrollRef.current = listScrollRef.current;
+                  openReview();
+                }}
+              >
+                {strings.examBackToReviewButton}
+              </button>
+            </div>
           )}
         </div>
       </div>
