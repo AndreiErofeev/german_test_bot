@@ -1864,3 +1864,44 @@ async def test_record_exam_answer_refuses_an_exam_finished_after_it_was_loaded(
     assert exam_session.answers == {}
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert attempts == []
+
+
+async def test_finalize_exam_scores_an_answer_saved_after_the_session_was_loaded(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        copy = await other.get(ExamSession, exam_session.id)
+        assert await save_exam_answer(other, copy, 0, 0)  # correct (correct_index=0)
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.score == 1
+
+
+async def test_save_exam_answer_refuses_an_exam_that_expired_after_it_was_loaded(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        copy = await other.get(ExamSession, exam_session.id)
+        copy.started_at = datetime.now(tz=UTC) - timedelta(minutes=61)
+        await other.commit()
+
+    saved = await save_exam_answer(db_session, exam_session, 0, 0)
+
+    assert saved is False
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []

@@ -12,7 +12,7 @@ from __future__ import annotations
 import html
 import random
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -191,10 +191,13 @@ async def save_exam_answer(
 
     Locks the session row first, like `record_exam_answer`, so concurrent
     submits neither lose an answer nor store two for one index. Returns
-    False, and saves nothing, when the exam was finished in the meantime.
+    False, and saves nothing, when the exam was finished or ran out of time
+    in the meantime.
     """
     await session.refresh(exam_session, with_for_update=True)
-    if exam_session.finished_at is not None:
+    if exam_session.finished_at is not None or is_expired(
+        exam_session, datetime.now(tz=UTC)
+    ):
         return False
     await _store_answer(session, exam_session, index, chosen_index)
     return True
@@ -236,7 +239,13 @@ async def finalize_exam(
 ) -> ExamResult:
     """Score, persist, and summarize an exam. Safe to call more than once —
     a second call returns the already-computed result unchanged.
+
+    Before scoring, locks the session row and re-reads it, so an answer
+    saved meanwhile counts and a concurrent finish scores only once.
     """
+    if exam_session.finished_at is None:
+        await session.flush()  # keep the caller's pending changes over the re-read
+        await session.refresh(exam_session, with_for_update=True)
     questions = (
         (
             await session.execute(
