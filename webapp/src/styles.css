@@ -1070,8 +1070,8 @@ body {
   --c-status-learned: var(--app-status-learned, #257a51);
   --c-status-unseen: var(--app-status-unseen, #7d786c);
   --c-status-wrong: var(--app-status-wrong, #c62f2a);
-  /* exam review "Not answered": 4.9:1 on the light surface at 12px */
-  --c-status-unanswered: #9e5500;
+  /* exam review "Not answered": 4.5:1 or more on page and row (bgColor.test.ts) */
+  --c-status-unanswered: var(--app-status-unanswered, #9e5500);
 }
 
 /* data-scheme is set by applyBgColor from Telegram's scheme (not the OS) */
@@ -1079,7 +1079,7 @@ body {
   --c-status-learned: var(--app-status-learned, #4cc38a);
   --c-status-unseen: var(--app-status-unseen, #9a968c);
   --c-status-wrong: var(--app-status-wrong, #ff6b6b);
-  --c-status-unanswered: #ff9500;
+  --c-status-unanswered: var(--app-status-unanswered, #ffa733);
 }
 
 /* Progress circles: green per streak step, red after a wrong answer, grey ring otherwise. */

@@ -12,6 +12,7 @@ const TOKEN_VARS = {
   statusLearned: "--app-status-learned",
   statusUnseen: "--app-status-unseen",
   statusWrong: "--app-status-wrong",
+  statusUnanswered: "--app-status-unanswered",
   tint: "--app-tint",
   track: "--app-track",
 } as const;
@@ -82,6 +83,12 @@ describe("BG_COLORS tokens", () => {
       }
     }
     expect(new Set(circles).size).toBe(3);
+  });
+
+  it.each(SHADES)("$key/$scheme: the exam's Not answered text >= 4.5:1 on the page and on a row", ({ tokens }) => {
+    for (const ground of [tokens.bg, tokens.surface]) {
+      expect(contrastRatio(tokens.statusUnanswered, ground)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each(SHADES)("$key/$scheme: surface stands apart from the page", ({ tokens }) => {
