@@ -8,6 +8,7 @@ exact and independent of the real catalog's size.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import random
@@ -1737,3 +1738,86 @@ def test_render_result_card_completion_stem_cut_never_starts_at_an_inner_ellipsi
     line = _weak_area_stem(text, "Allgemein #3")
     assert "……" not in line
     assert line == f"…zweiter Teil des Satzes … {answer}"
+
+
+# --- Row lock: concurrent answers from two DB sessions --------------------------
+
+
+async def _two_copies(db_sessionmaker, exam_session_id: int):
+    """Two sessions, each with its own loaded copy of one exam session.
+
+    Each session's ``scalar`` (the Attempt lookup) first waits up to 0.5 s
+    for the other one to get there too, so without a lock both look up
+    before either writes. With the lock, the second session is still
+    waiting for the row, so the first one goes on after the timeout.
+    """
+    first, second = db_sessionmaker(), db_sessionmaker()
+    copies = [await s.get(ExamSession, exam_session_id) for s in (first, second)]
+    arrived = [asyncio.Event(), asyncio.Event()]
+    for i, s in enumerate((first, second)):
+        original = s.scalar
+
+        async def scalar(*args, _i=i, _original=original, **kwargs):
+            arrived[_i].set()
+            try:
+                await asyncio.wait_for(arrived[1 - _i].wait(), timeout=0.5)
+            except TimeoutError:
+                pass
+            return await _original(*args, **kwargs)
+
+        s.scalar = scalar
+    return (first, second), copies
+
+
+async def test_save_exam_answer_two_sessions_same_index_store_one_answer(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        saved = await asyncio.gather(
+            save_exam_answer(sessions[0], copies[0], 0, 1),
+            save_exam_answer(sessions[1], copies[1], 0, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert saved == [True, True]
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": attempts[0].chosen_option}
+
+
+async def test_save_exam_answer_two_sessions_different_indices_keep_both(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        saved = await asyncio.gather(
+            save_exam_answer(sessions[0], copies[0], 3, 1),
+            save_exam_answer(sessions[1], copies[1], 7, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert saved == [True, True]
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"3": 1, "7": 2}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 2

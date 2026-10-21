@@ -891,7 +891,7 @@ async def test_exam_answer_two_concurrent_submits_of_one_index_store_one_answer(
 
     responses = await asyncio.gather(submit(1), submit(2))
 
-    assert all(r.status_code in (200, 409) for r in responses)
+    assert [r.status_code for r in responses] == [200, 200]
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 1
     await db_session.refresh(exam_session)
