@@ -86,15 +86,20 @@ export interface Strings {
   examMissedMoreFormat: string;
   // Exam review (issue #22)
   examReviewButton: string;
-  // Exam question screen: free navigation and Finish exam
+  // Exam question screen: free navigation
   examAnsweredFormat: string;
   examSelectHint: string;
   examSavedNote: string;
   examPreviousButton: string;
-  examFinishButton: string;
   examKeepButton: string;
-  examUnansweredConfirmFormat: string;
-  examUnansweredConfirmOne: string;
+  // Exam review screen after question 33: answered count, row status, Submit
+  examOverviewAnsweredFormat: string;
+  examOverviewAnswered: string;
+  examOverviewUnanswered: string;
+  examSubmitButton: string;
+  examSubmitConfirm: string;
+  examYesButton: string;
+  examNoButton: string;
   // Exam introduction: the three numbers under the title
   examIntroTitle: string;
   examStatQuestions: string;
@@ -106,8 +111,6 @@ export interface Strings {
   examLeaveButton: string;
   // Shown on the question when saving its answer failed (network, server)
   examNotSaved: string;
-  // The hint on the last question, where Next is Finish exam
-  examSelectHintLast: string;
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
@@ -232,7 +235,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Keine verpassten Fragen – sehr gut!",
     examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
-    examSelectHintLast: "Wähle eine Antwort und tippe dann auf Prüfung beenden.",
     examNotSaved: "Antwort nicht gespeichert. Tippe sie noch einmal an.",
     examLeaveTitle: "Prüfung verlassen?",
     examLeaveBody: "Deine Antworten sind gespeichert, aber der Timer läuft weiter. Du kannst fortfahren, bevor die Zeit abläuft.",
@@ -245,10 +247,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examSelectHint: "Wähle eine Antwort und tippe dann auf Weiter.",
     examSavedNote: "Antwort gespeichert. Du kannst sie ändern.",
     examPreviousButton: "Vorherige",
-    examFinishButton: "Prüfung beenden",
     examKeepButton: "Prüfung fortsetzen",
-    examUnansweredConfirmFormat: "{count} Fragen sind unbeantwortet. Trotzdem beenden?",
-    examUnansweredConfirmOne: "1 Frage ist unbeantwortet. Trotzdem beenden?",
+    examOverviewAnsweredFormat: "{count} von {total} beantwortet",
+    examOverviewAnswered: "Beantwortet",
+    examOverviewUnanswered: "Nicht beantwortet",
+    examSubmitButton: "Abgeben",
+    examSubmitConfirm: "Möchtest du die Prüfung beenden? Du hast nicht alle Fragen beantwortet.",
+    examYesButton: "Ja",
+    examNoButton: "Nein",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
     feedbackPlaceholder: "Was möchtest du uns mitteilen?",
@@ -360,7 +366,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "No missed questions – great job!",
     examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
-    examSelectHintLast: "Select an answer, then tap Finish exam.",
     examNotSaved: "Answer not saved. Tap it again.",
     examLeaveTitle: "Leave this exam?",
     examLeaveBody: "Your answers are saved, but the timer will keep running. You can resume before time runs out.",
@@ -373,10 +378,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examSelectHint: "Select an answer, then tap Next.",
     examSavedNote: "Answer saved. You can change it.",
     examPreviousButton: "Previous",
-    examFinishButton: "Finish exam",
     examKeepButton: "Keep taking exam",
-    examUnansweredConfirmFormat: "{count} questions are unanswered. Finish anyway?",
-    examUnansweredConfirmOne: "1 question is unanswered. Finish anyway?",
+    examOverviewAnsweredFormat: "{count} of {total} answered",
+    examOverviewAnswered: "Answered",
+    examOverviewUnanswered: "Not answered",
+    examSubmitButton: "Submit",
+    examSubmitConfirm: "Do you want to finish the test? You have not answered all questions.",
+    examYesButton: "Yes",
+    examNoButton: "No",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
     feedbackPlaceholder: "What would you like to tell us?",
@@ -489,7 +498,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Ошибок нет — отлично!",
     examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
-    examSelectHintLast: "Выберите ответ и нажмите «Завершить экзамен».",
     examNotSaved: "Ответ не сохранён. Нажмите на него ещё раз.",
     examLeaveTitle: "Выйти из экзамена?",
     examLeaveBody: "Ваши ответы сохранены, но таймер продолжит идти. Вы можете вернуться, пока время не истекло.",
@@ -502,10 +510,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examSelectHint: "Выберите ответ и нажмите «Дальше».",
     examSavedNote: "Ответ сохранён. Его можно изменить.",
     examPreviousButton: "Предыдущий",
-    examFinishButton: "Завершить экзамен",
     examKeepButton: "Продолжить экзамен",
-    examUnansweredConfirmFormat: "Без ответа: {count}. Всё равно завершить?",
-    examUnansweredConfirmOne: "Без ответа: 1. Всё равно завершить?",
+    examOverviewAnsweredFormat: "Отвечено: {count} из {total}",
+    examOverviewAnswered: "Есть ответ",
+    examOverviewUnanswered: "Нет ответа",
+    examSubmitButton: "Сдать",
+    examSubmitConfirm: "Завершить экзамен? Вы ответили не на все вопросы.",
+    examYesButton: "Да",
+    examNoButton: "Нет",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
     feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
@@ -617,7 +629,6 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Yanlış cevaplanan soru yok — harika!",
     examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
-    examSelectHintLast: "Bir cevap seçin, ardından Sınavı bitirin düğmesine dokunun.",
     examNotSaved: "Cevap kaydedilmedi. Tekrar dokunun.",
     examLeaveTitle: "Sınavdan çıkılsın mı?",
     examLeaveBody: "Cevaplarınız kaydedildi, ancak süre işlemeye devam edecek. Süre dolmadan devam edebilirsiniz.",
@@ -630,10 +641,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examSelectHint: "Bir cevap seçin, ardından Devam'a dokunun.",
     examSavedNote: "Cevap kaydedildi. Değiştirebilirsiniz.",
     examPreviousButton: "Önceki",
-    examFinishButton: "Sınavı bitirin",
     examKeepButton: "Sınava devam edin",
-    examUnansweredConfirmFormat: "{count} soru cevaplanmadı. Yine de bitirilsin mi?",
-    examUnansweredConfirmOne: "1 soru cevaplanmadı. Yine de bitirilsin mi?",
+    examOverviewAnsweredFormat: "{total} sorudan {count} tanesi cevaplandı",
+    examOverviewAnswered: "Cevaplandı",
+    examOverviewUnanswered: "Cevaplanmadı",
+    examSubmitButton: "Teslim edin",
+    examSubmitConfirm: "Sınavı bitirmek istiyor musunuz? Tüm soruları cevaplamadınız.",
+    examYesButton: "Evet",
+    examNoButton: "Hayır",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
     feedbackPlaceholder: "Bize ne iletmek istersiniz?",

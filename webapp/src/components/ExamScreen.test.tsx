@@ -334,14 +334,14 @@ describe("ExamScreen", () => {
     expect(screen.queryByText("Answer not saved. Tap it again.")).not.toBeInTheDocument();
   });
 
-  it("on question 33 the hint names Finish exam", async () => {
+  it("on question 33 the hint names Next again", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
 
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
 
-    expect(screen.getByText("Select an answer, then tap Finish exam.")).toBeInTheDocument();
-    expect(screen.queryByText("Select an answer, then tap Next.")).not.toBeInTheDocument();
+    expect(screen.getByText("Select an answer, then tap Next.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Finish exam" })).not.toBeInTheDocument();
   });
 
   it("disables Previous on the first question", async () => {
@@ -398,7 +398,17 @@ describe("ExamScreen", () => {
     expect(screen.getByText("Answer saved. You can change it.")).toBeInTheDocument();
   });
 
-  it("answering question 33 does not finish; there Next becomes Finish exam", async () => {
+  // --- review screen and Submit --------------------------------------------
+
+  const openReview = async (overrides: Partial<ExamActiveState> = {}) => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32, ...overrides }));
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+  };
+
+  it("answering question 33 does not finish; Next there opens the review screen", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(
       activeState({ current_index: 32, answers: answeredAllBut(32) }),
     );
@@ -406,47 +416,65 @@ describe("ExamScreen", () => {
 
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 33 / 33")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("A"));
 
     await waitFor(() => expect(screen.getByText("33 answered")).toBeInTheDocument());
     expect(screen.queryByTestId("exam-result")).not.toBeInTheDocument();
     expect(finishExam).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Finish exam" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+    expect(finishExam).not.toHaveBeenCalled();
   });
 
-  it("Finish exam with unanswered questions asks first; Keep stays, Finish exam scores", async () => {
-    vi.mocked(fetchExamState).mockResolvedValue(
-      activeState({ current_index: 3, answers: answeredAllBut(3, 10, 20) }),
+  it("the review screen lists all 33 questions in exam order with number, German preview and answered status", async () => {
+    await openReview({ answers: { "0": 1, "5": 2 } });
+
+    expect(screen.getByText("Exam simulation")).toBeInTheDocument();
+    expect(screen.getByText("2 of 33 answered")).toBeInTheDocument();
+    expect(screen.queryByText(/Question \d+ \/ 33/)).not.toBeInTheDocument();
+    expect(document.querySelector(".exam-progress__bar-fill")).toHaveStyle({ width: "6%" });
+    const rows = screen.getAllByTestId("exam-overview-row");
+    expect(rows).toHaveLength(33);
+    expect(rows.map((r) => within(r).getByText(/^Frage \d+\?$/).textContent)).toEqual(
+      Array.from({ length: 33 }, (_, i) => `Frage ${i + 1}?`),
     );
+    expect(within(rows[0]).getByText("1")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Answered")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("2")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Not answered")).toHaveClass("exam-overview__status--unanswered");
+    expect(within(rows[5]).getByText("Answered")).not.toHaveClass("exam-overview__status--unanswered");
+    expect(screen.getAllByText("Not answered")).toHaveLength(31);
+    // No correctness on the review screen.
+    expect(screen.queryByText(/correct|wrong/i)).not.toBeInTheDocument();
+  });
+
+  it("Submit with unanswered questions asks first; No stays on the review screen, Yes shows the result", async () => {
     vi.mocked(finishExam).mockResolvedValue({
       finished: true, score: 15, passed: false, pass_mark: 17, question_count: 33, weakest: [],
     });
+    await openReview({ answers: answeredAllBut(3, 10, 20) });
 
-    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
-    await waitFor(() => expect(screen.getByText("Question 4 / 33")).toBeInTheDocument());
-    for (let i = 0; i < 29; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Question 33 / 33")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("3 questions are unanswered. Finish anyway?")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Do you want to finish the test? You have not answered all questions."),
+    ).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep taking exam" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "No" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByText("Question 33 / 33")).toBeInTheDocument();
+    expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
     expect(finishExam).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Yes" }));
 
     expect(finishExam).toHaveBeenCalledWith("x", 7);
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(screen.getByText("15/33")).toBeInTheDocument();
   });
 
-  it("Finish exam waits for an answer still being saved", async () => {
+  it("Submit waits for an answer still being saved", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(
       activeState({ current_index: 32, answers: answeredAllBut(32) }),
     );
@@ -459,33 +487,53 @@ describe("ExamScreen", () => {
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
     fireEvent.click(screen.getByText("A"));
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-    expect(screen.getByRole("button", { name: "Finish exam" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
     expect(finishExam).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await act(async () => resolveAnswer({ session_id: 7, answers: answeredAllBut() }));
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     expect(finishExam).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
   });
 
-  it("uses the singular when one question is unanswered", async () => {
-    vi.mocked(fetchExamState).mockResolvedValue(
-      activeState({ current_index: 5, answers: answeredAllBut(5) }),
-    );
+  it("when time runs out on the review screen, the result shows", async () => {
+    vi.useFakeTimers();
+    try {
+      const now = new Date("2024-01-01T00:00:00.000Z");
+      vi.setSystemTime(now);
+      const expiresAt = new Date(now.getTime() + 3000).toISOString();
+      vi.mocked(fetchExamState)
+        .mockResolvedValueOnce(activeState({ current_index: 32, expires_at: expiresAt }))
+        .mockResolvedValueOnce({
+          active: false,
+          last_result: { finished: true, score: 4, passed: false, pass_mark: 17, question_count: 33, weakest: [] },
+        });
 
-    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
-    await waitFor(() => expect(screen.getByText("Question 6 / 33")).toBeInTheDocument());
-    for (let i = 0; i < 27; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+      render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
 
-    expect(screen.getByText("1 question is unanswered. Finish anyway?")).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+
+      expect(screen.getByTestId("exam-result")).toBeInTheDocument();
+      expect(screen.getByText("4/33")).toBeInTheDocument();
+      expect(finishExam).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  // Renders an exam with every question answered and taps Finish exam.
+  // Renders an exam with every question answered and submits it from the review screen.
   async function finishWith(result: ExamResultPayload, uiLang = "en") {
     vi.mocked(fetchExamState).mockResolvedValue(
       activeState({ current_index: 32, answers: answeredAllBut() }),
@@ -493,12 +541,13 @@ describe("ExamScreen", () => {
     vi.mocked(finishExam).mockResolvedValue(result);
     const view = render(<ExamScreen initData="x" uiLang={uiLang} onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: STRINGS[uiLang as Lang].examFinishButton }));
+    fireEvent.click(screen.getByRole("button", { name: STRINGS[uiLang as Lang].nextButton }));
+    fireEvent.click(screen.getByRole("button", { name: STRINGS[uiLang as Lang].examSubmitButton }));
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     return view;
   }
 
-  it("renders the result screen (score, passed, weakest) when Finish exam is tapped with all answered", async () => {
+  it("Submit with all questions answered shows the result at once (score, passed, weakest)", async () => {
     await finishWith({
       finished: true,
       score: 20,
@@ -556,7 +605,7 @@ describe("ExamScreen", () => {
     expect(screen.getByText("18/33")).toBeInTheDocument();
   });
 
-  it("renders the last result via GET /state when Finish exam gets a 410", async () => {
+  it("renders the last result via GET /state when Submit gets a 410", async () => {
     vi.mocked(fetchExamState)
       .mockResolvedValueOnce(activeState({ current_index: 32, answers: answeredAllBut() }))
       .mockResolvedValueOnce({
@@ -567,7 +616,8 @@ describe("ExamScreen", () => {
 
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(screen.getByText("21/33")).toBeInTheDocument();
@@ -691,7 +741,7 @@ describe("ExamScreen", () => {
     }
   });
 
-  it("shows no progress circles on the active exam, the result or the review", async () => {
+  it("shows no progress circles on the active exam, the review screen, the result or the mistakes review", async () => {
     vi.mocked(fetchExamReview).mockResolvedValue({
       items: [{ question: examQuestion(0), chosen_index: 1, correct_index: 0, explanation: null }],
     });
@@ -711,7 +761,9 @@ describe("ExamScreen", () => {
 
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
     expect(circles()).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(circles()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
     expect(circles()).toHaveLength(0);
     fireEvent.click(screen.getByText("Review mistakes"));
@@ -831,20 +883,36 @@ describe("ExamScreen", () => {
       expect(onExit).toHaveBeenCalledTimes(1);
     });
 
-    it("Back closes the Finish exam confirm and stays on the question", async () => {
+    it("on the review screen opens the leave dialog", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      pressBack();
+
+      expect(within(screen.getByRole("dialog")).getByText("Leave this exam?")).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep taking exam" }));
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+    });
+
+    it("Back closes the Submit pop-up and stays on the review screen", async () => {
       vi.mocked(fetchExamState).mockResolvedValue(
         activeState({ current_index: 32, answers: answeredAllBut(0) }),
       );
       const onExit = vi.fn();
       render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
       await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
-      fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
 
       pressBack();
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(screen.getByText("Frage 33?")).toBeInTheDocument();
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
       expect(onExit).not.toHaveBeenCalled();
       expect(finishExam).not.toHaveBeenCalled();
     });

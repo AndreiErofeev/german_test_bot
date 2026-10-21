@@ -2,7 +2,8 @@ import type { Strings } from "../i18n";
 
 // Exam header: "Exam simulation · N answered · Question k / 33 · mm:ss",
 // plus a bar filled by the answered share. `index` is the 0-based question
-// on screen; the countdown is display only.
+// on screen; without it (review screen) the row says "N of 33 answered".
+// The countdown is display only.
 export function ExamProgress({
   index,
   answered,
@@ -10,7 +11,7 @@ export function ExamProgress({
   timeLeft,
   strings,
 }: {
-  index: number;
+  index?: number;
   answered: number;
   total: number;
   timeLeft: string;
@@ -27,10 +28,20 @@ export function ExamProgress({
         </span>
       </div>
       <div className="exam-progress__row">
-        <span>
-          {strings.examQuestionLabel} {index + 1} / {total}
-        </span>
-        <span>{strings.examAnsweredFormat.replace("{count}", String(answered))}</span>
+        {index === undefined ? (
+          <span>
+            {strings.examOverviewAnsweredFormat
+              .replace("{count}", String(answered))
+              .replace("{total}", String(total))}
+          </span>
+        ) : (
+          <>
+            <span>
+              {strings.examQuestionLabel} {index + 1} / {total}
+            </span>
+            <span>{strings.examAnsweredFormat.replace("{count}", String(answered))}</span>
+          </>
+        )}
       </div>
       <div className="exam-progress__bar-track">
         <div className="exam-progress__bar-fill" style={{ width: `${percent}%` }} />

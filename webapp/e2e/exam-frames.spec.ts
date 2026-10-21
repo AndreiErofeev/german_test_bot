@@ -4,6 +4,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, pressBack, test } from "./fixtures";
+import { submitExam } from "./screens";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../e2e-screenshots/exam-frames");
 
@@ -26,12 +27,10 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(framing.or(page.locator(".exam-screen"))).toBeVisible();
       if (!(await framing.isVisible())) {
         // An exam left open by an earlier run: finish it to reach the introduction.
-        for (let i = 0; i < 33 && !(await page.getByRole("button", { name: "Finish exam" }).isVisible()); i++) {
+        for (let i = 0; i < 33 && !(await page.getByText("Question 33 / 33").isVisible()); i++) {
           await page.getByRole("button", { name: "Next", exact: true }).click();
         }
-        await page.getByRole("button", { name: "Finish exam" }).click();
-        const dialog = page.getByRole("dialog");
-        if (await dialog.isVisible()) await dialog.getByRole("button", { name: "Finish exam" }).click();
+        await submitExam(page);
         await pressBack(page);
         await page.getByRole("button", { name: "Exam", exact: true }).click();
       }
@@ -66,8 +65,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       // Leave the e2e user without an open exam.
       for (let i = 0; i < 29; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
-      await page.getByRole("button", { name: "Finish exam" }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Finish exam" }).click();
+      await submitExam(page);
       await expect(page.getByTestId("exam-result")).toBeVisible();
     });
   });

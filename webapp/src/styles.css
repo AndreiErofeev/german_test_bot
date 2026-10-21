@@ -1395,6 +1395,66 @@ button.home__circle {
   background: var(--c-bg);
 }
 
+/* Exam review screen: one row per question, Submit kept in view. */
+.exam-overview__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exam-overview__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.exam-overview__number {
+  flex: none;
+  min-width: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-hint);
+}
+
+.exam-overview__text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.exam-overview__status {
+  flex: none;
+  font-size: 12px;
+  color: var(--c-hint);
+}
+
+/* Unanswered stands out: warning colour, outlined pill. */
+.exam-overview__status--unanswered {
+  padding: 2px 8px;
+  border: 1px solid #ff9500;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #ff9500;
+}
+
+.exam-overview .exam-nav .btn {
+  flex: 1;
+}
+
 /* Confirmation dialogs (leave, finish with unanswered questions). */
 .exam-dialog__backdrop {
   position: fixed;

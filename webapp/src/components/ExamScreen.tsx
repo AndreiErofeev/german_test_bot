@@ -3,6 +3,7 @@ import { ApiError, fetchExamState, finishExam, startExam, submitExamAnswer } fro
 import { formatCountdown, msUntil } from "../countdown";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
+import { ExamOverview } from "./ExamOverview";
 import { ExamProgress } from "./ExamProgress";
 import { ExamReview } from "./ExamReview";
 import { OptionList } from "./OptionList";
@@ -13,7 +14,8 @@ type ExamScreenState =
   | { status: "loading" }
   | { status: "framing"; lastResult: ExamResultPayload | null }
   // `index`: the question on screen, which Previous/Next move freely.
-  | { status: "active"; data: ExamActiveState; index: number }
+  // `onReview`: the review screen (after question 33) is on screen instead.
+  | { status: "active"; data: ExamActiveState; index: number; onReview: boolean }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
   | { status: "error" };
@@ -24,8 +26,9 @@ type ExamScreenState =
 // /start only fires on the user's Start tap (never automatically). The
 // payload carries all 33 questions, so Previous/Next browse locally. An
 // option tap POSTs /answer and stays on the question: the highlight marks
-// the saved answer, never correctness. Finish exam (Next on the last
-// question) POSTs /finish, after a confirm when questions are unanswered.
+// the saved answer, never correctness. Next on the last question opens the
+// review screen; its Submit POSTs /finish, after a confirm when questions
+// are unanswered.
 // The countdown to `expires_at` is display only; the server's `is_expired`
 // is authoritative. A 410 (finished/expired) from /answer or /finish, or the
 // local countdown hitting zero, resync via GET /state. The framing keeps
@@ -64,7 +67,7 @@ export function ExamScreen({
   // expires_at, not once per tick - a client clock ahead of the server's
   // would otherwise resync at 1 Hz for the whole skew window.
   const zeroSyncRef = useRef<string | null>(null);
-  // The answer request in flight, if any: Finish exam waits for it, so the
+  // The answer request in flight, if any: Submit waits for it, so the
   // score uses the answer the user just tapped.
   const pendingAnswerRef = useRef<Promise<unknown> | null>(null);
 
@@ -92,7 +95,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index });
+          setState({ status: "active", data: response, index: response.current_index, onReview: false });
         } else if (response.last_result) {
           setState({ status: "result", result: response.last_result });
         } else {
@@ -108,7 +111,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index });
+          setState({ status: "active", data: response, index: response.current_index, onReview: false });
         } else {
           setState({ status: "framing", lastResult: response.last_result });
         }
@@ -120,7 +123,7 @@ export function ExamScreen({
     setStarting(true);
     startExam(initData)
       .then((data) => {
-        setState({ status: "active", data, index: data.current_index });
+        setState({ status: "active", data, index: data.current_index, onReview: false });
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -209,7 +212,11 @@ export function ExamScreen({
   }
 
   function goTo(index: number) {
-    setState((prev) => (prev.status === "active" ? { ...prev, index } : prev));
+    setState((prev) => (prev.status === "active" ? { ...prev, index, onReview: false } : prev));
+  }
+
+  function openReview() {
+    setState((prev) => (prev.status === "active" ? { ...prev, onReview: true } : prev));
   }
 
   function handleFinish() {
@@ -345,20 +352,48 @@ export function ExamScreen({
 
     const { data, index } = state;
     const total = data.question_count;
-    const question = data.questions[index];
     const answered = Object.keys(data.answers).length;
-    const saved = data.answers[String(index)];
     const unanswered = total - answered;
+    const progress = (shownIndex?: number) => (
+      <ExamProgress
+        index={shownIndex}
+        answered={answered}
+        total={total}
+        timeLeft={formatCountdown(timeLeftMs)}
+        strings={strings}
+      />
+    );
+    const submitConfirm = confirmFinish && (
+      <ConfirmDialog
+        body={strings.examSubmitConfirm}
+        cancelLabel={strings.examNoButton}
+        confirmLabel={strings.examYesButton}
+        onCancel={() => setConfirmFinish(false)}
+        onConfirm={handleFinish}
+      />
+    );
+
+    if (state.onReview) {
+      return (
+        <div className="exam-screen">
+          {progress()}
+          <ExamOverview
+            data={data}
+            strings={strings}
+            submitDisabled={finishing || submitting}
+            onSubmit={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
+          />
+          {submitConfirm}
+        </div>
+      );
+    }
+
+    const question = data.questions[index];
+    const saved = data.answers[String(index)];
     const isLast = index === total - 1;
     return (
       <div className="exam-screen">
-        <ExamProgress
-          index={index}
-          answered={answered}
-          total={total}
-          timeLeft={formatCountdown(timeLeftMs)}
-          strings={strings}
-        />
+        {progress(index)}
         <QuestionCard question={question} />
         <OptionList
           options={question.options}
@@ -371,9 +406,7 @@ export function ExamScreen({
             {strings.examNotSaved}
           </p>
         ) : saved === undefined ? (
-          <p className="exam-screen__note">
-            {isLast ? strings.examSelectHintLast : strings.examSelectHint}
-          </p>
+          <p className="exam-screen__note">{strings.examSelectHint}</p>
         ) : (
           <p className="exam-screen__note">{strings.examSavedNote}</p>
         )}
@@ -381,33 +414,10 @@ export function ExamScreen({
           <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
             {strings.examPreviousButton}
           </button>
-          {isLast ? (
-            <button
-              className="btn btn--primary"
-              onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
-              disabled={finishing || submitting}
-            >
-              {strings.examFinishButton}
-            </button>
-          ) : (
-            <button className="btn btn--primary" onClick={() => goTo(index + 1)}>
-              {strings.nextButton}
-            </button>
-          )}
+          <button className="btn btn--primary" onClick={() => (isLast ? openReview() : goTo(index + 1))}>
+            {strings.nextButton}
+          </button>
         </div>
-        {confirmFinish && (
-          <ConfirmDialog
-            body={
-              unanswered === 1
-                ? strings.examUnansweredConfirmOne
-                : strings.examUnansweredConfirmFormat.replace("{count}", String(unanswered))
-            }
-            cancelLabel={strings.examKeepButton}
-            confirmLabel={strings.examFinishButton}
-            onCancel={() => setConfirmFinish(false)}
-            onConfirm={handleFinish}
-          />
-        )}
       </div>
     );
   }
