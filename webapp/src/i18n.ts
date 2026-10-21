@@ -96,6 +96,7 @@ export interface Strings {
   examOverviewAnsweredFormat: string;
   examOverviewAnswered: string;
   examOverviewUnanswered: string;
+  examOverviewNotSaved: string;
   examSubmitButton: string;
   examSubmitConfirm: string;
   examYesButton: string;
@@ -252,6 +253,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examOverviewAnsweredFormat: "{count} von {total} beantwortet",
     examOverviewAnswered: "Beantwortet",
     examOverviewUnanswered: "Nicht beantwortet",
+    examOverviewNotSaved: "Nicht gespeichert",
     examSubmitButton: "Abgeben",
     examSubmitConfirm: "Möchtest du die Prüfung beenden? Du hast nicht alle Fragen beantwortet.",
     examYesButton: "Ja",
@@ -384,6 +386,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examOverviewAnsweredFormat: "{count} of {total} answered",
     examOverviewAnswered: "Answered",
     examOverviewUnanswered: "Not answered",
+    examOverviewNotSaved: "Not saved",
     examSubmitButton: "Submit",
     examSubmitConfirm: "Do you want to finish the test? You have not answered all questions.",
     examYesButton: "Yes",
@@ -517,6 +520,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examOverviewAnsweredFormat: "Отвечено: {count} из {total}",
     examOverviewAnswered: "Есть ответ",
     examOverviewUnanswered: "Нет ответа",
+    examOverviewNotSaved: "Не сохранён",
     examSubmitButton: "Сдать",
     examSubmitConfirm: "Завершить экзамен? Вы ответили не на все вопросы.",
     examYesButton: "Да",
@@ -649,6 +653,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examOverviewAnsweredFormat: "{total} sorudan {count} tanesi cevaplandı",
     examOverviewAnswered: "Cevaplandı",
     examOverviewUnanswered: "Cevaplanmadı",
+    examOverviewNotSaved: "Kaydedilmedi",
     examSubmitButton: "Teslim edin",
     examSubmitConfirm: "Sınavı bitirmek istiyor musunuz? Tüm soruları cevaplamadınız.",
     examYesButton: "Evet",

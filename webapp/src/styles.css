@@ -1456,6 +1456,14 @@ button.home__circle {
   color: #ff9500;
 }
 
+.exam-overview__status--not-saved {
+  padding: 2px 8px;
+  border: 1px solid var(--c-status-wrong);
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--c-status-wrong);
+}
+
 .exam-overview .exam-nav .btn {
   flex: 1;
 }

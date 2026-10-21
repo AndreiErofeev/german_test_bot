@@ -579,6 +579,22 @@ describe("ExamScreen", () => {
     }
   });
 
+  it("on the review screen a row whose answer failed to save says so", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+    vi.mocked(submitExamAnswer).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("B"));
+    await waitFor(() => expect(screen.getByText("Answer not saved. Tap it again.")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    const rows = screen.getAllByTestId("exam-overview-row");
+    expect(within(rows[32]).getByText("Not saved")).toHaveClass("exam-overview__status--not-saved");
+    expect(within(rows[32]).queryByText("Not answered")).not.toBeInTheDocument();
+    expect(within(rows[31]).getByText("Not answered")).toBeInTheDocument();
+  });
+
   it("Submit with unanswered questions asks first; No stays on the review screen, Yes shows the result", async () => {
     vi.mocked(finishExam).mockResolvedValue({
       finished: true, score: 15, passed: false, pass_mark: 17, question_count: 33, weakest: [],

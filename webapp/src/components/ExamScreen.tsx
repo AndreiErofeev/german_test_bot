@@ -408,6 +408,7 @@ export function ExamScreen({
           {progress()}
           <ExamOverview
             data={data}
+            notSavedIndex={notSavedIndex}
             strings={strings}
             submitDisabled={finishing || submitting}
             onSubmit={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
