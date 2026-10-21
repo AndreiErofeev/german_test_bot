@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, fetchExamState, finishExam, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
 import { hasReachedReview, markReviewReached } from "../examReviewFlag";
@@ -111,7 +111,7 @@ export function ExamScreen({
 
   // Every view opens from the top (each question, the review list, the
   // result), except the list after Back to review, which opens where the
-  // user left it.
+  // user left it. Before paint, so the old offset never shows.
   const view =
     state.status === "active"
       ? state.onReview
@@ -120,7 +120,7 @@ export function ExamScreen({
       : state.status === "result" && reviewing
         ? "mistakes"
         : state.status;
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, (view === "review" && restoreScrollRef.current) || 0);
     restoreScrollRef.current = null;
   }, [view]);
