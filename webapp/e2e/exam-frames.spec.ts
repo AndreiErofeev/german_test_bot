@@ -1,5 +1,6 @@
-// Screenshots of the exam design states (Figma frames 07 and 11-15, plus the
-// review screen, Submit pop-up and Back to review), light and dark, for review. Opt-in (npm run screenshots:exam); writes PNGs to
+// Screenshots of the exam design states (Figma frames 07 and 11-15, plus
+// the review screen, Submit pop-up and Back to review), light and dark, for
+// review. Opt-in (npm run screenshots:exam); writes PNGs to
 // e2e-screenshots/exam-frames/.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,7 +62,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.getByText("Question 4 / 33")).toBeVisible();
-      await shoot("15-returned-to-current");
+      await shoot("15-next-to-current");
 
       // Review screen with unanswered rows, the Submit pop-up, and a
       // question with Back to review.
