@@ -103,7 +103,8 @@ def needs_finalize(exam_session: ExamSession, now: datetime) -> bool:
     """True when the bot must finalize an in-progress exam before resuming
     it: past its time limit, or already fully answered but not yet marked
     finished. The Mini App API checks only `is_expired`: there a fully
-    answered exam stays open until the user taps Finish exam.
+    answered exam stays open until the user submits it (Mini App Submit or
+    the bot's last answer).
     """
     return is_expired(exam_session, now) or len(exam_session.answers) >= EXAM_QUESTION_COUNT
 
