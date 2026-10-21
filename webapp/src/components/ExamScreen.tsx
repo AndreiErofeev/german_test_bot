@@ -84,6 +84,10 @@ export function ExamScreen({
   // The answer request in flight, if any: Submit waits for it, so the
   // score uses the answer the user just tapped.
   const pendingAnswerRef = useRef<Promise<unknown> | null>(null);
+  // Review list scroll position at a row tap, and the one Back to review
+  // restores (null: open the list from the top).
+  const listScrollRef = useRef(0);
+  const restoreScrollRef = useRef<number | null>(null);
 
   // One stable handler, so Telegram's button is not re-registered on every
   // answer; it reads the current screen through the ref.
@@ -104,6 +108,16 @@ export function ExamScreen({
     }
   }, [state.status]);
   const hasNativeBack = useBackButton(onBack);
+
+  // Each question and the review list open from the top, except the list
+  // after Back to review, which opens where the user left it.
+  const activeView =
+    state.status === "active" ? (state.onReview ? "review" : `question-${state.index}`) : null;
+  useEffect(() => {
+    if (activeView === null) return;
+    window.scrollTo(0, (activeView === "review" && restoreScrollRef.current) || 0);
+    restoreScrollRef.current = null;
+  }, [activeView]);
 
   const syncFromServer = useCallback(() => {
     fetchExamState(initData)
@@ -397,7 +411,10 @@ export function ExamScreen({
             strings={strings}
             submitDisabled={finishing || submitting}
             onSubmit={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
-            onOpen={goTo}
+            onOpen={(i) => {
+              listScrollRef.current = window.scrollY;
+              goTo(i);
+            }}
           />
           {submitConfirm}
         </div>
@@ -434,7 +451,13 @@ export function ExamScreen({
             {strings.nextButton}
           </button>
           {state.reviewReached && (
-            <button className="btn exam-nav__back-to-review" onClick={openReview}>
+            <button
+              className="btn exam-nav__back-to-review"
+              onClick={() => {
+                restoreScrollRef.current = listScrollRef.current;
+                openReview();
+              }}
+            >
               {strings.examBackToReviewButton}
             </button>
           )}

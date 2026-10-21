@@ -470,6 +470,63 @@ describe("ExamScreen", () => {
     expect(screen.getAllByTestId("exam-overview-row")).toHaveLength(33);
   });
 
+  describe("scroll position", () => {
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+    const setScrollY = (y: number) => Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+
+    beforeEach(() => {
+      scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+      setScrollY(0);
+    });
+
+    afterEach(() => {
+      scrollTo.mockRestore();
+      setScrollY(0);
+    });
+
+    it("Previous and Next show the new question from the top", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 3 }));
+      render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+      await waitFor(() => expect(screen.getByText("Frage 4?")).toBeInTheDocument());
+
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    });
+
+    it("a row tap opens its question from the top; Back to review restores the list position", async () => {
+      await openReview();
+
+      setScrollY(1200);
+      scrollTo.mockClear();
+      fireEvent.click(screen.getAllByTestId("exam-overview-row")[29]);
+      expect(screen.getByText("Question 30 / 33")).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+
+      setScrollY(0);
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Back to review" }));
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 1200);
+    });
+
+    it("Next on question 33 shows the review list from the top", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
+      render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+      await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+
+      setScrollY(400);
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    });
+  });
+
   it("shows no Back to review before the review screen is reached", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 31 }));
 
