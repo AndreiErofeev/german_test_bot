@@ -432,6 +432,7 @@ describe("ExamScreen", () => {
     await openReview({ answers: { "0": 1, "5": 2 } });
 
     expect(screen.getByText("Exam simulation")).toBeInTheDocument();
+    expect(screen.getByTitle("Time left")).toHaveTextContent(/^(59:5\d|60:00)$/);
     expect(screen.getByText("2 of 33 answered")).toBeInTheDocument();
     expect(screen.queryByText(/Question \d+ \/ 33/)).not.toBeInTheDocument();
     expect(document.querySelector(".exam-progress__bar-fill")).toHaveStyle({ width: "6%" });
