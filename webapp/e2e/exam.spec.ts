@@ -121,6 +121,18 @@ test.describe("exam", () => {
     await expect(page.getByTestId("exam-overview")).toBeVisible();
     await expect(page.getByText("Not answered")).toHaveCount(33);
 
+    // A lower row opens its question at the top; Back to review returns to
+    // the list where it was left.
+    await page.getByTestId("exam-overview-row").nth(29).scrollIntoViewIfNeeded();
+    const listY = await page.evaluate(() => window.scrollY);
+    expect(listY).toBeGreaterThan(0);
+    await page.getByTestId("exam-overview-row").nth(29).click();
+    await expect(page.getByText("Question 30 / 33")).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.getByRole("button", { name: "Back to review" }).click();
+    await expect(page.getByTestId("exam-overview")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(listY);
+
     await page.getByRole("button", { name: "Submit" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Do you want to finish the test? You have not answered all questions.");
