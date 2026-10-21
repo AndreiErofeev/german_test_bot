@@ -1,8 +1,9 @@
-"""POST /api/exam/start, GET /api/exam/state, POST /api/exam/answer (issue
-#11, part A): Mini App exam lifecycle over REST, mirroring
+"""POST /api/exam/start, GET /api/exam/state, POST /api/exam/answer,
+POST /api/exam/finish (issue #11, part A): Mini App exam lifecycle over REST, mirroring
 `backend.bot.handlers.exam`'s resume/ownership/finalize semantics: one
 in-progress session (`ExamSession.finished_at is None`) per user, answers
-keyed by stringified question index, `Attempt(mode="exam")` per answer, no
+keyed by stringified question index, one `Attempt(mode="exam")` per answered
+question, no
 SRS update, ownership check on `POST /answer`. `backend.core.exam.is_expired`
 (read from the DB) is the sole authority on the 60-minute limit — the
 client's countdown is display only.
@@ -12,32 +13,32 @@ here either — parity with the bot's exam rendering, which is German-only.
 
 Auth: `Authorization: tma <initData>` (see `backend.api.auth`).
 
-Response JSON (`POST /start`, `GET /state` when active, and the "advance"
-case of `POST /answer`):
+Response JSON (`POST /start`, `GET /state` when active):
 ```
 {
   "active": true,
   "session_id": 7,
   "question_count": 33,
   "expires_at": "2026-07-11T13:00:00+00:00",
-  "current_index": 0,
-  "question": { ... same shape as GET /api/practice/next's question fields,
-                 fresh shuffle each time ... }
+  "current_index": 0,           # first unanswered question (32 if all answered)
+  "answers": {"4": 1, ...},     # saved answers: exam index -> catalog option
+  "questions": [ ... all 33 in exam order, each the same shape as
+                 GET /api/practice/next's question fields; the option order
+                 is the same on every call (`exam_option_perm`) ... ]
 }
 ```
 `POST /start` resumes the user's in-progress session if one exists (409 if
 the user has no `bundesland` yet — that's required to draw a fresh exam, and
 is checked before looking for an existing session, mirroring the bot's
-onboarding gate); an in-progress session found expired (or, defensively,
-already fully answered) is finalized first and a new one is drawn in its
-place.
+onboarding gate); an in-progress session found expired is finalized first
+and a new one is drawn in its place.
 
 `GET /state` never creates a session. With no in-progress session it returns
 ```
 {"active": false, "last_result": {...} | null}
 ```
 where `last_result` is the structured result of the user's most recent
-finished exam (same shape as the 33rd-answer response below; `null` if they
+finished exam (same shape as the `POST /finish` response below; `null` if they
 never finished one). An in-progress session found expired is finalized as a
 side effect and surfaced the same way — never returned as active. This is
 how the client renders the timeout result screen: countdown hits zero or a
@@ -48,17 +49,20 @@ how the client renders the timeout result screen: countdown hits zero or a
 `session_id` that doesn't exist or isn't the caller's own is 404. A session
 that's already finished, or found expired on this call (finalized here as a
 side effect, mirroring the bot's on-answer expiry check; the too-late answer
-is NOT recorded), is 410. Answers must arrive strictly in order: `index`
-must equal the first unanswered index, otherwise 409 with
-`{"detail": {"message": "index mismatch", "expected_index": N}}` and nothing
-recorded — a duplicate submit can neither overwrite a stored answer nor
-create a second Attempt row. On the final (33rd) answer the exam finalizes
-and the response is instead:
+is NOT recorded), is 410. Any index may be answered, in any order; a new
+answer replaces that index's stored answer and its one `Attempt` row (see
+`backend.core.exam.save_exam_answer`). Answering the last question does not
+finish the exam. The response is `{"session_id": 7, "answers": {"0": 2, ...}}`.
+
+`POST /finish` body: `{"session_id"}`. Scores the last saved answer per
+question (unanswered = wrong), finishes the exam and returns the result:
 ```
 {"finished": true, "score": 20, "passed": true, "pass_mark": 17,
  "question_count": 33,
  "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
 ```
+404 like `POST /answer`; 410 when the exam is already finished. An expired
+exam is finished the same way (its result is returned).
 
 `GET /review` (issue #22): step-through-mistakes for the user's most recent
 *finished* exam (same "most recent finished" lookup as `GET /state`'s
@@ -96,31 +100,46 @@ from backend.core.exam import (
     EXAM_QUESTION_COUNT,
     ExamResult,
     draw_exam_questions,
+    exam_option_perm,
     finalize_exam,
     first_unanswered_index,
     get_in_progress_session,
     get_missed_review_questions,
     is_expired,
-    needs_finalize,
-    record_exam_answer,
+    save_exam_answer,
 )
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.models import ExamSession, Question, User
-from backend.core.randomization import IDENTITY_PERM, generate_perm
+from backend.core.randomization import IDENTITY_PERM
 
 router = APIRouter(prefix="/api/exam")
 
 
-async def _session_envelope(session: AsyncSession, exam_session: ExamSession, index: int) -> dict:
-    question = await session.get(Question, exam_session.question_ids[index])
-    perm = generate_perm(question.options)
+async def _session_envelope(session: AsyncSession, exam_session: ExamSession) -> dict:
+    questions = (
+        (
+            await session.execute(
+                select(Question).where(Question.id.in_(exam_session.question_ids))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_id = {q.id: q for q in questions}
+    payloads = []
+    for index, question_id in enumerate(exam_session.question_ids):
+        question = by_id[question_id]
+        perm = exam_option_perm(exam_session, index, question.options)
+        payloads.append(question_payload(question, None, perm))
     return {
         "active": True,
         "session_id": exam_session.id,
         "question_count": EXAM_QUESTION_COUNT,
         "expires_at": exam_session.started_at + EXAM_DURATION,
-        "current_index": index,
-        "question": question_payload(question, None, perm),
+        # All answered: stay on the last question.
+        "current_index": min(first_unanswered_index(exam_session), EXAM_QUESTION_COUNT - 1),
+        "answers": exam_session.answers,
+        "questions": payloads,
     }
 
 
@@ -149,10 +168,10 @@ async def start_exam(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if needs_finalize(existing, now):
+        if is_expired(existing, now):
             await finalize_exam(session, existing, now)
         else:
-            return await _session_envelope(session, existing, first_unanswered_index(existing))
+            return await _session_envelope(session, existing)
 
     question_ids = await draw_exam_questions(session, user.bundesland)
     exam_session = ExamSession(
@@ -165,7 +184,7 @@ async def start_exam(
     session.add(exam_session)
     await session.commit()
     await session.refresh(exam_session)
-    return await _session_envelope(session, exam_session, 0)
+    return await _session_envelope(session, exam_session)
 
 
 @router.get("/state")
@@ -176,11 +195,11 @@ async def get_exam_state(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if not needs_finalize(existing, now):
-            return await _session_envelope(session, existing, first_unanswered_index(existing))
-        # Expired (or defensively, fully answered) but not yet finalized:
-        # finalize here so the timeout result is reachable over REST — the
-        # finalized session becomes the most recent finished one below.
+        if not is_expired(existing, now):
+            return await _session_envelope(session, existing)
+        # Expired but not yet finalized: finalize here so the timeout result
+        # is reachable over REST — the finalized session becomes the most
+        # recent finished one below.
         await finalize_exam(session, existing, now)
 
     last = await session.scalar(
@@ -220,22 +239,30 @@ async def submit_exam_answer(
         await finalize_exam(session, exam_session, now)
         raise HTTPException(status_code=410, detail="exam expired")
 
-    # Answers must arrive strictly in order: a retry of an already-answered
-    # index (or a stale/skipping client) must neither overwrite the stored
-    # answer nor record a duplicate Attempt. The detail carries the expected
-    # index so a confused client can resync.
-    outcome = await record_exam_answer(session, exam_session, body.index, body.chosen_index)
-    if not outcome.accepted:
-        raise HTTPException(
-            status_code=409,
-            detail={"message": "index mismatch", "expected_index": outcome.expected_index},
-        )
+    if not await save_exam_answer(session, exam_session, body.index, body.chosen_index):
+        raise HTTPException(status_code=410, detail="exam already finished")
+    return {"session_id": exam_session.id, "answers": exam_session.answers}
 
-    next_index = first_unanswered_index(exam_session)
-    if next_index >= EXAM_QUESTION_COUNT:
-        result = await finalize_exam(session, exam_session, now)
-        return _result_payload(result)
-    return await _session_envelope(session, exam_session, next_index)
+
+class ExamFinishRequest(BaseModel):
+    session_id: int
+
+
+@router.post("/finish")
+async def finish_exam(
+    body: ExamFinishRequest,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    # The row lock waits for an answer still being saved, so the score
+    # uses the last saved answer per question.
+    exam_session = await session.get(ExamSession, body.session_id, with_for_update=True)
+    if exam_session is None or exam_session.user_id != user.id:
+        raise HTTPException(status_code=404, detail="exam session not found")
+    if exam_session.finished_at is not None:
+        raise HTTPException(status_code=410, detail="exam already finished")
+    result = await finalize_exam(session, exam_session, datetime.now(tz=UTC))
+    return _result_payload(result)
 
 
 @router.get("/review")

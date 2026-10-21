@@ -182,8 +182,9 @@ export interface ExamActiveState {
   session_id: number;
   question_count: number;
   expires_at: string;
-  current_index: number;
-  question: QuestionPayload;
+  current_index: number; // first unanswered question (the last one when all are answered)
+  answers: Record<string, number>; // exam index -> chosen catalog option
+  questions: QuestionPayload[]; // all of them, in exam order; option order stable per question
 }
 
 export interface ExamMissedQuestion {
@@ -207,7 +208,10 @@ export interface ExamInactiveState {
 }
 
 export type ExamStateResponse = ExamActiveState | ExamInactiveState;
-export type ExamAnswerResponse = ExamActiveState | ExamResultPayload;
+export interface ExamAnswerResponse {
+  session_id: number;
+  answers: Record<string, number>;
+}
 
 // Mirrors the JSON contract documented in backend/api/routes/exam.py's
 // GET /review (issue #22).

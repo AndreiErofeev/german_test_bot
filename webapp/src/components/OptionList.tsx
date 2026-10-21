@@ -4,7 +4,7 @@ import type { QuestionOption } from "../types";
 // them (`options` already carries the per-presentation shuffle, issue #15) -
 // never reorder client-side. Shared by PracticeScreen (which passes `reveal`
 // after answering) and ExamScreen (which never reveals - `reveal` stays
-// null/undefined and exam just advances to the next question).
+// null/undefined; exam passes `selectedIndex` to mark the saved answer).
 //
 // `translations` (issue #31), when supplied, renders as a second, secondary
 // line under each option's German text - the incumbent's inline treatment,
@@ -18,12 +18,15 @@ export function OptionList({
   disabled,
   onSelect,
   reveal,
+  selectedIndex,
 }: {
   options: QuestionOption[];
   translations?: QuestionOption[] | null;
   disabled: boolean;
   onSelect: (index: number) => void;
   reveal?: { correctIndex: number; chosenIndex: number | null } | null;
+  // Exam only: the saved answer (null = none). Marks the selection, never correctness.
+  selectedIndex?: number | null;
 }) {
   const translationByIndex = new Map(translations?.map((t) => [t.index, t.text]));
   return (
@@ -43,11 +46,14 @@ export function OptionList({
         // A translation equal to the German (years, numbers) is noise (QA #18).
         const translated = translationByIndex.get(option.index);
         const translationText = translated !== option.text ? translated : undefined;
+        const selectable = selectedIndex !== undefined;
+        if (selectable && option.index === selectedIndex) markerClass = "option-button--selected";
         return (
           <button
             key={option.index}
             type="button"
             className={`option-button ${markerClass}`.trim()}
+            aria-pressed={selectable ? option.index === selectedIndex : undefined}
             disabled={disabled}
             onClick={() => onSelect(option.index)}
           >

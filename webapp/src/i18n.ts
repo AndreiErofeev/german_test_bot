@@ -86,6 +86,29 @@ export interface Strings {
   examMissedMoreFormat: string;
   // Exam review (issue #22)
   examReviewButton: string;
+  // Exam question screen: free navigation and Finish exam
+  examAnsweredFormat: string;
+  examSelectHint: string;
+  examSavedNote: string;
+  examReturnFormat: string;
+  examPreviousButton: string;
+  examFinishButton: string;
+  examKeepButton: string;
+  examUnansweredConfirmFormat: string;
+  examUnansweredConfirmOne: string;
+  // Exam introduction: the three numbers under the title
+  examIntroTitle: string;
+  examStatQuestions: string;
+  examStatMinutes: string;
+  examStatToPass: string;
+  // Leave confirmation on Back during an active exam
+  examLeaveTitle: string;
+  examLeaveBody: string;
+  examLeaveButton: string;
+  // Shown on the question when saving its answer failed (network, server)
+  examNotSaved: string;
+  // The hint on the last question, where Next is Finish exam
+  examSelectHintLast: string;
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
@@ -195,8 +218,8 @@ export const STRINGS: Record<Lang, Strings> = {
       "Du hast alle fälligen Fragen für jetzt geübt. Schau später wieder vorbei.",
     examFramingTitle: "Prüfungssimulation",
     examFramingRules:
-      "• 33 Fragen\n• 60 Minuten\n• 17 zum Bestehen\n• Keine Rückmeldung bis zum Ende\n• Fragen nur auf Deutsch",
-    examStartButton: "▶️ Start",
+      "Keine Rückmeldung bis zum Ende\nFragen nur auf Deutsch\nEine Antwort wird beim Antippen gespeichert; du kannst sie bis zum Ende ändern\nMit Vorherige und Weiter wechselst du zwischen den Fragen\nDer Timer läuft weiter, wenn du die Prüfung verlässt",
+    examStartButton: "Prüfung starten",
     examLastResultButton: "Letztes Ergebnis ansehen",
     examOnboardingTitle: "Bitte zuerst einrichten",
     examOnboardingBody: "Schließe /start im Bot ab, um die Prüfung zu starten.",
@@ -210,6 +233,24 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Keine verpassten Fragen – sehr gut!",
     examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
+    examSelectHintLast: "Wähle eine Antwort und tippe dann auf Prüfung beenden.",
+    examNotSaved: "Antwort nicht gespeichert. Tippe sie noch einmal an.",
+    examLeaveTitle: "Prüfung verlassen?",
+    examLeaveBody: "Deine Antworten sind gespeichert, aber der Timer läuft weiter. Du kannst fortfahren, bevor die Zeit abläuft.",
+    examLeaveButton: "Prüfung verlassen",
+    examIntroTitle: "Stell dich der Prüfung.",
+    examStatQuestions: "Fragen",
+    examStatMinutes: "Minuten",
+    examStatToPass: "zum Bestehen",
+    examAnsweredFormat: "{count} beantwortet",
+    examSelectHint: "Wähle eine Antwort und tippe dann auf Weiter.",
+    examSavedNote: "Antwort gespeichert. Du kannst sie ändern.",
+    examReturnFormat: "Zurück zu Frage {n}",
+    examPreviousButton: "Vorherige",
+    examFinishButton: "Prüfung beenden",
+    examKeepButton: "Prüfung fortsetzen",
+    examUnansweredConfirmFormat: "{count} Fragen sind unbeantwortet. Trotzdem beenden?",
+    examUnansweredConfirmOne: "1 Frage ist unbeantwortet. Trotzdem beenden?",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
     feedbackPlaceholder: "Was möchtest du uns mitteilen?",
@@ -306,8 +347,8 @@ export const STRINGS: Record<Lang, Strings> = {
     practiceDoneBody: "You've practiced all the questions due for now. Check back later.",
     examFramingTitle: "Exam simulation",
     examFramingRules:
-      "• 33 questions\n• 60 minutes\n• 17 to pass\n• No feedback until the end\n• Questions in German only",
-    examStartButton: "▶️ Start",
+      "No feedback until the end\nQuestions in German only\nA tap on an answer saves it; you can change it until you finish\nPrevious and Next move between the questions\nThe timer keeps running if you leave",
+    examStartButton: "Start exam",
     examLastResultButton: "View last result",
     examOnboardingTitle: "Please finish setup first",
     examOnboardingBody: "Complete /start in the bot to start the exam.",
@@ -321,6 +362,24 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "No missed questions – great job!",
     examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
+    examSelectHintLast: "Select an answer, then tap Finish exam.",
+    examNotSaved: "Answer not saved. Tap it again.",
+    examLeaveTitle: "Leave this exam?",
+    examLeaveBody: "Your answers are saved, but the timer will keep running. You can resume before time runs out.",
+    examLeaveButton: "Leave exam",
+    examIntroTitle: "Put yourself to the test.",
+    examStatQuestions: "Questions",
+    examStatMinutes: "Minutes",
+    examStatToPass: "To pass",
+    examAnsweredFormat: "{count} answered",
+    examSelectHint: "Select an answer, then tap Next.",
+    examSavedNote: "Answer saved. You can change it.",
+    examReturnFormat: "Return to question {n}",
+    examPreviousButton: "Previous",
+    examFinishButton: "Finish exam",
+    examKeepButton: "Keep taking exam",
+    examUnansweredConfirmFormat: "{count} questions are unanswered. Finish anyway?",
+    examUnansweredConfirmOne: "1 question is unanswered. Finish anyway?",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
     feedbackPlaceholder: "What would you like to tell us?",
@@ -418,8 +477,8 @@ export const STRINGS: Record<Lang, Strings> = {
     practiceDoneBody: "Вы разобрали все вопросы, доступные на данный момент. Загляните позже.",
     examFramingTitle: "Пробный экзамен",
     examFramingRules:
-      "• 33 вопроса\n• 60 минут\n• 17 для сдачи\n• Без обратной связи до конца\n• Вопросы только на немецком",
-    examStartButton: "▶️ Начать",
+      "Без обратной связи до конца\nВопросы только на немецком\nОтвет сохраняется сразу; его можно изменить до завершения\n«Предыдущий» и «Дальше» переключают вопросы\nТаймер идёт, даже если вы выйдете",
+    examStartButton: "Начать экзамен",
     examLastResultButton: "Последний результат",
     examOnboardingTitle: "Сначала завершите настройку",
     examOnboardingBody: "Чтобы начать экзамен, завершите команду /start в боте.",
@@ -433,6 +492,24 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Ошибок нет — отлично!",
     examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
+    examSelectHintLast: "Выберите ответ и нажмите «Завершить экзамен».",
+    examNotSaved: "Ответ не сохранён. Нажмите на него ещё раз.",
+    examLeaveTitle: "Выйти из экзамена?",
+    examLeaveBody: "Ваши ответы сохранены, но таймер продолжит идти. Вы можете вернуться, пока время не истекло.",
+    examLeaveButton: "Выйти из экзамена",
+    examIntroTitle: "Проверьте себя.",
+    examStatQuestions: "вопроса",
+    examStatMinutes: "минут",
+    examStatToPass: "для сдачи",
+    examAnsweredFormat: "Отвечено: {count}",
+    examSelectHint: "Выберите ответ и нажмите «Дальше».",
+    examSavedNote: "Ответ сохранён. Его можно изменить.",
+    examReturnFormat: "Вернуться к вопросу {n}",
+    examPreviousButton: "Предыдущий",
+    examFinishButton: "Завершить экзамен",
+    examKeepButton: "Продолжить экзамен",
+    examUnansweredConfirmFormat: "Без ответа: {count}. Всё равно завершить?",
+    examUnansweredConfirmOne: "Без ответа: 1. Всё равно завершить?",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
     feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
@@ -529,8 +606,8 @@ export const STRINGS: Record<Lang, Strings> = {
     practiceDoneBody: "Şu an için sırası gelen tüm soruları çalıştın. Daha sonra tekrar bak.",
     examFramingTitle: "Deneme sınavı",
     examFramingRules:
-      "• 33 soru\n• 60 dakika\n• Geçmek için 17\n• Sonuna kadar geri bildirim yok\n• Sorular yalnızca Almanca",
-    examStartButton: "▶️ Başlat",
+      "Sonuna kadar geri bildirim yok\nSorular yalnızca Almanca\nSeçtiğiniz cevap hemen kaydedilir; bitirene kadar değiştirebilirsiniz\nÖnceki ve Devam ile sorular arasında geçiş yapın\nSınavdan çıksanız da süre işlemeye devam eder",
+    examStartButton: "Sınava başlayın",
     examLastResultButton: "Son sonucu görüntüleyin",
     examOnboardingTitle: "Önce kurulumu tamamlayın",
     examOnboardingBody: "Sınavı başlatmak için bottaki /start komutunu tamamlayın.",
@@ -544,6 +621,24 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Yanlış cevaplanan soru yok — harika!",
     examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
+    examSelectHintLast: "Bir cevap seçin, ardından Sınavı bitirin düğmesine dokunun.",
+    examNotSaved: "Cevap kaydedilmedi. Tekrar dokunun.",
+    examLeaveTitle: "Sınavdan çıkılsın mı?",
+    examLeaveBody: "Cevaplarınız kaydedildi, ancak süre işlemeye devam edecek. Süre dolmadan devam edebilirsiniz.",
+    examLeaveButton: "Sınavdan çıkın",
+    examIntroTitle: "Kendinizi sınayın.",
+    examStatQuestions: "soru",
+    examStatMinutes: "dakika",
+    examStatToPass: "geçmek için",
+    examAnsweredFormat: "{count} cevaplandı",
+    examSelectHint: "Bir cevap seçin, ardından Devam'a dokunun.",
+    examSavedNote: "Cevap kaydedildi. Değiştirebilirsiniz.",
+    examReturnFormat: "{n}. soruya dönün",
+    examPreviousButton: "Önceki",
+    examFinishButton: "Sınavı bitirin",
+    examKeepButton: "Sınava devam edin",
+    examUnansweredConfirmFormat: "{count} soru cevaplanmadı. Yine de bitirilsin mi?",
+    examUnansweredConfirmOne: "1 soru cevaplanmadı. Yine de bitirilsin mi?",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
     feedbackPlaceholder: "Bize ne iletmek istersiniz?",

@@ -61,7 +61,7 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
     await installTelegramShim(starter, initData, null);
     await starter.goto("/");
     await starter.getByRole("button", { name: "Exam", exact: true }).click();
-    await starter.getByRole("button", { name: "Start" }).click();
+    await starter.getByRole("button", { name: "Start exam" }).click();
     await expect(starter.locator(".exam-screen")).toBeVisible();
     await starter.close();
 

@@ -14,14 +14,15 @@ flowchart TD
     H --> P["Practice<br/>feedback and progress circles after each answer<br/>wrong answers auto-saved (setting)<br/>never ends: when nothing is new or due, serves the other questions"]
     H --> D["Reviews due<br/>list, then due-only practice (ends when none is due)"]
     H --> E["Exam<br/>33 questions (30 general + 3 Land)<br/>60 min, no feedback, no circles"]
+    E --- EM["Mini App exam: introduction, then Start exam<br/>Previous and Next browse; a tap saves the answer and stays<br/>answers can be changed; option order stays the same<br/>Back asks to leave; the timer keeps running<br/>Bot exam: questions in order, no going back"]
     H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
 
     P --> SRS[("SRS update + practice attempt")]
     D --> SRS
-    E --> R{"17 or more correct?"}
+    E -->|"Finish exam (asks first when questions are unanswered) or 60 min over"| R{"17 or more correct?<br/>last saved answer counts, unanswered is wrong"}
     R -->|yes| Pass["Passed + missed list"]
     R -->|no| Fail["Failed + missed list"]
-    E --> A[("Exam attempts only: no SRS, streak or circle change<br/>not Seen, not explored")]
+    E --> A[("Exam attempts only: no SRS, streak or circle change<br/>not Seen, not explored<br/>one per exam question; a changed answer updates it")]
 
     SRS --> Stats["Home stats: readiness, due count, streak, explored"]
     A --> Stats

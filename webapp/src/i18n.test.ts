@@ -26,4 +26,10 @@ describe("i18n completeness", () => {
   it("resolves a known language directly", () => {
     expect(stringsFor("ru")).toBe(STRINGS.ru);
   });
+
+  it.each(UI_LANGS)("%s: the exam's Previous is not the Back label, and the rules name it", (lang) => {
+    const strings = STRINGS[lang];
+    expect(strings.examPreviousButton).not.toBe(strings.backButton);
+    expect(strings.examFramingRules).toContain(strings.examPreviousButton);
+  });
 });

@@ -4,6 +4,7 @@ import type {
   DueQuestionsResponse,
   ExamActiveState,
   ExamAnswerResponse,
+  ExamResultPayload,
   ExamReviewResponse,
   ExamStateResponse,
   MarksResponse,
@@ -107,9 +108,9 @@ export function fetchExamState(initData: string): Promise<ExamStateResponse> {
   return authedJson<ExamStateResponse>("/api/exam/state", initData);
 }
 
-// POST /api/exam/answer (backend/api/routes/exam.py). A 409 (index mismatch)
-// or 410 (finished/expired) surfaces as an ApiError - the caller resyncs via
-// fetchExamState.
+// POST /api/exam/answer (backend/api/routes/exam.py): saves or replaces the
+// answer to any question. A 410 (finished/expired) surfaces as an ApiError -
+// the caller resyncs via fetchExamState.
 export function submitExamAnswer(
   initData: string,
   sessionId: number,
@@ -120,6 +121,17 @@ export function submitExamAnswer(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ session_id: sessionId, index, chosen_index: chosenIndex }),
+  });
+}
+
+// POST /api/exam/finish (backend/api/routes/exam.py): scores the saved
+// answers (unanswered = wrong). A 410 (already finished) surfaces as an
+// ApiError - the caller resyncs via fetchExamState.
+export function finishExam(initData: string, sessionId: number): Promise<ExamResultPayload> {
+  return authedJson<ExamResultPayload>("/api/exam/finish", initData, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId }),
   });
 }
 
