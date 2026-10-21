@@ -43,6 +43,7 @@ from backend.core.exam import (
     draw_exam_questions,
     finalize_exam,
     is_expired,
+    record_exam_answer,
     render_result_card,
     score_exam,
 )
@@ -1821,3 +1822,24 @@ async def test_save_exam_answer_two_sessions_different_indices_keep_both(
     assert exam_session.answers == {"3": 1, "7": 2}
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 2
+
+
+async def test_record_exam_answer_two_sessions_same_index_accept_one(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        outcomes = await asyncio.gather(
+            record_exam_answer(sessions[0], copies[0], 0, 1),
+            record_exam_answer(sessions[1], copies[1], 0, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert sorted(o.accepted for o in outcomes) == [False, True]
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
