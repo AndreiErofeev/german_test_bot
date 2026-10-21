@@ -1070,6 +1070,8 @@ body {
   --c-status-learned: var(--app-status-learned, #257a51);
   --c-status-unseen: var(--app-status-unseen, #7d786c);
   --c-status-wrong: var(--app-status-wrong, #c62f2a);
+  /* exam review "Not answered": 4.9:1 on the light surface at 12px */
+  --c-status-unanswered: #9e5500;
 }
 
 /* data-scheme is set by applyBgColor from Telegram's scheme (not the OS) */
@@ -1077,6 +1079,7 @@ body {
   --c-status-learned: var(--app-status-learned, #4cc38a);
   --c-status-unseen: var(--app-status-unseen, #9a968c);
   --c-status-wrong: var(--app-status-wrong, #ff6b6b);
+  --c-status-unanswered: #ff9500;
 }
 
 /* Progress circles: green per streak step, red after a wrong answer, grey ring otherwise. */
@@ -1450,10 +1453,10 @@ button.home__circle {
 /* Unanswered stands out: warning colour, outlined pill. */
 .exam-overview__status--unanswered {
   padding: 2px 8px;
-  border: 1px solid #ff9500;
+  border: 1px solid var(--c-status-unanswered);
   border-radius: 999px;
   font-weight: 600;
-  color: #ff9500;
+  color: var(--c-status-unanswered);
 }
 
 .exam-overview__status--not-saved {
