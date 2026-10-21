@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, fetchExamState, startExam, submitExamAnswer } from "../api";
+import { ApiError, fetchExamState, finishExam, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
@@ -11,20 +11,23 @@ import { QuestionCard } from "./QuestionCard";
 type ExamScreenState =
   | { status: "loading" }
   | { status: "framing"; lastResult: ExamResultPayload | null }
-  | { status: "active"; data: ExamActiveState }
+  // `index`: the question on screen, which Previous/Next move freely.
+  | { status: "active"; data: ExamActiveState; index: number }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
   | { status: "error" };
 
 // Exam lifecycle (issue #11, framing added in #18): on mount, GET /state
-// decides where to land - an in-progress session resumes straight in,
-// otherwise the pre-exam framing renders and POST /start only fires on the
-// user's Start tap (never automatically). From there, option taps POST
-// /answer with NO reveal - the next question (or the finished result)
-// renders immediately. The countdown to `expires_at` is display only; the
-// server's `is_expired` is authoritative. A 409 (index-mismatch) or 410
-// (finished/expired) from /answer, or the local countdown hitting zero, all
-// resync via GET /state. The framing keeps GET /state's `last_result`
+// decides where to land - an in-progress session resumes straight in at the
+// first unanswered question, otherwise the pre-exam framing renders and POST
+// /start only fires on the user's Start tap (never automatically). The
+// payload carries all 33 questions, so Previous/Next browse locally. An
+// option tap POSTs /answer and stays on the question: the highlight marks
+// the saved answer, never correctness. Finish exam (Next on the last
+// question) POSTs /finish, after a confirm when questions are unanswered.
+// The countdown to `expires_at` is display only; the server's `is_expired`
+// is authoritative. A 410 (finished/expired) from /answer or /finish, or the
+// local countdown hitting zero, resync via GET /state. The framing keeps GET /state's `last_result`
 // (issue #26) so a user who left the result screen can reopen it - and its
 // review - without starting a new exam.
 export function ExamScreen({
@@ -38,6 +41,8 @@ export function ExamScreen({
   const [state, setState] = useState<ExamScreenState>({ status: "loading" });
   const [submitting, setSubmitting] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
   // The review renders on top of the result screen; Telegram's Back button
   // leaves the whole exam flow, not just the review.
@@ -55,7 +60,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response });
+          setState({ status: "active", data: response, index: response.current_index });
         } else if (response.last_result) {
           setState({ status: "result", result: response.last_result });
         } else {
@@ -71,7 +76,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response });
+          setState({ status: "active", data: response, index: response.current_index });
         } else {
           setState({ status: "framing", lastResult: response.last_result });
         }
@@ -83,7 +88,7 @@ export function ExamScreen({
     setStarting(true);
     startExam(initData)
       .then((data) => {
-        setState({ status: "active", data });
+        setState({ status: "active", data, index: data.current_index });
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -105,9 +110,9 @@ export function ExamScreen({
     // Once the countdown hits zero, the server is the sole authority on
     // whether the exam is actually over (client clock skew is common on
     // phones). If it says the exam is still active, DON'T apply the
-    // response - GET /state reshuffles option order on every call, which
-    // would swap the options out from under the user's finger. Just check
-    // back again in a few seconds instead of resyncing every tick.
+    // response - it would move the user off the question on screen and
+    // could drop a selection still in flight. Just check back again in a
+    // few seconds instead of resyncing every tick.
     const checkExpiry = () => {
       fetchExamState(initData)
         .then((response) => {
@@ -142,26 +147,47 @@ export function ExamScreen({
     };
   }, [expiresAt, initData]);
 
-  function handleSelect(chosenIndex: number) {
+  function handleSelect(index: number, chosenIndex: number) {
     if (state.status !== "active") return;
-    const { session_id, current_index } = state.data;
+    const { session_id } = state.data;
     setSubmitting(true);
-    submitExamAnswer(initData, session_id, current_index, chosenIndex)
+    submitExamAnswer(initData, session_id, index, chosenIndex)
       .then((response) => {
-        if ("finished" in response) {
-          setState({ status: "result", result: response });
-        } else {
-          setState({ status: "active", data: response });
-        }
+        // Functional update: the user may have moved on meanwhile.
+        setState((prev) =>
+          prev.status === "active" && prev.data.session_id === response.session_id
+            ? { ...prev, data: { ...prev.data, answers: response.answers } }
+            : prev,
+        );
       })
       .catch((error: unknown) => {
-        if (error instanceof ApiError && (error.status === 409 || error.status === 410)) {
+        if (error instanceof ApiError && error.status === 410) {
           syncFromServer();
         } else {
           setState({ status: "error" });
         }
       })
       .finally(() => setSubmitting(false));
+  }
+
+  function goTo(index: number) {
+    setState((prev) => (prev.status === "active" ? { ...prev, index } : prev));
+  }
+
+  function handleFinish() {
+    if (state.status !== "active") return;
+    setConfirmFinish(false);
+    setFinishing(true);
+    finishExam(initData, state.data.session_id)
+      .then((result) => setState({ status: "result", result }))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 410) {
+          syncFromServer();
+        } else {
+          setState({ status: "error" });
+        }
+      })
+      .finally(() => setFinishing(false));
   }
 
   if (state.status === "loading") {
@@ -257,17 +283,111 @@ export function ExamScreen({
     );
   }
 
-  const { data } = state;
+  const { data, index } = state;
+  const total = data.question_count;
+  const question = data.questions[index];
+  const answered = Object.keys(data.answers).length;
+  const saved = data.answers[String(index)];
+  let firstUnanswered = -1;
+  for (let i = 0; i < total; i++) {
+    if (data.answers[String(i)] === undefined) {
+      firstUnanswered = i;
+      break;
+    }
+  }
+  const unanswered = total - answered;
+  const isLast = index === total - 1;
   return (
     <div className="exam-screen">
       <ExamProgress
-        current={data.current_index}
-        total={data.question_count}
+        index={index}
+        answered={answered}
+        total={total}
         timeLeft={formatCountdown(timeLeftMs)}
         strings={strings}
       />
-      <QuestionCard question={data.question} />
-      <OptionList options={data.question.options} disabled={submitting} onSelect={handleSelect} />
+      <QuestionCard question={question} />
+      <OptionList
+        options={question.options}
+        disabled={submitting || finishing}
+        onSelect={(chosen) => handleSelect(index, chosen)}
+        selectedIndex={saved ?? null}
+      />
+      {saved === undefined ? (
+        <p className="exam-screen__note">{strings.examSelectHint}</p>
+      ) : (
+        <p className="exam-screen__note">{strings.examSavedNote}</p>
+      )}
+      {saved !== undefined && firstUnanswered !== -1 && firstUnanswered !== index && (
+        <button className="btn btn--text exam-screen__return" onClick={() => goTo(firstUnanswered)}>
+          {strings.examReturnFormat.replace("{n}", String(firstUnanswered + 1))}
+        </button>
+      )}
+      <div className="exam-nav">
+        <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
+          {strings.examPreviousButton}
+        </button>
+        <span className="exam-nav__position">
+          {index + 1} / {total}
+        </span>
+        {isLast ? (
+          <button
+            className="btn btn--primary"
+            onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
+            disabled={finishing}
+          >
+            {strings.examFinishButton}
+          </button>
+        ) : (
+          <button className="btn btn--primary" onClick={() => goTo(index + 1)}>
+            {strings.nextButton}
+          </button>
+        )}
+      </div>
+      {confirmFinish && (
+        <ConfirmDialog
+          body={
+            unanswered === 1
+              ? strings.examUnansweredConfirmOne
+              : strings.examUnansweredConfirmFormat.replace("{count}", String(unanswered))
+          }
+          cancelLabel={strings.examKeepButton}
+          confirmLabel={strings.examFinishButton}
+          onCancel={() => setConfirmFinish(false)}
+          onConfirm={handleFinish}
+        />
+      )}
+    </div>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  body,
+  cancelLabel,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  title?: string;
+  body: string;
+  cancelLabel: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="exam-dialog__backdrop">
+      <div className="exam-dialog" role="dialog" aria-modal="true" aria-label={title ?? body}>
+        {title && <p className="exam-dialog__title">{title}</p>}
+        <p className={title ? "exam-dialog__body" : "exam-dialog__title"}>{body}</p>
+        <button className="btn btn--primary" onClick={onCancel}>
+          {cancelLabel}
+        </button>
+        <button className="btn" onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
     </div>
   );
 }
