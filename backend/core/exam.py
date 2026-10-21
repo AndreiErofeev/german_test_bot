@@ -156,7 +156,11 @@ async def record_exam_answer(
     On acceptance, mirrors the previously-duplicated recording logic: writes
     `exam_session.answers[str(index)]`, adds an `Attempt(mode="exam")` row,
     and commits.
+
+    Locks the session row first (re-reading ``answers``), so two concurrent
+    submits are serialized: the second one sees the first one's answer.
     """
+    await session.refresh(exam_session, with_for_update=True)
     expected_index = first_unanswered_index(exam_session)
     if index != expected_index or not (0 <= chosen_index <= 3):
         return AnswerOutcome(accepted=False, expected_index=expected_index)

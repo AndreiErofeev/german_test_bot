@@ -6,6 +6,7 @@ module and tests/test_exam.py for the bot-side behavior this parallels.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -853,3 +854,30 @@ async def test_exam_review_only_returns_the_requesting_users_own_session(
     response = await client.get("/api/exam/review", headers=_auth_headers(AUTH_TG_ID + 1))
 
     assert response.status_code == 404
+
+
+# --- Concurrent submits ----------------------------------------------------------
+
+
+async def test_exam_answer_two_concurrent_submits_of_one_index_store_one_answer(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    def submit(chosen_index: int):
+        return client.post(
+            "/api/exam/answer",
+            json={"session_id": exam_session.id, "index": 0, "chosen_index": chosen_index},
+            headers=_auth_headers(AUTH_TG_ID),
+        )
+
+    responses = await asyncio.gather(submit(1), submit(2))
+
+    assert all(r.status_code in (200, 409) for r in responses)
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": attempts[0].chosen_option}
