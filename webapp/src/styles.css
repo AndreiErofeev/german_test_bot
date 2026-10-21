@@ -1420,6 +1420,7 @@ button.home__circle {
   max-width: 360px;
   padding: 20px;
   border-radius: 16px;
+  border: 1px solid var(--c-outline);
   background: var(--c-bg);
   color: var(--c-text);
 }
