@@ -3,7 +3,8 @@ import type { ExamActiveState } from "../types";
 
 // Review screen after question 33: every question in exam order with a
 // preview of its German text and whether it has an answer (never whether
-// the answer is correct; "Not saved" when its save failed), and Submit. A tap on a row opens that question.
+// the answer is correct; "Not saved" when its save failed), and Submit.
+// A tap on a row opens that question.
 export function ExamOverview({
   data,
   notSavedIndex,
