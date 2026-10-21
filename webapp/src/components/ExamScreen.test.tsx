@@ -561,6 +561,24 @@ describe("ExamScreen", () => {
       }
     });
 
+    it("after Back to review, Next on question 33 opens the list from the top, not at the saved position", async () => {
+      await openReview();
+      setScrollY(1200);
+      fireEvent.click(screen.getAllByTestId("exam-overview-row")[29]);
+      setScrollY(0);
+      fireEvent.click(screen.getByRole("button", { name: "Back to review" }));
+      setScrollY(1200); // the restored list position
+      fireEvent.click(screen.getAllByTestId("exam-overview-row")[32]);
+      setScrollY(0);
+      expect(screen.getByText("Question 33 / 33")).toBeInTheDocument();
+
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    });
+
     it("Next on question 33 shows the review list from the top", async () => {
       vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
       render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
