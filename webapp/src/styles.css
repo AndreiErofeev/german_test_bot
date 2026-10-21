@@ -578,18 +578,57 @@ body {
   margin: 0;
 }
 
-/* Pre-exam framing rules (issue #18): left-aligned, one rule per line,
-   overriding .notice's centered text. */
-.exam-framing__rules {
-  white-space: pre-line;
-  text-align: left;
-  margin: 16px 0 20px;
+/* Exam introduction: title, three numbers, rules, actions. */
+.exam-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* "View last result" (issue #26) sits under Start, not beside it. */
-.exam-framing__last-result {
-  display: block;
-  margin: 12px auto 0;
+.exam-intro__eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-hint);
+  margin: 0;
+}
+
+.exam-intro__title {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.exam-intro__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.exam-intro__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.exam-intro__stat-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.exam-intro__stat-label {
+  font-size: 12px;
+  color: var(--c-hint);
+  text-align: center;
+}
+
+.exam-intro__rules {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .practice-screen__header-end {
@@ -1319,4 +1358,85 @@ button.home__circle {
   border: none;
   font: inherit;
   cursor: pointer;
+}
+
+/* Exam: the saved answer. Highlight means selected, not correct. */
+.option-button--selected {
+  border-color: var(--c-accent);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
+  background: var(--c-tint);
+}
+
+.exam-progress__title {
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.exam-screen__note {
+  font-size: 13px;
+  color: var(--c-hint);
+  margin: 12px 0 0;
+}
+
+.exam-screen__note--error {
+  color: #ff3b30;
+}
+
+.exam-screen__return {
+  margin-top: 10px;
+}
+
+/* Previous · k / 33 · Next, kept in view at the bottom of the screen. */
+.exam-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+}
+
+.exam-nav__position {
+  font-size: 14px;
+  color: var(--c-hint);
+}
+
+/* Confirmation dialogs (leave, finish with unanswered questions). */
+.exam-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 10;
+}
+
+.exam-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--c-outline);
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+.exam-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.exam-dialog__body {
+  font-size: 14px;
+  color: var(--c-hint);
+  margin: 0 0 6px;
 }

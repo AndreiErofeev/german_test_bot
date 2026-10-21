@@ -5,6 +5,7 @@ import {
   fetchBrowseQuestion,
   fetchDashboard,
   fetchDueQuestions,
+  fetchExamState,
   fetchMarks,
   fetchPracticeNext,
   fetchQuestionList,
@@ -21,6 +22,7 @@ vi.mock("./api", async (importOriginal) => {
     fetchBrowseQuestion: vi.fn(),
     fetchDashboard: vi.fn(),
     fetchDueQuestions: vi.fn(),
+    fetchExamState: vi.fn(),
     fetchMarks: vi.fn(),
     fetchPracticeNext: vi.fn(),
     fetchQuestionList: vi.fn(),
@@ -601,6 +603,52 @@ describe("App navigation", () => {
     fireEvent.click(tab("Home"));
 
     expect(vi.mocked(fetchDashboard).mock.calls.length).toBe(calls);
+  });
+
+  it("Back on the exam introduction returns to Home", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Exam" }));
+    await screen.findByTestId("exam-framing");
+
+    pressBack();
+
+    expect(await screen.findByRole("navigation")).toBeInTheDocument();
+    expect(tab("Home")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("Back in an active exam asks to leave; Leave exam returns to Home", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({
+      active: true,
+      session_id: 7,
+      question_count: 33,
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      current_index: 0,
+      answers: {},
+      questions: Array.from({ length: 33 }, (_, i) => ({
+        question_id: i + 1,
+        catalog_number: i + 1,
+        scope: "general",
+        text_de: `Frage ${i + 1}?`,
+        options: [0, 1, 2, 3].map((index) => ({ index, text: "ABCD"[index] })),
+        translation: null,
+        image_url: null,
+      })),
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Exam" }));
+    await screen.findByText("Frage 1?");
+
+    pressBack();
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave exam" }));
+
+    expect(await screen.findByRole("navigation")).toBeInTheDocument();
+    expect(backHandlers.size).toBe(0);
   });
 
   it("handles a double tap on Back as one exit", async () => {

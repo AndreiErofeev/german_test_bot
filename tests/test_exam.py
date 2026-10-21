@@ -8,6 +8,7 @@ exact and independent of the real catalog's size.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import random
@@ -42,6 +43,7 @@ from backend.core.exam import (
     draw_exam_questions,
     finalize_exam,
     is_expired,
+    record_exam_answer,
     render_result_card,
     score_exam,
 )
@@ -674,7 +676,9 @@ async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_
     question = (await _seed_questions(db_session, "general", 1))[0]  # options A,B,C,D; correct=0
     user = await _seed_user(db_session)
     exam_session = await _make_exam_session(db_session, user, [question.id], {})
-    monkeypatch.setattr("backend.bot.handlers.exam.generate_perm", lambda options: "3210")
+    monkeypatch.setattr(
+        "backend.bot.handlers.exam.exam_option_perm", lambda exam_session, index, options: "3210"
+    )
     target = _FakeTarget()
 
     await _send_exam_question(target, db_session, exam_session, 0, user.ui_lang)
@@ -693,6 +697,28 @@ async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_
         f"exam:{exam_session.id}:0:1",
         f"exam:{exam_session.id}:0:0",
     ]
+
+
+async def test_send_exam_question_uses_the_exams_stable_option_order(db_session):
+    """The bot shows each exam question's options in the same order as the
+    Mini App, and the same order again on a resend."""
+    from backend.core.exam import exam_option_perm
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    questions = general + state
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+    target = _FakeTarget()
+
+    for index in range(10):
+        await _send_exam_question(target, db_session, exam_session, index, user.ui_lang)
+        await _send_exam_question(target, db_session, exam_session, index, user.ui_lang)
+
+    for index in range(10):
+        perm = exam_option_perm(exam_session, index, questions[index].options)
+        expected = [f"exam:{exam_session.id}:{index}:{d}" for d in perm]
+        for call in target.calls[2 * index : 2 * index + 2]:
+            assert [b.callback_data for b in call[2].inline_keyboard[0]] == expected
 
 
 async def test_send_exam_question_never_shuffles_a_placeholder_image_question(db_session):
@@ -972,6 +998,30 @@ async def test_exam_answer_gives_no_feedback_and_advances(db_session, db_session
 
     await db_session.refresh(exam_session)
     assert exam_session.answers == {"0": 0}
+    await bot.session.close()
+
+
+async def test_exam_answer_skips_questions_already_answered_in_the_mini_app(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    # Indices 1 and 2 were answered out of order in the Mini App.
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"1": 0, "2": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 4/33" in sent[0].text
     await bot.session.close()
 
 
@@ -1713,3 +1763,169 @@ def test_render_result_card_completion_stem_cut_never_starts_at_an_inner_ellipsi
     line = _weak_area_stem(text, "Allgemein #3")
     assert "……" not in line
     assert line == f"…zweiter Teil des Satzes … {answer}"
+
+
+# --- Row lock: concurrent answers from two DB sessions --------------------------
+
+
+async def _two_copies(db_sessionmaker, exam_session_id: int):
+    """Two sessions, each with its own loaded copy of one exam session.
+
+    Each session's ``scalar`` (the Attempt lookup) first waits up to 0.5 s
+    for the other one to get there too, so without a lock both look up
+    before either writes. With the lock, the second session is still
+    waiting for the row, so the first one goes on after the timeout.
+    """
+    first, second = db_sessionmaker(), db_sessionmaker()
+    copies = [await s.get(ExamSession, exam_session_id) for s in (first, second)]
+    arrived = [asyncio.Event(), asyncio.Event()]
+    for i, s in enumerate((first, second)):
+        original = s.scalar
+
+        async def scalar(*args, _i=i, _original=original, **kwargs):
+            arrived[_i].set()
+            try:
+                await asyncio.wait_for(arrived[1 - _i].wait(), timeout=0.5)
+            except TimeoutError:
+                pass
+            return await _original(*args, **kwargs)
+
+        s.scalar = scalar
+    return (first, second), copies
+
+
+async def test_save_exam_answer_two_sessions_same_index_store_one_answer(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        saved = await asyncio.gather(
+            save_exam_answer(sessions[0], copies[0], 0, 1),
+            save_exam_answer(sessions[1], copies[1], 0, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert saved == [True, True]
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": attempts[0].chosen_option}
+
+
+async def test_save_exam_answer_two_sessions_different_indices_keep_both(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        saved = await asyncio.gather(
+            save_exam_answer(sessions[0], copies[0], 3, 1),
+            save_exam_answer(sessions[1], copies[1], 7, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert saved == [True, True]
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"3": 1, "7": 2}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 2
+
+
+async def test_record_exam_answer_two_sessions_same_index_accept_one(db_session, db_sessionmaker):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    sessions, copies = await _two_copies(db_sessionmaker, exam_session.id)
+    try:
+        outcomes = await asyncio.gather(
+            record_exam_answer(sessions[0], copies[0], 0, 1),
+            record_exam_answer(sessions[1], copies[1], 0, 2),
+        )
+    finally:
+        for s in sessions:
+            await s.close()
+
+    assert sorted(o.accepted for o in outcomes) == [False, True]
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 1
+
+
+async def test_record_exam_answer_refuses_an_exam_finished_after_it_was_loaded(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        finished_elsewhere = await other.get(ExamSession, exam_session.id)
+        finished_elsewhere.finished_at = datetime.now(tz=UTC)
+        await other.commit()
+
+    outcome = await record_exam_answer(db_session, exam_session, 0, 0)
+
+    assert outcome.accepted is False
+    assert exam_session.answers == {}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
+
+
+async def test_finalize_exam_scores_an_answer_saved_after_the_session_was_loaded(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        copy = await other.get(ExamSession, exam_session.id)
+        assert await save_exam_answer(other, copy, 0, 0)  # correct (correct_index=0)
+
+    result = await finalize_exam(db_session, exam_session, datetime.now(tz=UTC))
+
+    assert result.score == 1
+
+
+async def test_save_exam_answer_refuses_an_exam_that_expired_after_it_was_loaded(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        copy = await other.get(ExamSession, exam_session.id)
+        copy.started_at = datetime.now(tz=UTC) - timedelta(minutes=61)
+        await other.commit()
+
+    saved = await save_exam_answer(db_session, exam_session, 0, 0)
+
+    assert saved is False
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []

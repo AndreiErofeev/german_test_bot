@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts"
+    "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
+    "screenshots:exam": "SCREENSHOTS=1 playwright test e2e/exam-frames.spec.ts"
   },
   "dependencies": {
     "react": "^19.2.7",
