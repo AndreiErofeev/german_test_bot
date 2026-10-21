@@ -676,7 +676,9 @@ async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_
     question = (await _seed_questions(db_session, "general", 1))[0]  # options A,B,C,D; correct=0
     user = await _seed_user(db_session)
     exam_session = await _make_exam_session(db_session, user, [question.id], {})
-    monkeypatch.setattr("backend.bot.handlers.exam.generate_perm", lambda options: "3210")
+    monkeypatch.setattr(
+        "backend.bot.handlers.exam.exam_option_perm", lambda exam_session, index, options: "3210"
+    )
     target = _FakeTarget()
 
     await _send_exam_question(target, db_session, exam_session, 0, user.ui_lang)
@@ -695,6 +697,28 @@ async def test_send_exam_question_shuffles_options_and_keyboard_carries_catalog_
         f"exam:{exam_session.id}:0:1",
         f"exam:{exam_session.id}:0:0",
     ]
+
+
+async def test_send_exam_question_uses_the_exams_stable_option_order(db_session):
+    """The bot shows each exam question's options in the same order as the
+    Mini App, and the same order again on a resend."""
+    from backend.core.exam import exam_option_perm
+
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    questions = general + state
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+    target = _FakeTarget()
+
+    for index in range(10):
+        await _send_exam_question(target, db_session, exam_session, index, user.ui_lang)
+        await _send_exam_question(target, db_session, exam_session, index, user.ui_lang)
+
+    for index in range(10):
+        perm = exam_option_perm(exam_session, index, questions[index].options)
+        expected = [f"exam:{exam_session.id}:{index}:{d}" for d in perm]
+        for call in target.calls[2 * index : 2 * index + 2]:
+            assert [b.callback_data for b in call[2].inline_keyboard[0]] == expected
 
 
 async def test_send_exam_question_never_shuffles_a_placeholder_image_question(db_session):

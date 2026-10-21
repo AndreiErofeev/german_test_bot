@@ -48,6 +48,7 @@ from backend.core.exam import (
     ExamResult,
     ReviewQuestion,
     draw_exam_questions,
+    exam_option_perm,
     finalize_exam,
     first_unanswered_index,
     get_in_progress_session,
@@ -60,7 +61,6 @@ from backend.core.exam import (
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.i18n import t
 from backend.core.models import ExamSession, Question, User
-from backend.core.randomization import generate_perm
 from backend.core.users import get_or_create_user
 
 logger = logging.getLogger(__name__)
@@ -81,14 +81,13 @@ async def _send_exam_question(
     image/caption-length handling) behind an exam answer keyboard, with a
     progress line prefixed.
 
-    Options are shuffled per presentation (issue #15), same rule as
-    practice (placeholder-numbered image questions never shuffle). Exam has
-    no reveal, so unlike practice's callback data the permutation itself
-    doesn't need to be persisted anywhere - a resend on /exam resume is a
-    fresh presentation and reshuffling there is fine.
+    Options are shuffled (issue #15; placeholder-numbered image questions
+    never shuffle) in the exam's stable order for this question
+    (`exam_option_perm`): a resend shows the same order, and so does the
+    Mini App.
     """
     question = await session.get(Question, exam_session.question_ids[index])
-    perm = generate_perm(question.options)
+    perm = exam_option_perm(exam_session, index, question.options)
     progress = t(ui_lang, "exam_question_progress").format(
         index=index + 1, total=EXAM_QUESTION_COUNT
     )
