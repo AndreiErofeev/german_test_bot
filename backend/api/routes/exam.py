@@ -48,17 +48,10 @@ how the client renders the timeout result screen: countdown hits zero or a
 `session_id` that doesn't exist or isn't the caller's own is 404. A session
 that's already finished, or found expired on this call (finalized here as a
 side effect, mirroring the bot's on-answer expiry check; the too-late answer
-is NOT recorded), is 410. Answers must arrive strictly in order: `index`
-must equal the first unanswered index, otherwise 409 with
-`{"detail": {"message": "index mismatch", "expected_index": N}}` and nothing
-recorded — a duplicate submit can neither overwrite a stored answer nor
-create a second Attempt row. On the final (33rd) answer the exam finalizes
-and the response is instead:
-```
-{"finished": true, "score": 20, "passed": true, "pass_mark": 17,
- "question_count": 33,
- "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
-```
+is NOT recorded), is 410. Any index may be answered, in any order; a new
+answer replaces that index's stored answer and its one `Attempt` row (see
+`backend.core.exam.save_exam_answer`). Answering the last question does not
+finish the exam. The response is `{"session_id": 7, "answers": {"0": 2, ...}}`.
 
 `GET /review` (issue #22): step-through-mistakes for the user's most recent
 *finished* exam (same "most recent finished" lookup as `GET /state`'s
@@ -101,8 +94,7 @@ from backend.core.exam import (
     get_in_progress_session,
     get_missed_review_questions,
     is_expired,
-    needs_finalize,
-    record_exam_answer,
+    save_exam_answer,
 )
 from backend.core.explanations import explanation_lang, get_explanation
 from backend.core.models import ExamSession, Question, User
@@ -112,6 +104,7 @@ router = APIRouter(prefix="/api/exam")
 
 
 async def _session_envelope(session: AsyncSession, exam_session: ExamSession, index: int) -> dict:
+    index = min(index, EXAM_QUESTION_COUNT - 1)  # all answered: stay on the last question
     question = await session.get(Question, exam_session.question_ids[index])
     perm = generate_perm(question.options)
     return {
@@ -149,7 +142,7 @@ async def start_exam(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if needs_finalize(existing, now):
+        if is_expired(existing, now):
             await finalize_exam(session, existing, now)
         else:
             return await _session_envelope(session, existing, first_unanswered_index(existing))
@@ -176,11 +169,11 @@ async def get_exam_state(
     now = datetime.now(tz=UTC)
     existing = await get_in_progress_session(session, user.id)
     if existing is not None:
-        if not needs_finalize(existing, now):
+        if not is_expired(existing, now):
             return await _session_envelope(session, existing, first_unanswered_index(existing))
-        # Expired (or defensively, fully answered) but not yet finalized:
-        # finalize here so the timeout result is reachable over REST — the
-        # finalized session becomes the most recent finished one below.
+        # Expired but not yet finalized: finalize here so the timeout result
+        # is reachable over REST — the finalized session becomes the most
+        # recent finished one below.
         await finalize_exam(session, existing, now)
 
     last = await session.scalar(
@@ -220,22 +213,8 @@ async def submit_exam_answer(
         await finalize_exam(session, exam_session, now)
         raise HTTPException(status_code=410, detail="exam expired")
 
-    # Answers must arrive strictly in order: a retry of an already-answered
-    # index (or a stale/skipping client) must neither overwrite the stored
-    # answer nor record a duplicate Attempt. The detail carries the expected
-    # index so a confused client can resync.
-    outcome = await record_exam_answer(session, exam_session, body.index, body.chosen_index)
-    if not outcome.accepted:
-        raise HTTPException(
-            status_code=409,
-            detail={"message": "index mismatch", "expected_index": outcome.expected_index},
-        )
-
-    next_index = first_unanswered_index(exam_session)
-    if next_index >= EXAM_QUESTION_COUNT:
-        result = await finalize_exam(session, exam_session, now)
-        return _result_payload(result)
-    return await _session_envelope(session, exam_session, next_index)
+    await save_exam_answer(session, exam_session, body.index, body.chosen_index)
+    return {"session_id": exam_session.id, "answers": exam_session.answers}
 
 
 @router.get("/review")

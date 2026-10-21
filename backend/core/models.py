@@ -154,10 +154,17 @@ class Attempt(Base):
     """One answered question (design §5).
 
     ``mode`` is ``"practice"`` for this issue; exam mode (issue #9) reuses the
-    same table with ``mode="exam"``, no schema change needed.
+    same table with ``mode="exam"``. An exam attempt also carries its
+    ``exam_session_id``: there is one row per exam question, and a changed
+    exam answer updates that row in place.
     """
 
     __tablename__ = "attempts"
+    __table_args__ = (
+        UniqueConstraint(
+            "exam_session_id", "question_id", name="uq_attempts_exam_session_question"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
@@ -171,6 +178,10 @@ class Attempt(Base):
     is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
     answered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )
+    # NULL for practice and for exam attempts saved before this column existed.
+    exam_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("exam_sessions.id", ondelete="SET NULL"), nullable=True
     )
 
 

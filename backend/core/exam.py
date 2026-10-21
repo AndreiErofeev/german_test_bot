@@ -14,7 +14,7 @@ import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.i18n import t
@@ -99,11 +99,10 @@ def is_expired(exam_session: ExamSession, now: datetime) -> bool:
 
 
 def needs_finalize(exam_session: ExamSession, now: datetime) -> bool:
-    """True when an in-progress exam must be finalized before being resumed
-    or reported: past its time limit, or (defensively) already fully
-    answered but not yet marked finished. Shared by the bot flow and the
-    Mini App API, both of which check this before resuming/reading a
-    session.
+    """True when the bot must finalize an in-progress exam before resuming
+    it: past its time limit, or already fully answered but not yet marked
+    finished. The Mini App API checks only `is_expired`: there a fully
+    answered exam stays open until the user taps Finish exam.
     """
     return is_expired(exam_session, now) or len(exam_session.answers) >= EXAM_QUESTION_COUNT
 
@@ -146,16 +145,13 @@ class AnswerOutcome:
 async def record_exam_answer(
     session: AsyncSession, exam_session: ExamSession, index: int, chosen_index: int
 ) -> AnswerOutcome:
-    """Guard-and-record a single exam answer (issue #1/#12): refuses unless
-    `index` is exactly the next unanswered index and `chosen_index` is a
-    valid option (0-3), so neither a stale keyboard tap nor a forged/guessed
-    index can overwrite a stored answer, duplicate an `Attempt` row, or
-    index out of range into `question_ids`. Shared by the bot handler and
-    the Mini App API so both enforce the same rule the same way.
+    """Guard-and-record one exam answer in order, for the bot (issue #1/#12).
 
-    On acceptance, mirrors the previously-duplicated recording logic: writes
-    `exam_session.answers[str(index)]`, adds an `Attempt(mode="exam")` row,
-    and commits.
+    Refuses unless `index` is exactly the next unanswered index and
+    `chosen_index` is a valid option (0-3), so neither a stale keyboard tap
+    nor a forged/guessed index can overwrite a stored answer or index out of
+    range into `question_ids`. On acceptance, stores the answer like
+    `save_exam_answer` and commits.
 
     Locks the session row first (re-reading ``answers``), so two concurrent
     submits are serialized: the second one sees the first one's answer.
@@ -164,22 +160,56 @@ async def record_exam_answer(
     expected_index = first_unanswered_index(exam_session)
     if index != expected_index or not (0 <= chosen_index <= 3):
         return AnswerOutcome(accepted=False, expected_index=expected_index)
+    await _store_answer(session, exam_session, index, chosen_index)
+    return AnswerOutcome(accepted=True, expected_index=expected_index)
 
+
+async def save_exam_answer(
+    session: AsyncSession, exam_session: ExamSession, index: int, chosen_index: int
+) -> None:
+    """Save or replace the answer to any question of the exam, for the Mini App.
+
+    Args:
+        exam_session: an unfinished session of the caller.
+        index: exam index 0-32, in any order.
+        chosen_index: catalog option index 0-3.
+
+    Locks the session row first, like `record_exam_answer`, so concurrent
+    submits neither lose an answer nor store two for one index.
+    """
+    await session.refresh(exam_session, with_for_update=True)
+    await _store_answer(session, exam_session, index, chosen_index)
+
+
+async def _store_answer(
+    session: AsyncSession, exam_session: ExamSession, index: int, chosen_index: int
+) -> None:
+    """Write `answers[index]` and its one `Attempt(mode="exam")` row, then commit.
+
+    The caller holds the session row lock. A changed answer updates the
+    existing Attempt in place (unique per exam session and question).
+    """
     question = await session.get(Question, exam_session.question_ids[index])
     answers = dict(exam_session.answers)
     answers[str(index)] = chosen_index
     exam_session.answers = answers  # reassign (not mutate) so SQLAlchemy sees the change
-    session.add(
-        Attempt(
+    attempt = await session.scalar(
+        select(Attempt).where(
+            Attempt.exam_session_id == exam_session.id, Attempt.question_id == question.id
+        )
+    )
+    if attempt is None:
+        attempt = Attempt(
             user_id=exam_session.user_id,
             question_id=question.id,
             mode="exam",
-            chosen_option=chosen_index,
-            is_correct=chosen_index == question.correct_index,
+            exam_session_id=exam_session.id,
         )
-    )
+        session.add(attempt)
+    attempt.chosen_option = chosen_index
+    attempt.is_correct = chosen_index == question.correct_index
+    attempt.answered_at = func.now()
     await session.commit()
-    return AnswerOutcome(accepted=True, expected_index=expected_index)
 
 
 async def finalize_exam(

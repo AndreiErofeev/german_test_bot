@@ -413,9 +413,7 @@ async def test_exam_answer_records_attempt_with_no_srs_row(
     )
 
     assert response.status_code == 200
-    body = response.json()
-    assert body["active"] is True
-    assert body["current_index"] == 1
+    assert response.json() == {"session_id": exam_session.id, "answers": {"0": 0}}
 
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 1
@@ -464,41 +462,7 @@ async def test_exam_answer_leaves_the_practice_streak_and_circles_unchanged(
     assert (row["streak"], row["last_wrong"]) == (2, False)
 
 
-async def test_exam_answer_duplicate_index_is_409_and_not_rerecorded(
-    app, client, db_session, db_sessionmaker, fake_bot_token
-):
-    """A retry (or stale client) resubmitting an already-answered index must
-    not overwrite the stored answer or record a duplicate Attempt row - the
-    409 carries the expected index so a confused client can resync.
-    """
-    _override_session(app, db_sessionmaker)
-    questions = await _seed_pool(db_session)
-    user = await _seed_user(db_session, AUTH_TG_ID)
-    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
-
-    first = await client.post(
-        "/api/exam/answer",
-        json={"session_id": exam_session.id, "index": 0, "chosen_index": 0},
-        headers=_auth_headers(AUTH_TG_ID),
-    )
-    assert first.status_code == 200
-
-    retry = await client.post(
-        "/api/exam/answer",
-        json={"session_id": exam_session.id, "index": 0, "chosen_index": 1},
-        headers=_auth_headers(AUTH_TG_ID),
-    )
-
-    assert retry.status_code == 409
-    assert retry.json()["detail"] == {"message": "index mismatch", "expected_index": 1}
-
-    attempts = (await db_session.execute(select(Attempt))).scalars().all()
-    assert len(attempts) == 1  # only the first submit recorded
-    await db_session.refresh(exam_session)
-    assert exam_session.answers == {"0": 0}  # original answer unchanged
-
-
-async def test_exam_answer_out_of_order_future_index_is_409(
+async def test_exam_answer_change_overwrites_the_answer_and_keeps_one_attempt(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
@@ -506,19 +470,46 @@ async def test_exam_answer_out_of_order_future_index_is_409(
     user = await _seed_user(db_session, AUTH_TG_ID)
     exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
 
-    response = await client.post(
-        "/api/exam/answer",
-        json={"session_id": exam_session.id, "index": 5, "chosen_index": 0},
-        headers=_auth_headers(AUTH_TG_ID),
-    )
+    def submit(chosen_index: int):
+        return client.post(
+            "/api/exam/answer",
+            json={"session_id": exam_session.id, "index": 0, "chosen_index": chosen_index},
+            headers=_auth_headers(AUTH_TG_ID),
+        )
 
-    assert response.status_code == 409
-    assert response.json()["detail"] == {"message": "index mismatch", "expected_index": 0}
+    assert (await submit(0)).status_code == 200
+    changed = await submit(2)
 
-    await db_session.refresh(exam_session)
-    assert exam_session.answers == {}
+    assert changed.status_code == 200
+    assert changed.json()["answers"] == {"0": 2}
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
-    assert attempts == []
+    assert len(attempts) == 1
+    assert (attempts[0].chosen_option, attempts[0].is_correct) == (2, False)
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"0": 2}
+
+
+async def test_exam_answer_out_of_order_indices_are_saved(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    for index in (5, 2):
+        response = await client.post(
+            "/api/exam/answer",
+            json={"session_id": exam_session.id, "index": index, "chosen_index": 1},
+            headers=_auth_headers(AUTH_TG_ID),
+        )
+        assert response.status_code == 200
+
+    assert response.json()["answers"] == {"5": 1, "2": 1}
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"5": 1, "2": 1}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert sorted(a.question_id for a in attempts) == [questions[2].id, questions[5].id]
 
 
 async def test_exam_answer_never_includes_translation_even_when_user_prefers_one(
@@ -533,15 +524,9 @@ async def test_exam_answer_never_includes_translation_even_when_user_prefers_one
     )
     await db_session.commit()
     user = await _seed_user(db_session, AUTH_TG_ID, translation_lang="ru", show_translations=True)
-    exam_session = await _make_exam_session(
-        db_session, user, [q.id for q in questions], {"0": 0}
-    )
+    await _make_exam_session(db_session, user, [q.id for q in questions], {"0": 0})
 
-    response = await client.post(
-        "/api/exam/answer",
-        json={"session_id": exam_session.id, "index": 1, "chosen_index": 0},
-        headers=_auth_headers(AUTH_TG_ID),
-    )
+    response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
 
     assert response.json()["question"]["translation"] is None
 
@@ -614,14 +599,13 @@ async def test_exam_answer_422_for_out_of_range_chosen_index(
     assert response.status_code == 422
 
 
-async def test_exam_answer_on_final_question_finalizes_and_returns_result(
+async def test_exam_answer_on_the_last_question_does_not_finish_the_exam(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
     questions = await _seed_pool(db_session)
     user = await _seed_user(db_session, AUTH_TG_ID)
     question_ids = [q.id for q in questions]
-    # 0..31 already answered correctly (correct_index=0); only the last is left
     answers = {str(i): 0 for i in range(EXAM_QUESTION_COUNT - 1)}
     exam_session = await _make_exam_session(db_session, user, question_ids, answers)
 
@@ -636,19 +620,11 @@ async def test_exam_answer_on_final_question_finalizes_and_returns_result(
     )
 
     assert response.status_code == 200
-    body = response.json()
-    assert body == {
-        "finished": True,
-        "score": EXAM_QUESTION_COUNT,
-        "passed": True,
-        "pass_mark": EXAM_PASS_MARK,
-        "question_count": EXAM_QUESTION_COUNT,
-        "weakest": [],
-    }
-
+    assert len(response.json()["answers"]) == EXAM_QUESTION_COUNT
     await db_session.refresh(exam_session)
-    assert exam_session.finished_at is not None
-    assert exam_session.score == EXAM_QUESTION_COUNT
+    assert exam_session.finished_at is None
+    state = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
+    assert state.json()["active"] is True
 
 
 # --- GET /api/exam/review (issue #22) ---------------------------------------------
@@ -881,3 +857,25 @@ async def test_exam_answer_two_concurrent_submits_of_one_index_store_one_answer(
     assert len(attempts) == 1
     await db_session.refresh(exam_session)
     assert exam_session.answers == {"0": attempts[0].chosen_option}
+
+
+async def test_exam_answer_concurrent_submits_of_different_indices_keep_both(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+
+    def submit(index: int):
+        return client.post(
+            "/api/exam/answer",
+            json={"session_id": exam_session.id, "index": index, "chosen_index": 3},
+            headers=_auth_headers(AUTH_TG_ID),
+        )
+
+    responses = await asyncio.gather(submit(3), submit(7))
+
+    assert [r.status_code for r in responses] == [200, 200]
+    await db_session.refresh(exam_session)
+    assert exam_session.answers == {"3": 3, "7": 3}
