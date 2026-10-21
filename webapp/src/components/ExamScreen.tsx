@@ -393,9 +393,6 @@ export function ExamScreen({
           <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
             {strings.examPreviousButton}
           </button>
-          <span className="exam-nav__position">
-            {index + 1} / {total}
-          </span>
           {isLast ? (
             <button
               className="btn btn--primary"

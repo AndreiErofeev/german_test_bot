@@ -274,7 +274,6 @@ describe("ExamScreen", () => {
 
     render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 2 / 33")).toBeInTheDocument());
-    expect(screen.getByText("2 / 33")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(screen.getByText("Frage 1?")).toBeInTheDocument();
@@ -291,6 +290,25 @@ describe("ExamScreen", () => {
     ]);
     expect(pressed("C")).toBe("true");
     expect(screen.getByText("1 answered")).toBeInTheDocument();
+    expect(submitExamAnswer).not.toHaveBeenCalled();
+  });
+
+  it("after Previous and Next out of order without answering, back on question 1 the header names it and there is no bottom counter", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Question 1 / 33")).toBeInTheDocument());
+    const tap = (name: string, times: number) => {
+      for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole("button", { name }));
+    };
+    tap("Next", 6);
+    tap("Previous", 3);
+    tap("Next", 2);
+    tap("Previous", 5);
+
+    expect(screen.getByText("Question 1 / 33")).toBeInTheDocument();
+    expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+    expect(document.querySelector(".exam-nav")?.textContent).not.toMatch(/\d+ \/ 33/);
     expect(submitExamAnswer).not.toHaveBeenCalled();
   });
 

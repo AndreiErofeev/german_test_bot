@@ -98,7 +98,19 @@ test.describe("exam", () => {
     await page.getByRole("button", { name: "Exam", exact: true }).click();
     await page.getByRole("button", { name: "Start exam" }).click();
     await expect(page.getByText("Question 1 / 33")).toBeVisible();
-    for (let i = 0; i < 32; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+
+    // Out of order without answering, then back to question 1: the header
+    // names question 1 and there is no second counter to disagree with it.
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    const previous = page.getByRole("button", { name: "Previous" });
+    for (let i = 0; i < 6; i++) await next.click();
+    for (let i = 0; i < 3; i++) await previous.click();
+    for (let i = 0; i < 2; i++) await next.click();
+    for (let i = 0; i < 5; i++) await previous.click();
+    await expect(page.getByText("Question 1 / 33")).toBeVisible();
+    await expect(page.locator(".exam-nav")).not.toContainText("/ 33");
+
+    for (let i = 0; i < 32; i++) await next.click();
 
     await page.getByRole("button", { name: "Finish exam" }).click();
     const dialog = page.getByRole("dialog");
