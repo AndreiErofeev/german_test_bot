@@ -658,7 +658,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examSubmitConfirm: "Sınavı bitirmek istiyor musunuz? Tüm soruları cevaplamadınız.",
     examYesButton: "Evet",
     examNoButton: "Hayır",
-    examBackToReviewButton: "İncelemeye dön",
+    examBackToReviewButton: "Genel bakışa dönün",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
     feedbackPlaceholder: "Bize ne iletmek istersiniz?",
