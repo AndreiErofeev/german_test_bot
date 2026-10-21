@@ -14,12 +14,13 @@ flowchart TD
     H --> P["Practice<br/>feedback and progress circles after each answer<br/>wrong answers auto-saved (setting)<br/>never ends: when nothing is new or due, serves the other questions"]
     H --> D["Reviews due<br/>list, then due-only practice (ends when none is due)"]
     H --> E["Exam<br/>33 questions (30 general + 3 Land)<br/>60 min, no feedback, no circles"]
-    E --- EM["Mini App exam: introduction, then Start exam<br/>Previous and Next browse; a tap saves the answer and stays<br/>answers can be changed; option order stays the same<br/>Back asks to leave; the timer keeps running<br/>Bot exam: questions in order, no going back"]
+    E --- EM["Mini App exam: introduction, then Start exam<br/>Previous and Next browse; a tap saves the answer and stays<br/>answers can be changed; option order stays the same<br/>Next on question 33 opens the review screen<br/>Back asks to leave; the timer keeps running<br/>Bot exam: questions in order, no going back"]
+    EM --> RV["Mini App review screen<br/>33 rows: number, German preview, answered or Not answered<br/>a tap on a row opens that question<br/>after it, each question shows Back to review<br/>(kept on the device per exam, also after Leave and resume)<br/>Back asks to leave"]
     H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
 
     P --> SRS[("SRS update + practice attempt")]
     D --> SRS
-    E -->|"Finish exam (asks first when questions are unanswered) or 60 min over"| R{"17 or more correct?<br/>last saved answer counts, unanswered is wrong"}
+    E -->|"Mini App Submit (asks first when questions are unanswered), bot last answer, or 60 min over"| R{"17 or more correct?<br/>last saved answer counts, unanswered is wrong"}
     R -->|yes| Pass["Passed + missed list"]
     R -->|no| Fail["Failed + missed list"]
     E --> A[("Exam attempts only: no SRS, streak or circle change<br/>not Seen, not explored<br/>one per exam question; a changed answer updates it")]
