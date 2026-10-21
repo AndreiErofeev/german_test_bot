@@ -1382,11 +1382,12 @@ button.home__circle {
   color: #ff3b30;
 }
 
-/* Previous · Next, kept in view at the bottom of the screen. */
+/* Previous · Next (and Back to review), kept in view at the bottom of the screen. */
 .exam-nav {
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1411,9 +1412,13 @@ button.home__circle {
   gap: 10px;
   width: 100%;
   padding: 10px 12px;
+  border: none;
   border-radius: 12px;
   background: var(--c-surface);
   color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .exam-overview__number {
@@ -1453,6 +1458,11 @@ button.home__circle {
 
 .exam-overview .exam-nav .btn {
   flex: 1;
+}
+
+/* Below Previous · Next, inside the bar that stays in view. */
+.exam-nav__back-to-review {
+  flex-basis: 100%;
 }
 
 /* Confirmation dialogs (leave, finish with unanswered questions). */

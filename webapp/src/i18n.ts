@@ -100,6 +100,7 @@ export interface Strings {
   examSubmitConfirm: string;
   examYesButton: string;
   examNoButton: string;
+  examBackToReviewButton: string;
   // Exam introduction: the three numbers under the title
   examIntroTitle: string;
   examStatQuestions: string;
@@ -255,6 +256,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examSubmitConfirm: "Möchtest du die Prüfung beenden? Du hast nicht alle Fragen beantwortet.",
     examYesButton: "Ja",
     examNoButton: "Nein",
+    examBackToReviewButton: "Zurück zur Übersicht",
     feedbackLinkLabel: "Feedback geben",
     feedbackTitle: "Dein Feedback",
     feedbackPlaceholder: "Was möchtest du uns mitteilen?",
@@ -386,6 +388,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examSubmitConfirm: "Do you want to finish the test? You have not answered all questions.",
     examYesButton: "Yes",
     examNoButton: "No",
+    examBackToReviewButton: "Back to review",
     feedbackLinkLabel: "Send feedback",
     feedbackTitle: "Your feedback",
     feedbackPlaceholder: "What would you like to tell us?",
@@ -518,6 +521,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examSubmitConfirm: "Завершить экзамен? Вы ответили не на все вопросы.",
     examYesButton: "Да",
     examNoButton: "Нет",
+    examBackToReviewButton: "Назад к обзору",
     feedbackLinkLabel: "Оставить отзыв",
     feedbackTitle: "Ваш отзыв",
     feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
@@ -649,6 +653,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examSubmitConfirm: "Sınavı bitirmek istiyor musunuz? Tüm soruları cevaplamadınız.",
     examYesButton: "Evet",
     examNoButton: "Hayır",
+    examBackToReviewButton: "İncelemeye dön",
     feedbackLinkLabel: "Geri bildirim gönder",
     feedbackTitle: "Geri bildiriminiz",
     feedbackPlaceholder: "Bize ne iletmek istersiniz?",

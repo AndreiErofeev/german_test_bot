@@ -15,7 +15,8 @@ type ExamScreenState =
   | { status: "framing"; lastResult: ExamResultPayload | null }
   // `index`: the question on screen, which Previous/Next move freely.
   // `onReview`: the review screen (after question 33) is on screen instead.
-  | { status: "active"; data: ExamActiveState; index: number; onReview: boolean }
+  // `reviewReached`: the user has seen it; questions then offer Back to review.
+  | { status: "active"; data: ExamActiveState; index: number; onReview: boolean; reviewReached: boolean }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
   | { status: "error" };
@@ -95,7 +96,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index, onReview: false });
+          setState({ status: "active", data: response, index: response.current_index, onReview: false, reviewReached: false });
         } else if (response.last_result) {
           setState({ status: "result", result: response.last_result });
         } else {
@@ -111,7 +112,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index, onReview: false });
+          setState({ status: "active", data: response, index: response.current_index, onReview: false, reviewReached: false });
         } else {
           setState({ status: "framing", lastResult: response.last_result });
         }
@@ -123,7 +124,7 @@ export function ExamScreen({
     setStarting(true);
     startExam(initData)
       .then((data) => {
-        setState({ status: "active", data, index: data.current_index, onReview: false });
+        setState({ status: "active", data, index: data.current_index, onReview: false, reviewReached: false });
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -216,7 +217,7 @@ export function ExamScreen({
   }
 
   function openReview() {
-    setState((prev) => (prev.status === "active" ? { ...prev, onReview: true } : prev));
+    setState((prev) => (prev.status === "active" ? { ...prev, onReview: true, reviewReached: true } : prev));
   }
 
   function handleFinish() {
@@ -382,6 +383,7 @@ export function ExamScreen({
             strings={strings}
             submitDisabled={finishing || submitting}
             onSubmit={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
+            onOpen={goTo}
           />
           {submitConfirm}
         </div>
@@ -417,6 +419,11 @@ export function ExamScreen({
           <button className="btn btn--primary" onClick={() => (isLast ? openReview() : goTo(index + 1))}>
             {strings.nextButton}
           </button>
+          {state.reviewReached && (
+            <button className="btn exam-nav__back-to-review" onClick={openReview}>
+              {strings.examBackToReviewButton}
+            </button>
+          )}
         </div>
       </div>
     );
