@@ -127,20 +127,27 @@ export async function finishExam(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Exam", exact: true }).click();
   const framing = page.getByTestId("exam-framing");
   await expect(framing.or(page.locator(".exam-screen"))).toBeVisible();
-  if (await framing.isVisible()) await page.getByRole("button", { name: "Start" }).click();
-  for (let i = 0; i < 40; i++) {
-    const outcome = await Promise.race([
-      page.getByTestId("exam-result").waitFor({ state: "visible" }).then(() => "result" as const),
-      page
-        .locator(".option-button:not([disabled])")
-        .first()
-        .waitFor({ state: "visible" })
-        .then(() => "question" as const),
-    ]);
-    if (outcome === "result") return;
-    await page.locator(".option-button").first().click();
+  if (await framing.isVisible()) await page.getByRole("button", { name: "Start exam" }).click();
+  await answerThroughExam(page);
+  await page.getByRole("button", { name: "Finish exam" }).click();
+  await expect(page.getByTestId("exam-result")).toBeVisible();
+}
+
+// From the question on screen to the last one: picks the first option where
+// none is saved yet, then taps Next. Stops on question 33, answered.
+export async function answerThroughExam(page: Page): Promise<void> {
+  for (let i = 0; i < 33; i++) {
+    const options = page.locator(".option-button");
+    await expect(options).toHaveCount(4);
+    if ((await page.locator('.option-button[aria-pressed="true"]').count()) === 0) {
+      await options.first().click();
+      await expect(options.first()).toHaveAttribute("aria-pressed", "true");
+    }
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    if (!(await next.isVisible())) return;
+    await next.click();
   }
-  throw new Error("exam did not finish");
+  throw new Error("exam has more than 33 questions");
 }
 
 // Telegram theme colours that must not show on a coloured page: the
