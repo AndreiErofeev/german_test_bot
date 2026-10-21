@@ -879,3 +879,123 @@ async def test_exam_answer_concurrent_submits_of_different_indices_keep_both(
     assert [r.status_code for r in responses] == [200, 200]
     await db_session.refresh(exam_session)
     assert exam_session.answers == {"3": 3, "7": 3}
+
+
+# --- POST /api/exam/finish ---------------------------------------------------------
+
+
+async def test_exam_finish_scores_the_last_saved_answers_and_unanswered_as_wrong(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    # 0..17 answered correctly (correct_index=0), 18..32 unanswered.
+    answers = {str(i): 0 for i in range(18)}
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], answers)
+    # Change two answers to wrong ones: the last saved answer counts.
+    for index in (0, 1):
+        changed = await client.post(
+            "/api/exam/answer",
+            json={"session_id": exam_session.id, "index": index, "chosen_index": 3},
+            headers=_auth_headers(AUTH_TG_ID),
+        )
+        assert changed.status_code == 200
+
+    response = await client.post(
+        "/api/exam/finish",
+        json={"session_id": exam_session.id},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["finished"], body["score"], body["passed"]) == (True, 16, False)
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+    assert exam_session.score == 16
+    state = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
+    assert state.json()["active"] is False
+
+
+async def test_exam_finish_404_for_someone_elses_session(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    other = await _seed_user(db_session, AUTH_TG_ID + 1)
+    exam_session = await _make_exam_session(db_session, other, [q.id for q in questions], {})
+
+    response = await client.post(
+        "/api/exam/finish",
+        json={"session_id": exam_session.id},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert response.status_code == 404
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is None
+
+
+async def test_exam_finish_on_an_already_finished_session_is_410(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_finished_exam_session(
+        db_session, user, [q.id for q in questions], {}, score=0, passed=False
+    )
+
+    response = await client.post(
+        "/api/exam/finish",
+        json={"session_id": exam_session.id},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert response.status_code == 410
+
+
+async def test_exam_finish_on_an_expired_session_returns_the_result(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    started = datetime.now(tz=UTC) - timedelta(minutes=61)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in questions], {"0": 0}, started_at=started
+    )
+
+    response = await client.post(
+        "/api/exam/finish",
+        json={"session_id": exam_session.id},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["score"] == 1
+    await db_session.refresh(exam_session)
+    assert exam_session.finished_at is not None
+
+
+async def test_save_exam_answer_refuses_a_session_finished_after_it_was_loaded(
+    db_session, db_sessionmaker
+):
+    from backend.core.exam import save_exam_answer
+
+    questions = await _seed_pool(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    exam_session = await _make_exam_session(db_session, user, [q.id for q in questions], {})
+    async with db_sessionmaker() as other:
+        finished_elsewhere = await other.get(ExamSession, exam_session.id)
+        finished_elsewhere.finished_at = datetime.now(tz=UTC)
+        await other.commit()
+
+    saved = await save_exam_answer(db_session, exam_session, 0, 0)
+
+    assert saved is False
+    assert exam_session.answers == {}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []

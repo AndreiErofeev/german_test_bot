@@ -37,7 +37,7 @@ place.
 {"active": false, "last_result": {...} | null}
 ```
 where `last_result` is the structured result of the user's most recent
-finished exam (same shape as the 33rd-answer response below; `null` if they
+finished exam (same shape as the `POST /finish` response below; `null` if they
 never finished one). An in-progress session found expired is finalized as a
 side effect and surfaced the same way — never returned as active. This is
 how the client renders the timeout result screen: countdown hits zero or a
@@ -52,6 +52,16 @@ is NOT recorded), is 410. Any index may be answered, in any order; a new
 answer replaces that index's stored answer and its one `Attempt` row (see
 `backend.core.exam.save_exam_answer`). Answering the last question does not
 finish the exam. The response is `{"session_id": 7, "answers": {"0": 2, ...}}`.
+
+`POST /finish` body: `{"session_id"}`. Scores the last saved answer per
+question (unanswered = wrong), finishes the exam and returns the result:
+```
+{"finished": true, "score": 20, "passed": true, "pass_mark": 17,
+ "question_count": 33,
+ "weakest": [{"scope": "general", "catalog_number": 12, "topic": null}, ...]}
+```
+404 like `POST /answer`; 410 when the exam is already finished. An expired
+exam is finished the same way (its result is returned).
 
 `GET /review` (issue #22): step-through-mistakes for the user's most recent
 *finished* exam (same "most recent finished" lookup as `GET /state`'s
@@ -213,8 +223,30 @@ async def submit_exam_answer(
         await finalize_exam(session, exam_session, now)
         raise HTTPException(status_code=410, detail="exam expired")
 
-    await save_exam_answer(session, exam_session, body.index, body.chosen_index)
+    if not await save_exam_answer(session, exam_session, body.index, body.chosen_index):
+        raise HTTPException(status_code=410, detail="exam already finished")
     return {"session_id": exam_session.id, "answers": exam_session.answers}
+
+
+class ExamFinishRequest(BaseModel):
+    session_id: int
+
+
+@router.post("/finish")
+async def finish_exam(
+    body: ExamFinishRequest,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    # The row lock waits for an answer still being saved, so the score
+    # uses the last saved answer per question.
+    exam_session = await session.get(ExamSession, body.session_id, with_for_update=True)
+    if exam_session is None or exam_session.user_id != user.id:
+        raise HTTPException(status_code=404, detail="exam session not found")
+    if exam_session.finished_at is not None:
+        raise HTTPException(status_code=410, detail="exam already finished")
+    result = await finalize_exam(session, exam_session, datetime.now(tz=UTC))
+    return _result_payload(result)
 
 
 @router.get("/review")

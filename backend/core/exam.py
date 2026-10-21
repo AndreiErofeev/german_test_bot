@@ -166,7 +166,7 @@ async def record_exam_answer(
 
 async def save_exam_answer(
     session: AsyncSession, exam_session: ExamSession, index: int, chosen_index: int
-) -> None:
+) -> bool:
     """Save or replace the answer to any question of the exam, for the Mini App.
 
     Args:
@@ -175,10 +175,14 @@ async def save_exam_answer(
         chosen_index: catalog option index 0-3.
 
     Locks the session row first, like `record_exam_answer`, so concurrent
-    submits neither lose an answer nor store two for one index.
+    submits neither lose an answer nor store two for one index. Returns
+    False, and saves nothing, when the exam was finished in the meantime.
     """
     await session.refresh(exam_session, with_for_update=True)
+    if exam_session.finished_at is not None:
+        return False
     await _store_answer(session, exam_session, index, chosen_index)
+    return True
 
 
 async def _store_answer(
