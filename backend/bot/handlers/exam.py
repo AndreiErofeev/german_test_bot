@@ -485,8 +485,13 @@ async def handle_exam_answer(callback: CallbackQuery, session: AsyncSession, bot
                     bot, callback.message.chat.id, session, exam_session, now, ui_lang
                 )
             else:
+                # Not index + 1: the Mini App may have answered later ones.
                 await _send_exam_question(
-                    callback.message, session, exam_session, index + 1, ui_lang
+                    callback.message,
+                    session,
+                    exam_session,
+                    first_unanswered_index(exam_session),
+                    ui_lang,
                 )
         else:
             # Answered elsewhere already (QA 2026-10-02 #6a).

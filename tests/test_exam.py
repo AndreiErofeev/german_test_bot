@@ -975,6 +975,30 @@ async def test_exam_answer_gives_no_feedback_and_advances(db_session, db_session
     await bot.session.close()
 
 
+async def test_exam_answer_skips_questions_already_answered_in_the_mini_app(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    question_ids = [q.id for q in general] + [q.id for q in state]
+    # Indices 1 and 2 were answered out of order in the Mini App.
+    exam_session = await _make_exam_session(db_session, user, question_ids, {"1": 0, "2": 0})
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"exam:{exam_session.id}:0:0", text="..."
+        ),
+    )
+
+    sent = [c for c in bot.session.calls if isinstance(c, SendMessage)]
+    assert len(sent) == 1
+    assert "Frage 4/33" in sent[0].text
+    await bot.session.close()
+
+
 async def test_answering_all_questions_finalizes_and_sends_result_card(db_session, db_sessionmaker):
     general, state = await _seed_pool(db_session)
     user = await _seed_user(db_session)
