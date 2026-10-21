@@ -7,6 +7,7 @@ import { ExamProgress } from "./ExamProgress";
 import { ExamReview } from "./ExamReview";
 import { OptionList } from "./OptionList";
 import { QuestionCard } from "./QuestionCard";
+import { useBackButton } from "../useBackButton";
 
 type ExamScreenState =
   | { status: "loading" }
@@ -27,15 +28,19 @@ type ExamScreenState =
 // question) POSTs /finish, after a confirm when questions are unanswered.
 // The countdown to `expires_at` is display only; the server's `is_expired`
 // is authoritative. A 410 (finished/expired) from /answer or /finish, or the
-// local countdown hitting zero, resync via GET /state. The framing keeps GET /state's `last_result`
-// (issue #26) so a user who left the result screen can reopen it - and its
-// review - without starting a new exam.
+// local countdown hitting zero, resync via GET /state. The framing keeps
+// GET /state's `last_result` (issue #26) so a user who left the result
+// screen can reopen it - and its review - without starting a new exam.
+// Telegram Back leaves at once, except in an active exam, where it asks
+// first; leaving never finishes the exam, so its timer keeps running.
 export function ExamScreen({
   initData,
   uiLang,
+  onExit,
 }: {
   initData: string;
   uiLang: string | null;
+  onExit: () => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<ExamScreenState>({ status: "loading" });
@@ -43,6 +48,8 @@ export function ExamScreen({
   const [starting, setStarting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  // Leave confirmation: Telegram Back during an active exam asks first.
+  const [leaving, setLeaving] = useState(false);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
   // The review renders on top of the result screen; Telegram's Back button
   // leaves the whole exam flow, not just the review.
@@ -55,6 +62,18 @@ export function ExamScreen({
   // expires_at, not once per tick - a client clock ahead of the server's
   // would otherwise resync at 1 Hz for the whole skew window.
   const zeroSyncRef = useRef<string | null>(null);
+
+  // One stable handler, so Telegram's button is not re-registered on every
+  // answer; it reads the current screen through the ref.
+  const backRef = useRef<() => void>(() => {});
+  backRef.current = () => {
+    if (leaving) setLeaving(false);
+    else if (confirmFinish) setConfirmFinish(false);
+    else if (state.status === "active") setLeaving(true);
+    else onExit();
+  };
+  const onBack = useCallback(() => backRef.current(), []);
+  const hasNativeBack = useBackButton(onBack);
 
   const syncFromServer = useCallback(() => {
     fetchExamState(initData)
@@ -190,192 +209,215 @@ export function ExamScreen({
       .finally(() => setFinishing(false));
   }
 
-  if (state.status === "loading") {
-    return <div className="notice">{strings.loading}</div>;
-  }
-
-  if (state.status === "framing") {
-    const { lastResult } = state;
-    const stats: [number, string][] = [
-      [33, strings.examStatQuestions],
-      [60, strings.examStatMinutes],
-      [17, strings.examStatToPass],
-    ];
-    return (
-      <div className="exam-intro" data-testid="exam-framing">
-        <p className="exam-intro__eyebrow">{strings.examFramingTitle}</p>
-        <h1 className="exam-intro__title">{strings.examIntroTitle}</h1>
-        <div className="exam-intro__stats">
-          {stats.map(([value, label]) => (
-            <div className="exam-intro__stat" data-testid="exam-intro-stat" key={label}>
-              <span className="exam-intro__stat-value">{value}</span>
-              <span className="exam-intro__stat-label">{label}</span>
-            </div>
-          ))}
-        </div>
-        <ul className="exam-intro__rules">
-          {strings.examFramingRules.split("\n").map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-        {/* Disabled while Start is in flight: its resolve would otherwise
-            pull the user out of the reopened result (or its review). */}
-        {lastResult && (
-          <button
-            className="btn"
-            onClick={() => setState({ status: "result", result: lastResult })}
-            disabled={starting}
-          >
-            {strings.examLastResultButton}
-          </button>
-        )}
-        <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
-          {strings.examStartButton}
-        </button>
-      </div>
-    );
-  }
-
-  if (state.status === "onboarding_required") {
-    return (
-      <div className="notice" data-testid="exam-onboarding-required">
-        <p className="notice__title">{strings.examOnboardingTitle}</p>
-        <p className="notice__body">{strings.examOnboardingBody}</p>
-      </div>
-    );
-  }
-
-  if (state.status === "error") {
-    return (
-      <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
-      </div>
-    );
-  }
-
-  if (state.status === "result") {
-    const { result } = state;
-
-    if (reviewing) {
-      return <ExamReview initData={initData} uiLang={uiLang} />;
+  function content() {
+    if (state.status === "loading") {
+      return <div className="notice">{strings.loading}</div>;
     }
 
-    // `weakest` is capped server-side; every question not scored is missed.
-    const notListed = result.question_count - result.score - result.weakest.length;
-    return (
-      <div className="exam-result" data-testid="exam-result">
-        <p className="notice__title">{strings.examResultTitle}</p>
-        <p className="exam-result__score">
-          {result.score}/{result.question_count}
-        </p>
-        <p className="exam-result__verdict">
-          {result.passed ? `✅ ${strings.examPassedLabel}` : `❌ ${strings.examFailedLabel}`}
-        </p>
-        <p className="exam-result__pass-mark">
-          {strings.examPassMarkLabel}: {result.pass_mark}/{result.question_count}
-        </p>
-        <section className="exam-result__weakest">
-          <h2 className="section-title">{strings.examWeakestTitle}</h2>
-          {result.weakest.length === 0 ? (
-            <p className="weakest__empty">{strings.examWeakestEmpty}</p>
-          ) : (
-            <ul className="weakest__list">
-              {result.weakest.map((item) => (
-                <li className="weakest__item" key={`${item.scope}-${item.catalog_number}`}>
-                  {item.topic ?? `${scopeLabel(item.scope, strings)} #${item.catalog_number}`}
-                </li>
-              ))}
-              {notListed > 0 && (
-                <li className="weakest__item">{strings.examMissedMoreFormat.replace("{count}", String(notListed))}</li>
-              )}
-            </ul>
+    if (state.status === "framing") {
+      const { lastResult } = state;
+      const stats: [number, string][] = [
+        [33, strings.examStatQuestions],
+        [60, strings.examStatMinutes],
+        [17, strings.examStatToPass],
+      ];
+      return (
+        <div className="exam-intro" data-testid="exam-framing">
+          <p className="exam-intro__eyebrow">{strings.examFramingTitle}</p>
+          <h1 className="exam-intro__title">{strings.examIntroTitle}</h1>
+          <div className="exam-intro__stats">
+            {stats.map(([value, label]) => (
+              <div className="exam-intro__stat" data-testid="exam-intro-stat" key={label}>
+                <span className="exam-intro__stat-value">{value}</span>
+                <span className="exam-intro__stat-label">{label}</span>
+              </div>
+            ))}
+          </div>
+          <ul className="exam-intro__rules">
+            {strings.examFramingRules.split("\n").map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+          {/* Disabled while Start is in flight: its resolve would otherwise
+              pull the user out of the reopened result (or its review). */}
+          {lastResult && (
+            <button
+              className="btn"
+              onClick={() => setState({ status: "result", result: lastResult })}
+              disabled={starting}
+            >
+              {strings.examLastResultButton}
+            </button>
           )}
-        </section>
-        {result.weakest.length > 0 && (
-          <button className="btn" onClick={() => setReviewing(true)}>
-            {strings.examReviewButton}
+          <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
+            {strings.examStartButton}
           </button>
+        </div>
+      );
+    }
+
+    if (state.status === "onboarding_required") {
+      return (
+        <div className="notice" data-testid="exam-onboarding-required">
+          <p className="notice__title">{strings.examOnboardingTitle}</p>
+          <p className="notice__body">{strings.examOnboardingBody}</p>
+        </div>
+      );
+    }
+
+    if (state.status === "error") {
+      return (
+        <div className="notice">
+          <p className="notice__title">{strings.errorTitle}</p>
+          <p className="notice__body">{strings.errorBody}</p>
+        </div>
+      );
+    }
+
+    if (state.status === "result") {
+      const { result } = state;
+
+      if (reviewing) {
+        return <ExamReview initData={initData} uiLang={uiLang} />;
+      }
+
+      // `weakest` is capped server-side; every question not scored is missed.
+      const notListed = result.question_count - result.score - result.weakest.length;
+      return (
+        <div className="exam-result" data-testid="exam-result">
+          <p className="notice__title">{strings.examResultTitle}</p>
+          <p className="exam-result__score">
+            {result.score}/{result.question_count}
+          </p>
+          <p className="exam-result__verdict">
+            {result.passed ? `✅ ${strings.examPassedLabel}` : `❌ ${strings.examFailedLabel}`}
+          </p>
+          <p className="exam-result__pass-mark">
+            {strings.examPassMarkLabel}: {result.pass_mark}/{result.question_count}
+          </p>
+          <section className="exam-result__weakest">
+            <h2 className="section-title">{strings.examWeakestTitle}</h2>
+            {result.weakest.length === 0 ? (
+              <p className="weakest__empty">{strings.examWeakestEmpty}</p>
+            ) : (
+              <ul className="weakest__list">
+                {result.weakest.map((item) => (
+                  <li className="weakest__item" key={`${item.scope}-${item.catalog_number}`}>
+                    {item.topic ?? `${scopeLabel(item.scope, strings)} #${item.catalog_number}`}
+                  </li>
+                ))}
+                {notListed > 0 && (
+                  <li className="weakest__item">{strings.examMissedMoreFormat.replace("{count}", String(notListed))}</li>
+                )}
+              </ul>
+            )}
+          </section>
+          {result.weakest.length > 0 && (
+            <button className="btn" onClick={() => setReviewing(true)}>
+              {strings.examReviewButton}
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    const { data, index } = state;
+    const total = data.question_count;
+    const question = data.questions[index];
+    const answered = Object.keys(data.answers).length;
+    const saved = data.answers[String(index)];
+    let firstUnanswered = -1;
+    for (let i = 0; i < total; i++) {
+      if (data.answers[String(i)] === undefined) {
+        firstUnanswered = i;
+        break;
+      }
+    }
+    const unanswered = total - answered;
+    const isLast = index === total - 1;
+    return (
+      <div className="exam-screen">
+        <ExamProgress
+          index={index}
+          answered={answered}
+          total={total}
+          timeLeft={formatCountdown(timeLeftMs)}
+          strings={strings}
+        />
+        <QuestionCard question={question} />
+        <OptionList
+          options={question.options}
+          disabled={submitting || finishing}
+          onSelect={(chosen) => handleSelect(index, chosen)}
+          selectedIndex={saved ?? null}
+        />
+        {saved === undefined ? (
+          <p className="exam-screen__note">{strings.examSelectHint}</p>
+        ) : (
+          <p className="exam-screen__note">{strings.examSavedNote}</p>
+        )}
+        {saved !== undefined && firstUnanswered !== -1 && firstUnanswered !== index && (
+          <button className="btn btn--text exam-screen__return" onClick={() => goTo(firstUnanswered)}>
+            {strings.examReturnFormat.replace("{n}", String(firstUnanswered + 1))}
+          </button>
+        )}
+        <div className="exam-nav">
+          <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
+            {strings.examPreviousButton}
+          </button>
+          <span className="exam-nav__position">
+            {index + 1} / {total}
+          </span>
+          {isLast ? (
+            <button
+              className="btn btn--primary"
+              onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
+              disabled={finishing}
+            >
+              {strings.examFinishButton}
+            </button>
+          ) : (
+            <button className="btn btn--primary" onClick={() => goTo(index + 1)}>
+              {strings.nextButton}
+            </button>
+          )}
+        </div>
+        {confirmFinish && (
+          <ConfirmDialog
+            body={
+              unanswered === 1
+                ? strings.examUnansweredConfirmOne
+                : strings.examUnansweredConfirmFormat.replace("{count}", String(unanswered))
+            }
+            cancelLabel={strings.examKeepButton}
+            confirmLabel={strings.examFinishButton}
+            onCancel={() => setConfirmFinish(false)}
+            onConfirm={handleFinish}
+          />
         )}
       </div>
     );
   }
 
-  const { data, index } = state;
-  const total = data.question_count;
-  const question = data.questions[index];
-  const answered = Object.keys(data.answers).length;
-  const saved = data.answers[String(index)];
-  let firstUnanswered = -1;
-  for (let i = 0; i < total; i++) {
-    if (data.answers[String(i)] === undefined) {
-      firstUnanswered = i;
-      break;
-    }
-  }
-  const unanswered = total - answered;
-  const isLast = index === total - 1;
   return (
-    <div className="exam-screen">
-      <ExamProgress
-        index={index}
-        answered={answered}
-        total={total}
-        timeLeft={formatCountdown(timeLeftMs)}
-        strings={strings}
-      />
-      <QuestionCard question={question} />
-      <OptionList
-        options={question.options}
-        disabled={submitting || finishing}
-        onSelect={(chosen) => handleSelect(index, chosen)}
-        selectedIndex={saved ?? null}
-      />
-      {saved === undefined ? (
-        <p className="exam-screen__note">{strings.examSelectHint}</p>
-      ) : (
-        <p className="exam-screen__note">{strings.examSavedNote}</p>
-      )}
-      {saved !== undefined && firstUnanswered !== -1 && firstUnanswered !== index && (
-        <button className="btn btn--text exam-screen__return" onClick={() => goTo(firstUnanswered)}>
-          {strings.examReturnFormat.replace("{n}", String(firstUnanswered + 1))}
+    <>
+      {!hasNativeBack && (
+        <button className="btn btn--text flow-back" onClick={onBack}>
+          {strings.backButton}
         </button>
       )}
-      <div className="exam-nav">
-        <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
-          {strings.examPreviousButton}
-        </button>
-        <span className="exam-nav__position">
-          {index + 1} / {total}
-        </span>
-        {isLast ? (
-          <button
-            className="btn btn--primary"
-            onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
-            disabled={finishing}
-          >
-            {strings.examFinishButton}
-          </button>
-        ) : (
-          <button className="btn btn--primary" onClick={() => goTo(index + 1)}>
-            {strings.nextButton}
-          </button>
-        )}
-      </div>
-      {confirmFinish && (
+      {content()}
+      {leaving && (
         <ConfirmDialog
-          body={
-            unanswered === 1
-              ? strings.examUnansweredConfirmOne
-              : strings.examUnansweredConfirmFormat.replace("{count}", String(unanswered))
-          }
+          title={strings.examLeaveTitle}
+          body={strings.examLeaveBody}
           cancelLabel={strings.examKeepButton}
-          confirmLabel={strings.examFinishButton}
-          onCancel={() => setConfirmFinish(false)}
-          onConfirm={handleFinish}
+          confirmLabel={strings.examLeaveButton}
+          onCancel={() => setLeaving(false)}
+          onConfirm={onExit}
         />
       )}
-    </div>
+    </>
   );
 }
 

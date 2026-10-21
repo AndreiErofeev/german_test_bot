@@ -139,8 +139,17 @@ export default function App() {
   }
 
   // Hooks run before any early return.
+  // The exam owns Back itself: during an active exam it asks before leaving.
   const hasNativeBack = useBackButton(
-    flow ? exitFlow : dueOpen ? (dueDetail !== null ? closeDueDetail : closeDue) : null,
+    flow === "exam"
+      ? null
+      : flow
+        ? exitFlow
+        : dueOpen
+          ? dueDetail !== null
+            ? closeDueDetail
+            : closeDue
+          : null,
   );
 
   if (!initData) {
@@ -151,7 +160,7 @@ export default function App() {
     const { ui_lang: uiLang, ads } = state.data;
     return (
       <>
-        {!hasNativeBack && (
+        {!hasNativeBack && flow !== "exam" && (
           <button className="btn btn--text flow-back" onClick={exitFlow}>
             {stringsFor(uiLang).backButton}
           </button>
@@ -164,7 +173,7 @@ export default function App() {
             source={practiceSource}
           />
         )}
-        {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} />}
+        {flow === "exam" && <ExamScreen initData={initData} uiLang={uiLang} onExit={exitFlow} />}
         {flow === "feedback" && <FeedbackScreen initData={initData} uiLang={uiLang} />}
       </>
     );

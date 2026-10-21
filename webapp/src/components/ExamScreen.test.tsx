@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   fetchExamReview,
@@ -65,6 +65,8 @@ function answeredAllBut(...skip: number[]): Record<string, number> {
   return answers;
 }
 
+const noop = () => {};
+
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
 beforeEach(() => {
@@ -81,7 +83,7 @@ describe("ExamScreen", () => {
   it("shows the pre-exam framing screen and does not call startExam until Start is tapped", async () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
 
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
     expect(screen.getByText("Exam simulation")).toBeInTheDocument();
@@ -91,7 +93,7 @@ describe("ExamScreen", () => {
   it("introduces the exam: title, 33 questions, 60 minutes, 17 to pass, the rules, and Start exam", async () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     expect(screen.getByRole("heading", { name: "Put yourself to the test." })).toBeInTheDocument();
@@ -107,7 +109,7 @@ describe("ExamScreen", () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
     vi.mocked(startExam).mockResolvedValue(activeState());
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: /start/i }));
@@ -119,7 +121,7 @@ describe("ExamScreen", () => {
   it("skips the framing screen and resumes directly when a session is already active", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState());
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
 
     await waitFor(() => expect(screen.getByText("Question 1 / 33")).toBeInTheDocument());
     expect(screen.queryByTestId("exam-framing")).not.toBeInTheDocument();
@@ -130,7 +132,7 @@ describe("ExamScreen", () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
     vi.mocked(startExam).mockRejectedValue(new ApiError(409, { detail: "bundesland not set" }));
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: /start/i }));
@@ -155,7 +157,7 @@ describe("ExamScreen", () => {
   it("hides the last-result entry point when the user has never finished an exam", async () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     expect(screen.queryByText("View last result")).not.toBeInTheDocument();
@@ -164,7 +166,7 @@ describe("ExamScreen", () => {
   it("reopens the last finished exam's result from the framing screen without starting a new exam", async () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     fireEvent.click(screen.getByText("View last result"));
@@ -190,7 +192,7 @@ describe("ExamScreen", () => {
       ],
     });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
     fireEvent.click(screen.getByText("View last result"));
     fireEvent.click(screen.getByText("Review mistakes"));
@@ -204,7 +206,7 @@ describe("ExamScreen", () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
     vi.mocked(startExam).mockResolvedValue(activeState());
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: /start/i }));
@@ -222,7 +224,7 @@ describe("ExamScreen", () => {
     let resolveStart!: (value: ExamActiveState) => void;
     vi.mocked(startExam).mockReturnValue(new Promise((resolve) => (resolveStart = resolve)));
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /start/i }));
 
@@ -241,7 +243,7 @@ describe("ExamScreen", () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState());
     vi.mocked(submitExamAnswer).mockResolvedValue({ session_id: 7, answers: { "0": 1 } });
 
-    render(<ExamScreen initData="init" uiLang="en" />);
+    render(<ExamScreen initData="init" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
     expect(screen.getByText("0 answered")).toBeInTheDocument();
     expect(screen.getByText("Select an answer, then tap Next.")).toBeInTheDocument();
@@ -270,7 +272,7 @@ describe("ExamScreen", () => {
     };
     vi.mocked(fetchExamState).mockResolvedValue(state);
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 2 / 33")).toBeInTheDocument());
     expect(screen.getByText("2 / 33")).toBeInTheDocument();
 
@@ -295,7 +297,7 @@ describe("ExamScreen", () => {
   it("disables Previous on the first question", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState());
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
 
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
@@ -306,7 +308,7 @@ describe("ExamScreen", () => {
       activeState({ current_index: 2, answers: { "0": 1, "1": 0 } }),
     );
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 3 / 33")).toBeInTheDocument());
     expect(screen.queryByText("Answer saved. You can change it.")).not.toBeInTheDocument();
 
@@ -329,7 +331,7 @@ describe("ExamScreen", () => {
     );
     vi.mocked(submitExamAnswer).mockResolvedValue({ session_id: 7, answers: { "0": 3, "1": 0 } });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 3 / 33")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -350,7 +352,7 @@ describe("ExamScreen", () => {
     );
     vi.mocked(submitExamAnswer).mockResolvedValue({ session_id: 7, answers: answeredAllBut() });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 33 / 33")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
 
@@ -370,7 +372,7 @@ describe("ExamScreen", () => {
       finished: true, score: 15, passed: false, pass_mark: 17, question_count: 33, weakest: [],
     });
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 4 / 33")).toBeInTheDocument());
     for (let i = 0; i < 29; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Question 33 / 33")).toBeInTheDocument();
@@ -397,7 +399,7 @@ describe("ExamScreen", () => {
       activeState({ current_index: 5, answers: answeredAllBut(5) }),
     );
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Question 6 / 33")).toBeInTheDocument());
     for (let i = 0; i < 27; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
@@ -411,7 +413,7 @@ describe("ExamScreen", () => {
       activeState({ current_index: 32, answers: answeredAllBut() }),
     );
     vi.mocked(finishExam).mockResolvedValue(result);
-    const view = render(<ExamScreen initData="x" uiLang={uiLang} />);
+    const view = render(<ExamScreen initData="x" uiLang={uiLang} onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: STRINGS[uiLang as Lang].examFinishButton }));
     await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
@@ -467,7 +469,7 @@ describe("ExamScreen", () => {
       });
     vi.mocked(submitExamAnswer).mockRejectedValue(new ApiError(410, { detail: "exam expired" }));
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
 
     fireEvent.click(screen.getByText("A"));
@@ -485,7 +487,7 @@ describe("ExamScreen", () => {
       });
     vi.mocked(finishExam).mockRejectedValue(new ApiError(410, { detail: "exam already finished" }));
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
 
@@ -551,7 +553,7 @@ describe("ExamScreen", () => {
       });
     vi.mocked(submitExamAnswer).mockRejectedValue(new ApiError(410, { detail: "exam expired" }));
 
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
     await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
 
     fireEvent.click(screen.getByText("A"));
@@ -585,7 +587,7 @@ describe("ExamScreen", () => {
         .mockResolvedValueOnce(stillActive) // zero-sync check: still active
         .mockResolvedValueOnce(finished); // retry ~5s later: exam is over
 
-      render(<ExamScreen initData="x" uiLang="en" />);
+      render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
@@ -627,7 +629,7 @@ describe("ExamScreen", () => {
       question_count: 33,
       weakest: [{ scope: "general", catalog_number: 1, topic: null }],
     });
-    render(<ExamScreen initData="x" uiLang="en" />);
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
 
     await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
     expect(circles()).toHaveLength(0);
@@ -638,5 +640,120 @@ describe("ExamScreen", () => {
     await waitFor(() => expect(screen.getByTestId("exam-review")).toBeInTheDocument());
     expect(screen.getByText("Frage 1?")).toBeInTheDocument();
     expect(circles()).toHaveLength(0);
+  });
+
+  // --- leave confirmation (Telegram Back) ----------------------------------
+
+  describe("Telegram Back", () => {
+    const backHandlers = new Set<() => void>();
+    const pressBack = () => act(() => [...backHandlers].forEach((h) => h()));
+
+    beforeEach(() => {
+      backHandlers.clear();
+      window.Telegram = {
+        WebApp: {
+          BackButton: {
+            show: vi.fn(),
+            hide: vi.fn(),
+            onClick: (h: () => void) => backHandlers.add(h),
+            offClick: (h: () => void) => backHandlers.delete(h),
+          },
+        } as never,
+      };
+    });
+
+    afterEach(() => {
+      delete (window as { Telegram?: unknown }).Telegram;
+    });
+
+    it("leaves the introduction at once", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+
+      pressBack();
+
+      expect(onExit).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before leaving an active exam; Keep returns to the same question", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState());
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      pressBack();
+
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByText("Leave this exam?")).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(
+          "Your answers are saved, but the timer will keep running. You can resume before time runs out.",
+        ),
+      ).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Keep taking exam" }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Question 3 / 33")).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+    });
+
+    it("Leave exam leaves without finishing it, so the timer keeps running", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState());
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+      pressBack();
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Leave exam" }));
+
+      expect(onExit).toHaveBeenCalledTimes(1);
+      expect(finishExam).not.toHaveBeenCalled();
+      expect(submitExamAnswer).not.toHaveBeenCalled();
+    });
+
+    it("a second Back while the dialog is open keeps the exam", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(activeState());
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+      pressBack();
+      pressBack();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+    });
+
+    it("leaves the result screen at once", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+      fireEvent.click(screen.getByText("View last result"));
+
+      pressBack();
+
+      expect(onExit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("shows an in-page Back button when Telegram has none; in an active exam it asks first", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+    const onExit = vi.fn();
+    render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(onExit).not.toHaveBeenCalled();
   });
 });

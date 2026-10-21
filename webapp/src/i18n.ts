@@ -101,6 +101,10 @@ export interface Strings {
   examStatQuestions: string;
   examStatMinutes: string;
   examStatToPass: string;
+  // Leave confirmation on Back during an active exam
+  examLeaveTitle: string;
+  examLeaveBody: string;
+  examLeaveButton: string;
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
@@ -225,6 +229,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Keine verpassten Fragen – sehr gut!",
     examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
+    examLeaveTitle: "Prüfung verlassen?",
+    examLeaveBody: "Deine Antworten sind gespeichert, aber der Timer läuft weiter. Du kannst fortfahren, bevor die Zeit abläuft.",
+    examLeaveButton: "Prüfung verlassen",
     examIntroTitle: "Stell dich der Prüfung.",
     examStatQuestions: "Fragen",
     examStatMinutes: "Minuten",
@@ -349,6 +356,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "No missed questions – great job!",
     examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
+    examLeaveTitle: "Leave this exam?",
+    examLeaveBody: "Your answers are saved, but the timer will keep running. You can resume before time runs out.",
+    examLeaveButton: "Leave exam",
     examIntroTitle: "Put yourself to the test.",
     examStatQuestions: "Questions",
     examStatMinutes: "Minutes",
@@ -474,6 +484,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Ошибок нет — отлично!",
     examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
+    examLeaveTitle: "Выйти из экзамена?",
+    examLeaveBody: "Ваши ответы сохранены, но таймер продолжит идти. Вы можете вернуться, пока время не истекло.",
+    examLeaveButton: "Выйти из экзамена",
     examIntroTitle: "Проверьте себя.",
     examStatQuestions: "вопроса",
     examStatMinutes: "минут",
@@ -598,6 +611,9 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Yanlış cevaplanan soru yok — harika!",
     examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
+    examLeaveTitle: "Sınavdan çıkılsın mı?",
+    examLeaveBody: "Cevaplarınız kaydedildi, ancak süre işlemeye devam edecek. Süre dolmadan devam edebilirsiniz.",
+    examLeaveButton: "Sınavdan çıkın",
     examIntroTitle: "Kendinizi sınayın.",
     examStatQuestions: "soru",
     examStatMinutes: "dakika",
