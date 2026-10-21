@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.i18n import t
 from backend.core.models import AdSlot, Attempt, ExamSession, Question
+from backend.core.randomization import generate_perm
 
 EXAM_QUESTION_COUNT = 33
 EXAM_GENERAL_COUNT = 30
@@ -120,6 +121,15 @@ async def get_in_progress_session(session: AsyncSession, user_id: int) -> ExamSe
         .order_by(ExamSession.started_at.desc())
     )
     return result.scalars().first()
+
+
+def exam_option_perm(exam_session: ExamSession, index: int, options: list[str]) -> str:
+    """The option order of one exam question, the same on every call.
+
+    Seeded by session id and index, so a reload, Previous/Next or a resume
+    never reshuffles the options under the user (no storage needed).
+    """
+    return generate_perm(options, random.Random(f"exam:{exam_session.id}:{index}"))
 
 
 def first_unanswered_index(exam_session: ExamSession) -> int:

@@ -164,8 +164,9 @@ async def test_exam_start_draws_new_session_with_full_composition(
     assert body["active"] is True
     assert body["question_count"] == EXAM_QUESTION_COUNT
     assert body["current_index"] == 0
-    assert body["question"]["translation"] is None
-    assert not {"status", "streak", "last_wrong"} & (set(body) | set(body["question"]))
+    assert len(body["questions"]) == EXAM_QUESTION_COUNT
+    assert all(q["translation"] is None for q in body["questions"])
+    assert not {"status", "streak", "last_wrong"} & (set(body) | set(body["questions"][0]))
 
     sessions = (await db_session.execute(select(ExamSession))).scalars().all()
     assert len(sessions) == 1
@@ -203,7 +204,7 @@ async def test_exam_state_never_shuffles_a_placeholder_image_question(
     response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
 
     assert response.status_code == 200
-    question = response.json()["question"]
+    question = response.json()["questions"][0]
     assert [o["index"] for o in question["options"]] == [0, 1, 2, 3]
     assert question["image_url"] == "/images/general_021.png"
 
@@ -293,6 +294,44 @@ async def test_exam_state_returns_in_progress_payload_matching_start(
     assert body["session_id"] == existing.id
     assert body["current_index"] == 3
     assert body["question_count"] == EXAM_QUESTION_COUNT
+    assert body["answers"] == {"0": 0, "1": 0, "2": 0}
+    assert [q["question_id"] for q in body["questions"]] == question_ids
+
+
+async def test_exam_option_order_is_stable_across_start_and_repeated_state_calls(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    """Leaving and returning (POST /start resumes) or reloading (GET /state)
+    must not reshuffle any question's options."""
+    _override_session(app, db_sessionmaker)
+    await _seed_pool(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+
+    def option_orders(body: dict) -> list[list[int]]:
+        return [[o["index"] for o in q["options"]] for q in body["questions"]]
+
+    started = (await client.post("/api/exam/start", headers=_auth_headers(AUTH_TG_ID))).json()
+    answered = await client.post(
+        "/api/exam/answer",
+        json={"session_id": started["session_id"], "index": 4, "chosen_index": 1},
+        headers=_auth_headers(AUTH_TG_ID),
+    )
+    assert answered.status_code == 200
+    reloads = [
+        (await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))).json()
+        for _ in range(3)
+    ]
+    resumed = (await client.post("/api/exam/start", headers=_auth_headers(AUTH_TG_ID))).json()
+
+    expected = option_orders(started)
+    # 33 shuffled 4-option questions: the odds that all are the identity are nil.
+    assert any(order != [0, 1, 2, 3] for order in expected)
+    for body in [*reloads, resumed]:
+        assert body["session_id"] == started["session_id"]
+        assert option_orders(body) == expected
+        assert [q["question_id"] for q in body["questions"]] == [
+            q["question_id"] for q in started["questions"]
+        ]
 
 
 async def test_exam_state_expired_session_is_finalized_and_result_surfaced(
@@ -528,7 +567,7 @@ async def test_exam_answer_never_includes_translation_even_when_user_prefers_one
 
     response = await client.get("/api/exam/state", headers=_auth_headers(AUTH_TG_ID))
 
-    assert response.json()["question"]["translation"] is None
+    assert response.json()["questions"][1]["translation"] is None
 
 
 async def test_exam_answer_after_expiry_is_410_and_finalizes(
