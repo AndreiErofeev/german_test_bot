@@ -578,18 +578,57 @@ body {
   margin: 0;
 }
 
-/* Pre-exam framing rules (issue #18): left-aligned, one rule per line,
-   overriding .notice's centered text. */
-.exam-framing__rules {
-  white-space: pre-line;
-  text-align: left;
-  margin: 16px 0 20px;
+/* Exam introduction: title, three numbers, rules, actions. */
+.exam-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* "View last result" (issue #26) sits under Start, not beside it. */
-.exam-framing__last-result {
-  display: block;
-  margin: 12px auto 0;
+.exam-intro__eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-hint);
+  margin: 0;
+}
+
+.exam-intro__title {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.exam-intro__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.exam-intro__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.exam-intro__stat-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.exam-intro__stat-label {
+  font-size: 12px;
+  color: var(--c-hint);
+  text-align: center;
+}
+
+.exam-intro__rules {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .practice-screen__header-end {

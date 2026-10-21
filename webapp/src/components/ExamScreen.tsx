@@ -196,24 +196,42 @@ export function ExamScreen({
 
   if (state.status === "framing") {
     const { lastResult } = state;
+    const stats: [number, string][] = [
+      [33, strings.examStatQuestions],
+      [60, strings.examStatMinutes],
+      [17, strings.examStatToPass],
+    ];
     return (
-      <div className="notice" data-testid="exam-framing">
-        <p className="notice__title">{strings.examFramingTitle}</p>
-        <p className="notice__body exam-framing__rules">{strings.examFramingRules}</p>
-        <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
-          {strings.examStartButton}
-        </button>
+      <div className="exam-intro" data-testid="exam-framing">
+        <p className="exam-intro__eyebrow">{strings.examFramingTitle}</p>
+        <h1 className="exam-intro__title">{strings.examIntroTitle}</h1>
+        <div className="exam-intro__stats">
+          {stats.map(([value, label]) => (
+            <div className="exam-intro__stat" data-testid="exam-intro-stat" key={label}>
+              <span className="exam-intro__stat-value">{value}</span>
+              <span className="exam-intro__stat-label">{label}</span>
+            </div>
+          ))}
+        </div>
+        <ul className="exam-intro__rules">
+          {strings.examFramingRules.split("\n").map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
         {/* Disabled while Start is in flight: its resolve would otherwise
             pull the user out of the reopened result (or its review). */}
         {lastResult && (
           <button
-            className="btn exam-framing__last-result"
+            className="btn"
             onClick={() => setState({ status: "result", result: lastResult })}
             disabled={starting}
           >
             {strings.examLastResultButton}
           </button>
         )}
+        <button className="btn btn--primary" onClick={handleStart} disabled={starting}>
+          {strings.examStartButton}
+        </button>
       </div>
     );
   }

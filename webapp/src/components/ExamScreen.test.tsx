@@ -88,6 +88,21 @@ describe("ExamScreen", () => {
     expect(startExam).not.toHaveBeenCalled();
   });
 
+  it("introduces the exam: title, 33 questions, 60 minutes, 17 to pass, the rules, and Start exam", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
+
+    render(<ExamScreen initData="x" uiLang="en" />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+
+    expect(screen.getByRole("heading", { name: "Put yourself to the test." })).toBeInTheDocument();
+    const stats = screen.getAllByTestId("exam-intro-stat").map((el) => el.textContent);
+    expect(stats).toEqual(["33Questions", "60Minutes", "17To pass"]);
+    const rules = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(rules.map((r) => r.textContent)).toContain("No feedback until the end");
+    expect(rules.map((r) => r.textContent)).toContain("The timer keeps running if you leave");
+    expect(screen.getByRole("button", { name: "Start exam" })).toBeInTheDocument();
+  });
+
   it("calls startExam only after the user taps Start on the framing screen", async () => {
     vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
     vi.mocked(startExam).mockResolvedValue(activeState());
