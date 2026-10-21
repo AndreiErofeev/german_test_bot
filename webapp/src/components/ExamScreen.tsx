@@ -76,6 +76,14 @@ export function ExamScreen({
     else onExit();
   };
   const onBack = useCallback(() => backRef.current(), []);
+  // The dialogs belong to the active exam: close them when it ends under
+  // them (time out, 410 resync, finish), so Back on the result leaves.
+  useEffect(() => {
+    if (state.status !== "active") {
+      setLeaving(false);
+      setConfirmFinish(false);
+    }
+  }, [state.status]);
   const hasNativeBack = useBackButton(onBack);
 
   const syncFromServer = useCallback(() => {

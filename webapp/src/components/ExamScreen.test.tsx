@@ -758,6 +758,45 @@ describe("ExamScreen", () => {
       expect(onExit).not.toHaveBeenCalled();
     });
 
+    it("closes the Leave dialog when the exam ends under it; Back on the result then leaves", async () => {
+      vi.mocked(fetchExamState)
+        .mockResolvedValueOnce(activeState())
+        .mockResolvedValueOnce({ active: false, last_result: lastResult });
+      let rejectAnswer!: (error: unknown) => void;
+      vi.mocked(submitExamAnswer).mockReturnValue(new Promise((_, reject) => (rejectAnswer = reject)));
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+      fireEvent.click(screen.getByText("A"));
+      pressBack();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      await act(async () => rejectAnswer(new ApiError(410, { detail: "exam expired" })));
+
+      await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      pressBack();
+      expect(onExit).toHaveBeenCalledTimes(1);
+    });
+
+    it("Back closes the Finish exam confirm and stays on the question", async () => {
+      vi.mocked(fetchExamState).mockResolvedValue(
+        activeState({ current_index: 32, answers: answeredAllBut(0) }),
+      );
+      const onExit = vi.fn();
+      render(<ExamScreen initData="x" uiLang="en" onExit={onExit} />);
+      await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      pressBack();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Frage 33?")).toBeInTheDocument();
+      expect(onExit).not.toHaveBeenCalled();
+      expect(finishExam).not.toHaveBeenCalled();
+    });
+
     it("leaves the result screen at once", async () => {
       vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: lastResult });
       const onExit = vi.fn();
