@@ -160,7 +160,8 @@ async def record_exam_answer(
     Refuses unless `index` is exactly the next unanswered index and
     `chosen_index` is a valid option (0-3), so neither a stale keyboard tap
     nor a forged/guessed index can overwrite a stored answer or index out of
-    range into `question_ids`. On acceptance, stores the answer like
+    range into `question_ids`. Also refuses once the exam is finished (for
+    example in the Mini App). On acceptance, stores the answer like
     `save_exam_answer` and commits.
 
     Locks the session row first (re-reading ``answers``), so two concurrent
@@ -168,7 +169,11 @@ async def record_exam_answer(
     """
     await session.refresh(exam_session, with_for_update=True)
     expected_index = first_unanswered_index(exam_session)
-    if index != expected_index or not (0 <= chosen_index <= 3):
+    if (
+        exam_session.finished_at is not None  # finished elsewhere after the caller loaded it
+        or index != expected_index
+        or not (0 <= chosen_index <= 3)
+    ):
         return AnswerOutcome(accepted=False, expected_index=expected_index)
     await _store_answer(session, exam_session, index, chosen_index)
     return AnswerOutcome(accepted=True, expected_index=expected_index)

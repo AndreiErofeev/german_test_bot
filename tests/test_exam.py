@@ -1843,3 +1843,24 @@ async def test_record_exam_answer_two_sessions_same_index_accept_one(db_session,
     assert sorted(o.accepted for o in outcomes) == [False, True]
     attempts = (await db_session.execute(select(Attempt))).scalars().all()
     assert len(attempts) == 1
+
+
+async def test_record_exam_answer_refuses_an_exam_finished_after_it_was_loaded(
+    db_session, db_sessionmaker
+):
+    general, state = await _seed_pool(db_session)
+    user = await _seed_user(db_session)
+    exam_session = await _make_exam_session(
+        db_session, user, [q.id for q in general] + [q.id for q in state], {}
+    )
+    async with db_sessionmaker() as other:
+        finished_elsewhere = await other.get(ExamSession, exam_session.id)
+        finished_elsewhere.finished_at = datetime.now(tz=UTC)
+        await other.commit()
+
+    outcome = await record_exam_answer(db_session, exam_session, 0, 0)
+
+    assert outcome.accepted is False
+    assert exam_session.answers == {}
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert attempts == []
