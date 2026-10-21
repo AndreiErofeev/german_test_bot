@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
@@ -75,6 +75,7 @@ beforeEach(() => {
   vi.mocked(submitExamAnswer).mockReset();
   vi.mocked(fetchExamReview).mockReset();
   vi.mocked(finishExam).mockReset();
+  localStorage.clear();
 });
 
 describe("ExamScreen", () => {
@@ -478,6 +479,47 @@ describe("ExamScreen", () => {
 
     expect(screen.getByText("Question 33 / 33")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back to review" })).not.toBeInTheDocument();
+  });
+
+  it("Back to review survives Leave and resume of the same exam; a new exam starts without it", async () => {
+    await openReview();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Leave exam" }));
+    cleanup();
+
+    vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 4 }));
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Question 5 / 33")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Back to review" })).toBeInTheDocument();
+    cleanup();
+
+    vi.mocked(fetchExamState).mockResolvedValue({ active: false, last_result: null });
+    vi.mocked(startExam).mockResolvedValue(activeState({ session_id: 8 }));
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByTestId("exam-framing")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Start exam" }));
+    await waitFor(() => expect(screen.getByText("Question 1 / 33")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Back to review" })).not.toBeInTheDocument();
+  });
+
+  it("the review screen and Back to review work when the device storage throws", async () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("SecurityError");
+    });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      await openReview();
+      fireEvent.click(screen.getAllByTestId("exam-overview-row")[0]);
+      expect(screen.getByText("Question 1 / 33")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Back to review" }));
+      expect(screen.getByTestId("exam-overview")).toBeInTheDocument();
+      expect(setItem).toHaveBeenCalled();
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
   });
 
   it("Submit with unanswered questions asks first; No stays on the review screen, Yes shows the result", async () => {

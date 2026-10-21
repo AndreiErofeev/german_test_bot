@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, fetchExamState, finishExam, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
+import { hasReachedReview, markReviewReached } from "../examReviewFlag";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
 import { ExamOverview } from "./ExamOverview";
@@ -15,7 +16,8 @@ type ExamScreenState =
   | { status: "framing"; lastResult: ExamResultPayload | null }
   // `index`: the question on screen, which Previous/Next move freely.
   // `onReview`: the review screen (after question 33) is on screen instead.
-  // `reviewReached`: the user has seen it; questions then offer Back to review.
+  // `reviewReached`: the user has seen it (also before a Leave, on this
+  // device); questions then offer Back to review.
   | { status: "active"; data: ExamActiveState; index: number; onReview: boolean; reviewReached: boolean }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
@@ -37,6 +39,17 @@ type ExamScreenState =
 // screen can reopen it - and its review - without starting a new exam.
 // Telegram Back leaves at once, except in an active exam, where it asks
 // first; leaving never finishes the exam, so its timer keeps running.
+// The exam resumes on a question, never on the review screen.
+function activeScreen(data: ExamActiveState): ExamScreenState {
+  return {
+    status: "active",
+    data,
+    index: data.current_index,
+    onReview: false,
+    reviewReached: hasReachedReview(data.session_id),
+  };
+}
+
 export function ExamScreen({
   initData,
   uiLang,
@@ -96,7 +109,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index, onReview: false, reviewReached: false });
+          setState(activeScreen(response));
         } else if (response.last_result) {
           setState({ status: "result", result: response.last_result });
         } else {
@@ -112,7 +125,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index, onReview: false, reviewReached: false });
+          setState(activeScreen(response));
         } else {
           setState({ status: "framing", lastResult: response.last_result });
         }
@@ -124,7 +137,7 @@ export function ExamScreen({
     setStarting(true);
     startExam(initData)
       .then((data) => {
-        setState({ status: "active", data, index: data.current_index, onReview: false, reviewReached: false });
+        setState(activeScreen(data));
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -217,6 +230,7 @@ export function ExamScreen({
   }
 
   function openReview() {
+    if (state.status === "active") markReviewReached(state.data.session_id);
     setState((prev) => (prev.status === "active" ? { ...prev, onReview: true, reviewReached: true } : prev));
   }
 
