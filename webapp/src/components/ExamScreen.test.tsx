@@ -394,6 +394,32 @@ describe("ExamScreen", () => {
     expect(screen.getByText("15/33")).toBeInTheDocument();
   });
 
+  it("Finish exam waits for an answer still being saved", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(
+      activeState({ current_index: 32, answers: answeredAllBut(32) }),
+    );
+    let resolveAnswer!: (value: { session_id: number; answers: Record<string, number> }) => void;
+    vi.mocked(submitExamAnswer).mockReturnValue(new Promise((resolve) => (resolveAnswer = resolve)));
+    vi.mocked(finishExam).mockResolvedValue({
+      finished: true, score: 33, passed: true, pass_mark: 17, question_count: 33, weakest: [],
+    });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Frage 33?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("A"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+
+    expect(screen.getByRole("button", { name: "Finish exam" })).toBeDisabled();
+    expect(finishExam).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await act(async () => resolveAnswer({ session_id: 7, answers: answeredAllBut() }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish exam" }));
+
+    expect(finishExam).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+  });
+
   it("uses the singular when one question is unanswered", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(
       activeState({ current_index: 5, answers: answeredAllBut(5) }),

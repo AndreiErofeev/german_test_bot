@@ -62,6 +62,9 @@ export function ExamScreen({
   // expires_at, not once per tick - a client clock ahead of the server's
   // would otherwise resync at 1 Hz for the whole skew window.
   const zeroSyncRef = useRef<string | null>(null);
+  // The answer request in flight, if any: Finish exam waits for it, so the
+  // score uses the answer the user just tapped.
+  const pendingAnswerRef = useRef<Promise<unknown> | null>(null);
 
   // One stable handler, so Telegram's button is not re-registered on every
   // answer; it reads the current screen through the ref.
@@ -170,7 +173,7 @@ export function ExamScreen({
     if (state.status !== "active") return;
     const { session_id } = state.data;
     setSubmitting(true);
-    submitExamAnswer(initData, session_id, index, chosenIndex)
+    const request = submitExamAnswer(initData, session_id, index, chosenIndex)
       .then((response) => {
         // Functional update: the user may have moved on meanwhile.
         setState((prev) =>
@@ -186,7 +189,11 @@ export function ExamScreen({
           setState({ status: "error" });
         }
       })
-      .finally(() => setSubmitting(false));
+      .finally(() => {
+        if (pendingAnswerRef.current === request) pendingAnswerRef.current = null;
+        setSubmitting(false);
+      });
+    pendingAnswerRef.current = request;
   }
 
   function goTo(index: number) {
@@ -197,7 +204,10 @@ export function ExamScreen({
     if (state.status !== "active") return;
     setConfirmFinish(false);
     setFinishing(true);
-    finishExam(initData, state.data.session_id)
+    const { session_id } = state.data;
+    const finish = () => finishExam(initData, session_id);
+    const pending = pendingAnswerRef.current;
+    (pending ? pending.then(finish) : finish())
       .then((result) => setState({ status: "result", result }))
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 410) {
@@ -372,7 +382,7 @@ export function ExamScreen({
             <button
               className="btn btn--primary"
               onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
-              disabled={finishing}
+              disabled={finishing || submitting}
             >
               {strings.examFinishButton}
             </button>
