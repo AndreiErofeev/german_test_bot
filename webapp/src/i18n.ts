@@ -105,6 +105,8 @@ export interface Strings {
   examLeaveTitle: string;
   examLeaveBody: string;
   examLeaveButton: string;
+  // Shown on the question when saving its answer failed (network, server)
+  examNotSaved: string;
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
@@ -229,6 +231,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Keine verpassten Fragen – sehr gut!",
     examMissedMoreFormat: "+{count} weitere",
     examReviewButton: "Fehler durchsehen",
+    examNotSaved: "Antwort nicht gespeichert. Tippe sie noch einmal an.",
     examLeaveTitle: "Prüfung verlassen?",
     examLeaveBody: "Deine Antworten sind gespeichert, aber der Timer läuft weiter. Du kannst fortfahren, bevor die Zeit abläuft.",
     examLeaveButton: "Prüfung verlassen",
@@ -356,6 +359,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "No missed questions – great job!",
     examMissedMoreFormat: "+{count} more",
     examReviewButton: "Review mistakes",
+    examNotSaved: "Answer not saved. Tap it again.",
     examLeaveTitle: "Leave this exam?",
     examLeaveBody: "Your answers are saved, but the timer will keep running. You can resume before time runs out.",
     examLeaveButton: "Leave exam",
@@ -484,6 +488,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Ошибок нет — отлично!",
     examMissedMoreFormat: "+ещё {count}",
     examReviewButton: "Разбор ошибок",
+    examNotSaved: "Ответ не сохранён. Нажмите на него ещё раз.",
     examLeaveTitle: "Выйти из экзамена?",
     examLeaveBody: "Ваши ответы сохранены, но таймер продолжит идти. Вы можете вернуться, пока время не истекло.",
     examLeaveButton: "Выйти из экзамена",
@@ -611,6 +616,7 @@ export const STRINGS: Record<Lang, Strings> = {
     examWeakestEmpty: "Yanlış cevaplanan soru yok — harika!",
     examMissedMoreFormat: "+{count} soru daha",
     examReviewButton: "Hataları inceleyin",
+    examNotSaved: "Cevap kaydedilmedi. Tekrar dokunun.",
     examLeaveTitle: "Sınavdan çıkılsın mı?",
     examLeaveBody: "Cevaplarınız kaydedildi, ancak süre işlemeye devam edecek. Süre dolmadan devam edebilirsiniz.",
     examLeaveButton: "Sınavdan çıkın",

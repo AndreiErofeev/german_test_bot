@@ -1378,6 +1378,10 @@ button.home__circle {
   margin: 12px 0 0;
 }
 
+.exam-screen__note--error {
+  color: #ff3b30;
+}
+
 .exam-screen__return {
   margin-top: 10px;
 }

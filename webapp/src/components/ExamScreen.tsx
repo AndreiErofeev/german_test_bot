@@ -50,6 +50,8 @@ export function ExamScreen({
   const [confirmFinish, setConfirmFinish] = useState(false);
   // Leave confirmation: Telegram Back during an active exam asks first.
   const [leaving, setLeaving] = useState(false);
+  // The question whose answer failed to save (network or server error).
+  const [notSavedIndex, setNotSavedIndex] = useState<number | null>(null);
   const [timeLeftMs, setTimeLeftMs] = useState(0);
   // The review renders on top of the result screen; Telegram's Back button
   // leaves the whole exam flow, not just the review.
@@ -181,6 +183,7 @@ export function ExamScreen({
     if (state.status !== "active") return;
     const { session_id } = state.data;
     setSubmitting(true);
+    setNotSavedIndex(null);
     const request = submitExamAnswer(initData, session_id, index, chosenIndex)
       .then((response) => {
         // Functional update: the user may have moved on meanwhile.
@@ -194,7 +197,8 @@ export function ExamScreen({
         if (error instanceof ApiError && error.status === 410) {
           syncFromServer();
         } else {
-          setState({ status: "error" });
+          // Keep the exam; the user taps the answer again.
+          setNotSavedIndex(index);
         }
       })
       .finally(() => {
@@ -369,7 +373,11 @@ export function ExamScreen({
           onSelect={(chosen) => handleSelect(index, chosen)}
           selectedIndex={saved ?? null}
         />
-        {saved === undefined ? (
+        {notSavedIndex === index ? (
+          <p className="exam-screen__note exam-screen__note--error" role="alert">
+            {strings.examNotSaved}
+          </p>
+        ) : saved === undefined ? (
           <p className="exam-screen__note">{strings.examSelectHint}</p>
         ) : (
           <p className="exam-screen__note">{strings.examSavedNote}</p>

@@ -294,6 +294,28 @@ describe("ExamScreen", () => {
     expect(submitExamAnswer).not.toHaveBeenCalled();
   });
 
+  it("keeps the exam when an answer fails to save, and says to tap again", async () => {
+    vi.mocked(fetchExamState).mockResolvedValue(activeState());
+    vi.mocked(submitExamAnswer)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ session_id: 7, answers: { "0": 1 } });
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+    await waitFor(() => expect(screen.getByText("Frage 1?")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("B"));
+
+    await waitFor(() =>
+      expect(screen.getByText("Answer not saved. Tap it again.")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("Frage 1?")).toBeInTheDocument();
+    expect(pressed("B")).toBe("false");
+
+    fireEvent.click(screen.getByText("B"));
+
+    await waitFor(() => expect(pressed("B")).toBe("true"));
+    expect(screen.queryByText("Answer not saved. Tap it again.")).not.toBeInTheDocument();
+  });
+
   it("disables Previous on the first question", async () => {
     vi.mocked(fetchExamState).mockResolvedValue(activeState());
 
