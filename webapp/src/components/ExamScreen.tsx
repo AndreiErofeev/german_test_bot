@@ -109,15 +109,21 @@ export function ExamScreen({
   }, [state.status]);
   const hasNativeBack = useBackButton(onBack);
 
-  // Each question and the review list open from the top, except the list
-  // after Back to review, which opens where the user left it.
-  const activeView =
-    state.status === "active" ? (state.onReview ? "review" : `question-${state.index}`) : null;
+  // Every view opens from the top (each question, the review list, the
+  // result), except the list after Back to review, which opens where the
+  // user left it.
+  const view =
+    state.status === "active"
+      ? state.onReview
+        ? "review"
+        : `question-${state.index}`
+      : state.status === "result" && reviewing
+        ? "mistakes"
+        : state.status;
   useEffect(() => {
-    if (activeView === null) return;
-    window.scrollTo(0, (activeView === "review" && restoreScrollRef.current) || 0);
+    window.scrollTo(0, (view === "review" && restoreScrollRef.current) || 0);
     restoreScrollRef.current = null;
-  }, [activeView]);
+  }, [view]);
 
   const syncFromServer = useCallback(() => {
     fetchExamState(initData)

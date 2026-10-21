@@ -516,6 +516,51 @@ describe("ExamScreen", () => {
       expect(scrollTo).toHaveBeenLastCalledWith(0, 1200);
     });
 
+    it("the result opens from the top after Submit from a scrolled review list", async () => {
+      vi.mocked(finishExam).mockResolvedValue({
+        finished: true, score: 20, passed: true, pass_mark: 17, question_count: 33, weakest: [],
+      });
+      await openReview({ answers: answeredAllBut() });
+
+      setScrollY(3000);
+      scrollTo.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+      await waitFor(() => expect(screen.getByTestId("exam-result")).toBeInTheDocument());
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    });
+
+    it("the result opens from the top when time runs out on a scrolled review list", async () => {
+      vi.useFakeTimers();
+      try {
+        const now = new Date("2024-01-01T00:00:00.000Z");
+        vi.setSystemTime(now);
+        const expiresAt = new Date(now.getTime() + 3000).toISOString();
+        vi.mocked(fetchExamState)
+          .mockResolvedValueOnce(activeState({ current_index: 32, expires_at: expiresAt }))
+          .mockResolvedValueOnce({
+            active: false,
+            last_result: { finished: true, score: 4, passed: false, pass_mark: 17, question_count: 33, weakest: [] },
+          });
+        render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        setScrollY(3000);
+        scrollTo.mockClear();
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(3000);
+        });
+
+        expect(screen.getByTestId("exam-result")).toBeInTheDocument();
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("Next on question 33 shows the review list from the top", async () => {
       vi.mocked(fetchExamState).mockResolvedValue(activeState({ current_index: 32 }));
       render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
