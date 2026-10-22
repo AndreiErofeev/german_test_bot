@@ -11,6 +11,7 @@ import pytest
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.practice_selection import (
     NEW_QUESTION_EVERY,
+    capped_question_ids,
     pick_next_due_question,
     pick_next_question,
 )
@@ -552,3 +553,10 @@ async def test_answers_on_a_later_berlin_day_do_not_cap_today(db_session):
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=now)
 
     assert picked.id == question.id
+
+
+async def test_capped_question_ids_rejects_a_naive_now(db_session):
+    user = await _make_user(db_session)
+
+    with pytest.raises(ValueError, match="timezone-aware"):
+        await capped_question_ids(db_session, user.id, datetime(2026, 7, 9, 12, 0))

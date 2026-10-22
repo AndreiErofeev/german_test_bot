@@ -42,8 +42,10 @@ async def capped_question_ids(session: AsyncSession, user_id: int, now: datetime
     Args:
         session: the DB session.
         user_id: the user whose answers count.
-        now: a timezone-aware moment in the day to check.
+        now: a timezone-aware moment in the day to check; a naive one raises ValueError.
     """
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
     today = now.astimezone(BERLIN_TZ).date()
     day_start = datetime.combine(today, time(0), tzinfo=BERLIN_TZ).astimezone(UTC)
     next_day_start = datetime.combine(
