@@ -20,6 +20,7 @@ from backend.core.berlin_time import BERLIN_TZ
 from backend.core.browse import pool_scopes
 from backend.core.due import due_questions_stmt
 from backend.core.models import Attempt, Question, SrsState, User
+from backend.core.practice_selection import capped_question_ids
 from backend.core.readiness import compute_readiness
 
 # Recent-accuracy window (design §6): fraction correct over the user's last
@@ -133,9 +134,10 @@ async def build_dashboard(
             .select_from(SrsState)
             .where(SrsState.user_id == user.id, SrsState.question_id.in_(pool_ids))
         )
-        due_count = await session.scalar(
-            select(func.count()).select_from(due_questions_stmt(user.id, scopes, now).subquery())
-        )
+        # Questions capped today are left out: due practice does not serve them.
+        capped = await capped_question_ids(session, user.id, now)
+        due_stmt = due_questions_stmt(user.id, scopes, now).where(Question.id.not_in(capped))
+        due_count = await session.scalar(select(func.count()).select_from(due_stmt.subquery()))
     coverage = (coverage_count or 0) / pool_size if pool_size else 0.0
 
     recent_results = (

@@ -863,9 +863,9 @@ async def test_due_practice_ends_with_no_more_when_every_due_question_has_3_answ
     done = await client.get("/api/practice/next?source=due", headers=headers)
 
     assert done.json() == {"no_more": True}
-    # The due list and due_count still show the SRS due set.
+    # The due list keeps them; the Home due count leaves them out.
     assert sorted(row["question_id"] for row in listed) == sorted([due_oldest.id, due_newer.id])
-    assert dashboard["due_count"] == 2
+    assert dashboard["due_count"] == 0
 
 
 async def test_practice_next_rejects_an_unknown_source(
