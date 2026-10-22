@@ -1,7 +1,7 @@
 // Exam smoke test against the real backend + DB - no API mocking. Starts
 // the exam from its introduction, saves and changes answers with Previous/
-// Next and "Return to question N", leaves with Telegram Back and resumes
-// (same question and option order), answers the rest, and finishes. Then
+// Next, leaves with Telegram Back and resumes (same question and option
+// order), answers the rest, and submits from the review screen. Then
 // (issue #26) reopens that result + its review from the introduction.
 import { expect, pressBack, test } from "./fixtures";
 import { answerThroughExam } from "./screens";
@@ -44,7 +44,8 @@ test.describe("exam", () => {
     await expect(page.getByText("1 answered")).toBeVisible();
     expect(await optionTexts()).toEqual(firstOrder);
 
-    await page.getByRole("button", { name: "Return to question 2" }).click();
+    await expect(page.getByRole("button", { name: /Return to question/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Question 2 / 33")).toBeVisible();
 
     // Back asks first; Keep stays, Leave goes Home with the exam open.
@@ -65,12 +66,18 @@ test.describe("exam", () => {
     await expect(options.nth(1)).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    // Answering question 33 does not finish; Finish exam does.
+    // Answering question 33 does not finish; Next opens the review screen,
+    // and with all answered Submit shows the result at once.
     await answerThroughExam(page);
     await expect(page.getByText("Question 33 / 33")).toBeVisible();
     await expect(page.getByText("33 answered")).toBeVisible();
     await expect(page.getByTestId("exam-result")).toHaveCount(0);
-    await page.getByRole("button", { name: "Finish exam" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("33 of 33 answered")).toBeVisible();
+    await expect(page.getByTestId("exam-overview-row")).toHaveCount(33);
+    await expect(page.getByText("Not answered")).toHaveCount(0);
+    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await expect(page.getByTestId("exam-result")).toBeVisible();
     await expect(page.locator(".exam-result__score")).toContainText(/\d+\/33/);
@@ -93,17 +100,48 @@ test.describe("exam", () => {
     await expect(page.getByTestId("exam-review")).toBeVisible();
   });
 
-  test("Finish exam with unanswered questions asks first; they count as wrong", async ({ page }) => {
+  test("Submit with unanswered questions asks first; No stays, Yes counts them as wrong", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Exam", exact: true }).click();
     await page.getByRole("button", { name: "Start exam" }).click();
     await expect(page.getByText("Question 1 / 33")).toBeVisible();
-    for (let i = 0; i < 32; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    await page.getByRole("button", { name: "Finish exam" }).click();
+    // Out of order without answering, then back to question 1: the header
+    // names question 1 and there is no second counter to disagree with it.
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    const previous = page.getByRole("button", { name: "Previous" });
+    for (let i = 0; i < 6; i++) await next.click();
+    for (let i = 0; i < 3; i++) await previous.click();
+    for (let i = 0; i < 2; i++) await next.click();
+    for (let i = 0; i < 5; i++) await previous.click();
+    await expect(page.getByText("Question 1 / 33")).toBeVisible();
+    await expect(page.locator(".exam-nav")).not.toContainText("/ 33");
+
+    for (let i = 0; i < 33; i++) await next.click();
+    await expect(page.getByTestId("exam-overview")).toBeVisible();
+    await expect(page.getByText("Not answered")).toHaveCount(33);
+
+    // A lower row opens its question at the top; Back to review returns to
+    // the list where it was left.
+    await page.getByTestId("exam-overview-row").nth(29).scrollIntoViewIfNeeded();
+    const listY = await page.evaluate(() => window.scrollY);
+    expect(listY).toBeGreaterThan(0);
+    await page.getByTestId("exam-overview-row").nth(29).click();
+    await expect(page.getByText("Question 30 / 33")).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.getByRole("button", { name: "Back to review" }).click();
+    await expect(page.getByTestId("exam-overview")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(listY);
+
+    await page.getByRole("button", { name: "Submit" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("33 questions are unanswered. Finish anyway?");
-    await dialog.getByRole("button", { name: "Finish exam" }).click();
+    await expect(dialog).toContainText("Do you want to finish the test? You have not answered all questions.");
+    await dialog.getByRole("button", { name: "No" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId("exam-overview")).toBeVisible();
+
+    await page.getByRole("button", { name: "Submit" }).click();
+    await dialog.getByRole("button", { name: "Yes" }).click();
 
     await expect(page.getByTestId("exam-result")).toBeVisible();
     await expect(page.locator(".exam-result__score")).toHaveText("0/33");
