@@ -5,8 +5,8 @@ questions with no srs_state row yet ("unseen"), and srs_state rows whose
 due_at has passed ("due reviews", most overdue first). Neither bucket may
 starve the other while both are non-empty — see NEW_QUESTION_EVERY below.
 When both are empty, the other practised questions are served (lowest streak
-first, then learned ones, oldest review first), so Home practice never ends
-while the pool has questions.
+first, then learned ones, oldest review first), so Home practice ends only
+when the pool is empty or every pool question is capped (below).
 
 Every source skips a question that already has DAILY_PRACTICE_LIMIT practice
 answers on the current Europe/Berlin day (see capped_question_ids).
@@ -38,6 +38,9 @@ DAILY_PRACTICE_LIMIT = 3
 async def capped_question_ids(session: AsyncSession, user_id: int, now: datetime) -> set[int]:
     """Return the ids of questions with DAILY_PRACTICE_LIMIT or more practice answers
     on the Europe/Berlin day of `now`. Exam answers do not count.
+
+    A soft limit: it is checked when a question is served, not when an answer
+    is saved, so a 4th answer to a question already on screen is still recorded.
 
     Args:
         session: the DB session.
