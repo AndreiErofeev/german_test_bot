@@ -39,12 +39,13 @@ flowchart TD
     HP["Home: Practice<br/>source mixed"] --> PICK
     RD["Reviews due: Review<br/>source due"] --> PICK
     QD["Question detail<br/>from Questions tab or due list<br/>Previous and Next in catalog order"] --> ANS
-    PICK{"Pick next question"}
+    PICK{"Pick next question<br/>skip questions with 3 practice answers today"}
     PICK -->|"mixed: every 4th answer, if any unseen"| NEW["Random unseen question"]
     PICK -->|"mixed: other answers"| DUE["Most overdue due question<br/>not the question just answered"]
     PICK -->|"mixed: nothing unseen or due"| ND["Lowest streak first, then Learned<br/>oldest review first"]
-    PICK -->|"due: queue not empty"| DQ["Most overdue due question"]
-    PICK -->|"due: queue empty"| DONE["Done screen"]
+    PICK -->|"mixed: every pool question has 3 answers today"| DONE
+    PICK -->|"due: a due question under the limit"| DQ["Most overdue due question"]
+    PICK -->|"due: queue empty, or each due question has 3 answers today"| DONE["Done screen"]
     NEW --> CARD
     DUE --> CARD
     ND --> CARD
@@ -60,7 +61,7 @@ flowchart TD
     FBK -->|"Next"| PICK
 ```
 
-- **Length.** Mixed practice does not end; only an empty pool gives the done screen. Due practice ends when each due question has 1 correct answer. A wrong answer makes the question due now, so it goes to the end of the due queue and comes back in the same session.
+- **Length.** A question gets at most 3 practice answers per Europe/Berlin day (constant in code, no setting). After the 3rd, no practice source serves it until the next Berlin day. Practice answers in Question detail count, but that screen is not blocked. Exam answers do not count. Mixed practice ends (done screen) only when the pool is empty or each pool question has 3 answers today. Due practice ends when each due question has 1 correct answer or 3 answers today. A wrong answer makes the question due now, so it goes to the end of the due queue and comes back in the same session. The due list and the Home due count still show all due questions.
 - **Leave.** Back leaves at any time. No session state is kept; each answer is saved at once.
 - **Marks.** Auto-mark on wrong and auto-unmark on correct are both on by default (Settings). The Mark button changes the mark by hand. Marks do not change which question comes next.
 - **Exam** does not change marks, SRS, circles or coverage (1.4).
@@ -95,7 +96,7 @@ flowchart TD
   - The user can save or unsave a question at any time.
   - Setting "Save on wrong answer" (default on): a wrong answer saves the question. No change.
   - Setting "Remove from Saved when learned" (default on): an answer that leaves the question Learned unsaves it. It replaces "auto-unmark on correct", which is removed.
-- **3 answers per question per day** (GitHub #40) applies to all practice, not only Saved: after 3 practice answers today, the question is not served again until tomorrow. No setting.
+- **3 answers per question per day** applies to all practice, not only Saved (as built, 1.2).
 
 ### 1.4 Exam
 
@@ -146,7 +147,7 @@ flowchart LR
 
 - **Learned** = streak ≥ 3. Correct answers on day 0, 1 and 2 → Learned on day 2.
 - A wrong answer resets the day marker: wrong, then correct on the same day → streak 1.
-- Home practice: 1 question in 4 is new, the rest are the most overdue reviews. When nothing is new or due: lowest streak first (🔴, 1, 2), then Learned with the oldest review first. Never the question just answered (except in a 1-question pool). So Home practice never ends while the pool has questions.
+- Home practice: 1 question in 4 is new, the rest are the most overdue reviews. When nothing is new or due: lowest streak first (🔴, 1, 2), then Learned with the oldest review first. Never the question just answered (except in a 1-question pool). No question with 3 practice answers today (1.2). So Home practice ends only when each pool question has 3 answers today.
 
 ## 3. Readiness
 
