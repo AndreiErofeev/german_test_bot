@@ -88,6 +88,7 @@ export interface DueQuestion extends QuestionProgress {
   catalog_number: number;
   text_de: string;
   marked: boolean;
+  capped_today: boolean; // 3 practice answers today: due practice serves it again tomorrow
 }
 
 export interface DueQuestionsResponse {

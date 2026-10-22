@@ -11,8 +11,8 @@ vi.mock("../api", async (importOriginal) => {
 
 const due: DueQuestionsResponse = {
   questions: [
-    { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", streak: 3, last_wrong: false, marked: false },
-    { question_id: 2, index: 303, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", streak: 0, last_wrong: true, marked: true },
+    { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Wann kann eine Partei verboten werden?", streak: 3, last_wrong: false, marked: false, capped_today: false },
+    { question_id: 2, index: 303, catalog_number: 3, scope: "BY", text_de: "Zweite Frage?", streak: 0, last_wrong: true, marked: true, capped_today: false },
   ],
 };
 
@@ -52,6 +52,44 @@ describe("DueScreen", () => {
     expect(screen.getByText("Wann kann eine Partei verboten werden?")).toBeInTheDocument();
     expect(screen.getByText("Your review schedule is separate from Saved.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review due questions · 2" })).toBeInTheDocument();
+  });
+
+  it("labels a question capped today Tomorrow and counts only the others", async () => {
+    vi.mocked(fetchDueQuestions).mockResolvedValue({
+      questions: [due.questions[0], { ...due.questions[1], capped_today: true }],
+    });
+    const onOpen = vi.fn();
+    renderScreen("en", { onOpen });
+
+    expect(await screen.findByText("1 question is ready to revisit.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review due questions · 1" })).toBeInTheDocument();
+    expect(screen.getByTestId("question-row-303")).toHaveAccessibleName(expect.stringMatching(/^BY #3, Tomorrow\./));
+    expect(screen.getByTestId("question-row-43")).not.toHaveAccessibleName(expect.stringMatching(/Tomorrow/));
+    fireEvent.click(screen.getByTestId("question-row-303"));
+    expect(onOpen).toHaveBeenCalledWith(303);
+  });
+
+  it.each([
+    ["de", "Morgen"],
+    ["en", "Tomorrow"],
+    ["ru", "Завтра"],
+    ["tr", "Yarın"],
+  ])("shows the tomorrow label in %s", async (lang, label) => {
+    vi.mocked(fetchDueQuestions).mockResolvedValue({ questions: [{ ...due.questions[0], capped_today: true }] });
+    renderScreen(lang);
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+  });
+
+  it("has no review button when every due question is capped today", async () => {
+    vi.mocked(fetchDueQuestions).mockResolvedValue({
+      questions: due.questions.map((q) => ({ ...q, capped_today: true })),
+    });
+    renderScreen();
+
+    expect(await screen.findByText("These questions come back tomorrow.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Review due questions/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Tomorrow")).toHaveLength(2);
   });
 
   it("shows the progress circles per row, and a tap opens the question by its pool index", async () => {

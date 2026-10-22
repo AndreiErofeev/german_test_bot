@@ -81,6 +81,7 @@ export function DueScreen({
               key={q.question_id}
               index={q.index}
               label={`${scopeLabel(q.scope, strings)} #${q.catalog_number}`}
+              note={q.capped_today ? strings.dueTomorrowLabel : undefined}
               preview={q.text_de}
               streak={q.streak}
               lastWrong={q.last_wrong}
@@ -127,10 +128,12 @@ export function DueScreen({
     );
   }
 
-  const subtitle = (count === 1 ? strings.dueSubtitleOne : strings.dueSubtitle).replace(
-    "{count}",
-    String(count),
-  );
+  // Questions capped today stay listed, but Review serves only the others.
+  const reviewCount = state.questions.filter((q) => !q.capped_today).length;
+  const subtitle =
+    reviewCount === 0
+      ? strings.dueSubtitleTomorrow
+      : (reviewCount === 1 ? strings.dueSubtitleOne : strings.dueSubtitle).replace("{count}", String(reviewCount));
   return (
     <div className="due-screen" data-testid="due-screen">
       <header>
@@ -147,9 +150,11 @@ export function DueScreen({
         {rows}
       </ul>
       <p className="due-screen__note">{strings.dueNote}</p>
-      <button className="btn btn--primary due-screen__action" onClick={onReview}>
-        {strings.dueReviewButton.replace("{count}", String(count))}
-      </button>
+      {reviewCount > 0 && (
+        <button className="btn btn--primary due-screen__action" onClick={onReview}>
+          {strings.dueReviewButton.replace("{count}", String(reviewCount))}
+        </button>
+      )}
     </div>
   );
 }

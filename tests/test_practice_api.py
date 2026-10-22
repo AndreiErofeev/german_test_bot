@@ -808,6 +808,7 @@ async def test_due_list_rows_carry_label_fields_and_mark(
         "status": "in_progress",  # an SRS row at streak 0
         "streak": 0,
         "last_wrong": True,
+        "capped_today": False,
     }
     assert rows[1]["marked"] is False
 
@@ -866,6 +867,32 @@ async def test_due_practice_ends_with_no_more_when_every_due_question_has_3_answ
     # The due list keeps them; the Home due count leaves them out.
     assert sorted(row["question_id"] for row in listed) == sorted([due_oldest.id, due_newer.id])
     assert dashboard["due_count"] == 0
+
+
+async def test_due_list_marks_questions_capped_today_and_lists_them_last(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    for _ in range(3):
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=due_oldest.id,
+                mode="practice",
+                chosen_option=1,
+                is_correct=False,
+            )
+        )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    rows = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+
+    assert [(row["question_id"], row["capped_today"]) for row in rows] == [
+        (due_newer.id, False),
+        (due_oldest.id, True),
+    ]
 
 
 async def test_practice_next_rejects_an_unknown_source(
