@@ -52,6 +52,8 @@ export interface Strings {
   dueDoneBody: string;
   dueTomorrowLabel: string; // on a due row capped for today
   dueSubtitleTomorrow: string; // every due question is capped for today
+  dueDoneTodayTitle: string; // due practice ended, the rest is capped for today
+  dueDoneTodayBody: string;
   // Label for the scope "general" in "<scope> #<n>" (QA 2026-10-02 #19).
   scopeGeneral: string;
   loading: string;
@@ -210,6 +212,8 @@ export const STRINGS: Record<Lang, Strings> = {
     dueDoneBody: "Gerade ist nichts mehr fällig.",
     dueTomorrowLabel: "Morgen",
     dueSubtitleTomorrow: "Diese Fragen kommen morgen wieder.",
+    dueDoneTodayTitle: "Das war's für heute",
+    dueDoneTodayBody: "Der Rest kommt morgen wieder.",
     scopeGeneral: "Allgemein",
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
@@ -347,6 +351,8 @@ export const STRINGS: Record<Lang, Strings> = {
     dueDoneBody: "Nothing else is due right now.",
     dueTomorrowLabel: "Tomorrow",
     dueSubtitleTomorrow: "These questions come back tomorrow.",
+    dueDoneTodayTitle: "That's all for today",
+    dueDoneTodayBody: "The rest comes back tomorrow.",
     scopeGeneral: "General",
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
@@ -482,6 +488,8 @@ export const STRINGS: Record<Lang, Strings> = {
     dueDoneBody: "Сейчас больше нечего повторять.",
     dueTomorrowLabel: "Завтра",
     dueSubtitleTomorrow: "Эти вопросы вернутся завтра.",
+    dueDoneTodayTitle: "На сегодня всё",
+    dueDoneTodayBody: "Остальное вернётся завтра.",
     scopeGeneral: "Общий",
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
@@ -618,6 +626,8 @@ export const STRINGS: Record<Lang, Strings> = {
     dueDoneBody: "Şu an zamanı gelen başka soru yok.",
     dueTomorrowLabel: "Yarın",
     dueSubtitleTomorrow: "Bu sorular yarın geri gelecek.",
+    dueDoneTodayTitle: "Bugünlük bu kadar",
+    dueDoneTodayBody: "Kalanlar yarın geri gelecek.",
     scopeGeneral: "Genel",
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",

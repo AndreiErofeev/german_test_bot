@@ -36,10 +36,13 @@ it on the current card without a refetch; the client gates display on
 Its options carry the same permutation as the
 German ones so the two lists stay index-aligned. The mixed source serves
 not-due questions when nothing is new or due, so it returns
-`{"no_more": true}` (not a 404) only for an empty pool.
+`{"no_more": true}` (not a 404) only for an empty pool or when every pool
+question has 3 practice answers today.
 
 `GET /api/practice/next?source=due` serves only due questions (most overdue
-first) and returns `{"no_more": true}` when none is due; `source` defaults to
+first) and returns `{"no_more": true}` when none is due, or
+`{"no_more": true, "capped_today": true}` when the questions still due all have
+3 practice answers today; `source` defaults to
 "mixed" (the SRS interleave above) and rejects other values with 422.
 
 `GET /api/practice/due` lists the due set, most overdue first, then the
@@ -142,13 +145,20 @@ async def get_next_question(
 
     Args:
         source: "mixed" (default) interleaves new and due questions; "due" serves only
-            due questions and ends with `no_more` when none is left.
+            due questions and ends with `no_more` when none is left (`capped_today` when
+            the questions still due are all capped today).
     """
     if source == "due":
         question = await pick_next_due_question(session, user.id, user.bundesland)
     else:
         question = await pick_next_question(session, user.id, user.bundesland)
     if question is None:
+        if source == "due":
+            still_due = due_queue_stmt(
+                user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC)
+            ).limit(1)
+            if await session.scalar(still_due) is not None:
+                return {"no_more": True, "capped_today": True}
         return {"no_more": True}
 
     translation = None
