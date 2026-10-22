@@ -540,3 +540,15 @@ async def test_due_practice_returns_none_when_every_due_question_is_capped(db_se
     picked = await pick_next_due_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked is None
+
+
+async def test_answers_on_a_later_berlin_day_do_not_cap_today(db_session):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    # 23:50 Berlin; the answers are at 00:10 Berlin the next day.
+    now = datetime(2026, 7, 9, 21, 50, tzinfo=UTC)
+    await _answer_at(db_session, user, question, datetime(2026, 7, 9, 22, 10, tzinfo=UTC), n=3)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=now)
+
+    assert picked.id == question.id
