@@ -6,6 +6,8 @@ starving either bucket while both are non-empty.
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.practice_selection import NEW_QUESTION_EVERY, pick_next_question
 from backend.core.srs import INITIAL_EASE, record_review
@@ -385,6 +387,127 @@ async def test_one_question_pool_serves_the_question_just_answered_correctly(db_
     question = await _make_question(db_session)
     await record_review(db_session, user.id, question.id, is_correct=True, now=NOW)
     await _make_practice_attempts(db_session, user, question, 1)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == question.id
+
+
+# --- daily limit: 3 practice answers per question per Berlin day --------------
+
+
+async def _answer_at(db_session, user, question, answered_at, n=1, mode="practice") -> None:
+    for _ in range(n):
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode=mode,
+                chosen_option=0,
+                is_correct=True,
+                answered_at=answered_at,
+            )
+        )
+    await db_session.commit()
+
+
+@pytest.mark.parametrize("bucket", ["unseen", "due", "not_due"])
+async def test_mixed_does_not_serve_a_question_with_3_practice_answers_today(db_session, bucket):
+    user = await _make_user(db_session)
+    capped = await _make_question(db_session, catalog_number=1)
+    other = await _make_question(db_session, catalog_number=2)
+    if bucket == "due":
+        await _make_srs_state(db_session, user, capped, due_at=NOW - timedelta(hours=1))
+    elif bucket == "not_due":
+        db_session.add(
+            SrsState(user_id=user.id, question_id=capped.id, reps=0, due_at=NOW + timedelta(days=1))
+        )
+        await db_session.commit()
+    # `other` is Learned and not due, so every bucket prefers `capped` without the limit.
+    db_session.add(
+        SrsState(user_id=user.id, question_id=other.id, reps=3, due_at=NOW + timedelta(days=3))
+    )
+    await db_session.commit()
+    await _answer_at(db_session, user, capped, NOW - timedelta(hours=2), n=3)
+    await _answer_at(db_session, user, other, NOW - timedelta(hours=1))  # the last answer
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == other.id
+
+
+async def test_mixed_serves_a_question_with_2_practice_answers_today(db_session):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await _answer_at(db_session, user, question, NOW - timedelta(hours=1), n=2)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == question.id
+
+
+async def test_mixed_returns_none_when_every_pool_question_is_capped_today(db_session):
+    user = await _make_user(db_session)
+    for number in (1, 2):
+        question = await _make_question(db_session, catalog_number=number)
+        await record_review(db_session, user.id, question.id, is_correct=True, now=NOW)
+        await _answer_at(db_session, user, question, NOW - timedelta(hours=1), n=3)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked is None
+
+
+@pytest.mark.parametrize(
+    ("answered_at", "now", "served"),
+    [
+        # 23:30 Berlin (CEST), then 00:10 Berlin the next day: same UTC date, new Berlin day.
+        (
+            datetime(2026, 7, 8, 21, 30, tzinfo=UTC),
+            datetime(2026, 7, 8, 22, 10, tzinfo=UTC),
+            True,
+        ),
+        # 00:10 Berlin, then 23:50 Berlin the same day: different UTC dates, one Berlin day.
+        (
+            datetime(2026, 7, 8, 22, 10, tzinfo=UTC),
+            datetime(2026, 7, 9, 21, 50, tzinfo=UTC),
+            False,
+        ),
+        # 25 October 2026 has 25 hours (CEST to CET): 00:30 and 23:30 Berlin are one day.
+        (
+            datetime(2026, 10, 24, 22, 30, tzinfo=UTC),
+            datetime(2026, 10, 25, 22, 30, tzinfo=UTC),
+            False,
+        ),
+        # 23:30 Berlin on 25 October (CET), then 00:10 Berlin on 26 October.
+        (
+            datetime(2026, 10, 25, 22, 30, tzinfo=UTC),
+            datetime(2026, 10, 25, 23, 10, tzinfo=UTC),
+            True,
+        ),
+        # 29 March 2026 has 23 hours (CET to CEST): 00:30 and 23:30 Berlin are one day.
+        (
+            datetime(2026, 3, 28, 23, 30, tzinfo=UTC),
+            datetime(2026, 3, 29, 21, 30, tzinfo=UTC),
+            False,
+        ),
+    ],
+)
+async def test_the_daily_limit_resets_at_berlin_midnight(db_session, answered_at, now, served):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await _answer_at(db_session, user, question, answered_at, n=3)
+
+    picked = await pick_next_question(db_session, user.id, bundesland=None, now=now)
+
+    assert (picked is not None) is served
+
+
+async def test_exam_answers_do_not_count_toward_the_daily_limit(db_session):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await _answer_at(db_session, user, question, NOW - timedelta(hours=1), n=2)
+    await _answer_at(db_session, user, question, NOW - timedelta(hours=1), n=3, mode="exam")
 
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
