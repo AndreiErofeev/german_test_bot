@@ -9,7 +9,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from backend.core.models import Attempt, Question, SrsState, User
-from backend.core.practice_selection import NEW_QUESTION_EVERY, pick_next_question
+from backend.core.practice_selection import (
+    NEW_QUESTION_EVERY,
+    pick_next_due_question,
+    pick_next_question,
+)
 from backend.core.srs import INITIAL_EASE, record_review
 
 NOW = datetime(2026, 7, 9, 12, 0, tzinfo=UTC)
@@ -512,3 +516,27 @@ async def test_exam_answers_do_not_count_toward_the_daily_limit(db_session):
     picked = await pick_next_question(db_session, user.id, bundesland=None, now=NOW)
 
     assert picked.id == question.id
+
+
+async def test_due_practice_skips_a_due_question_with_3_practice_answers_today(db_session):
+    user = await _make_user(db_session)
+    capped = await _make_question(db_session, catalog_number=1)
+    other = await _make_question(db_session, catalog_number=2)
+    await _make_srs_state(db_session, user, capped, due_at=NOW - timedelta(days=2))
+    await _make_srs_state(db_session, user, other, due_at=NOW - timedelta(hours=1))
+    await _answer_at(db_session, user, capped, NOW - timedelta(hours=2), n=3)
+
+    picked = await pick_next_due_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked.id == other.id
+
+
+async def test_due_practice_returns_none_when_every_due_question_is_capped(db_session):
+    user = await _make_user(db_session)
+    question = await _make_question(db_session)
+    await _make_srs_state(db_session, user, question, due_at=NOW - timedelta(hours=1))
+    await _answer_at(db_session, user, question, NOW - timedelta(hours=2), n=3)
+
+    picked = await pick_next_due_question(db_session, user.id, bundesland=None, now=NOW)
+
+    assert picked is None

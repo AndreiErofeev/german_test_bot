@@ -160,6 +160,12 @@ async def pick_next_due_question(
     bundesland: str | None,
     now: datetime | None = None,
 ) -> Question | None:
-    """Return the most overdue question of the user's due set, or None when none is due."""
-    stmt = due_queue_stmt(user_id, pool_scopes(bundesland), now or datetime.now(tz=UTC)).limit(1)
+    """Return the most overdue due question under the daily limit, or None when none is left."""
+    now = now or datetime.now(tz=UTC)
+    capped = await capped_question_ids(session, user_id, now)
+    stmt = (
+        due_queue_stmt(user_id, pool_scopes(bundesland), now)
+        .where(Question.id.not_in(capped))
+        .limit(1)
+    )
     return (await session.execute(stmt)).scalar_one_or_none()

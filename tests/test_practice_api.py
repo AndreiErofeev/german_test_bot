@@ -824,6 +824,31 @@ async def test_practice_next_source_due_serves_only_due_questions_then_no_more(
     assert done.json() == {"no_more": True}
 
 
+async def test_due_practice_ends_with_no_more_when_every_due_question_has_3_answers_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    for _ in range(3):
+        for question in (due_oldest, due_newer):
+            wrong = await client.post(
+                "/api/practice/answer",
+                headers=headers,
+                json={"question_id": question.id, "chosen_index": 1},
+            )
+            assert wrong.json()["is_correct"] is False  # stays due
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    dashboard = (await client.get("/api/me/dashboard", headers=headers)).json()
+    done = await client.get("/api/practice/next?source=due", headers=headers)
+
+    assert done.json() == {"no_more": True}
+    # The due list and due_count still show the SRS due set.
+    assert sorted(row["question_id"] for row in listed) == sorted([due_oldest.id, due_newer.id])
+    assert dashboard["due_count"] == 2
+
+
 async def test_practice_next_rejects_an_unknown_source(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
