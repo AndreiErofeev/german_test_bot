@@ -33,6 +33,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - A GitHub Action merges every push to `main` into `development`. If it fails on a conflict, merge `main` into `development` locally and push.
 - Delete a feature branch after its merge.
 
+## Deploys
+
+- The bot has no real users yet. A deploy does not need to protect live users or sessions.
+
 ## Docs to keep current
 
 - `docs/user-flow.md`: Mermaid diagrams of user actions, question status (SRS) and readiness. When a change affects one of them (new screen or command, SRS constants, learned rule, readiness formula, exam format), update the diagram in the same branch. Quote node labels; do not use `%` or `~` in them (some renderers fail).

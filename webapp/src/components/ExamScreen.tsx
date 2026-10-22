@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, fetchExamState, finishExam, startExam, submitExamAnswer } from "../api";
 import { formatCountdown, msUntil } from "../countdown";
+import { hasReachedReview, markReviewReached } from "../examReviewFlag";
 import { scopeLabel, stringsFor } from "../i18n";
 import type { ExamActiveState, ExamResultPayload } from "../types";
+import { ExamOverview } from "./ExamOverview";
 import { ExamProgress } from "./ExamProgress";
 import { ExamReview } from "./ExamReview";
 import { OptionList } from "./OptionList";
@@ -13,7 +15,10 @@ type ExamScreenState =
   | { status: "loading" }
   | { status: "framing"; lastResult: ExamResultPayload | null }
   // `index`: the question on screen, which Previous/Next move freely.
-  | { status: "active"; data: ExamActiveState; index: number }
+  // `onReview`: the review screen (after question 33) is on screen instead.
+  // `reviewReached`: the user has seen it (also before a Leave, on this
+  // device); questions then offer Back to review.
+  | { status: "active"; data: ExamActiveState; index: number; onReview: boolean; reviewReached: boolean }
   | { status: "result"; result: ExamResultPayload }
   | { status: "onboarding_required" }
   | { status: "error" };
@@ -24,8 +29,9 @@ type ExamScreenState =
 // /start only fires on the user's Start tap (never automatically). The
 // payload carries all 33 questions, so Previous/Next browse locally. An
 // option tap POSTs /answer and stays on the question: the highlight marks
-// the saved answer, never correctness. Finish exam (Next on the last
-// question) POSTs /finish, after a confirm when questions are unanswered.
+// the saved answer, never correctness. Next on the last question opens the
+// review screen; its Submit POSTs /finish, after a confirm when questions
+// are unanswered.
 // The countdown to `expires_at` is display only; the server's `is_expired`
 // is authoritative. A 410 (finished/expired) from /answer or /finish, or the
 // local countdown hitting zero, resync via GET /state. The framing keeps
@@ -33,6 +39,17 @@ type ExamScreenState =
 // screen can reopen it - and its review - without starting a new exam.
 // Telegram Back leaves at once, except in an active exam, where it asks
 // first; leaving never finishes the exam, so its timer keeps running.
+// The exam resumes on a question, never on the review screen.
+function activeScreen(data: ExamActiveState): ExamScreenState {
+  return {
+    status: "active",
+    data,
+    index: data.current_index,
+    onReview: false,
+    reviewReached: hasReachedReview(data.session_id),
+  };
+}
+
 export function ExamScreen({
   initData,
   uiLang,
@@ -64,9 +81,13 @@ export function ExamScreen({
   // expires_at, not once per tick - a client clock ahead of the server's
   // would otherwise resync at 1 Hz for the whole skew window.
   const zeroSyncRef = useRef<string | null>(null);
-  // The answer request in flight, if any: Finish exam waits for it, so the
+  // The answer request in flight, if any: Submit waits for it, so the
   // score uses the answer the user just tapped.
   const pendingAnswerRef = useRef<Promise<unknown> | null>(null);
+  // Review list scroll position at a row tap, and the one Back to review
+  // restores (null: open the list from the top).
+  const listScrollRef = useRef(0);
+  const restoreScrollRef = useRef<number | null>(null);
 
   // One stable handler, so Telegram's button is not re-registered on every
   // answer; it reads the current screen through the ref.
@@ -88,11 +109,27 @@ export function ExamScreen({
   }, [state.status]);
   const hasNativeBack = useBackButton(onBack);
 
+  // Every view opens from the top (each question, the review list, the
+  // result), except the list after Back to review, which opens where the
+  // user left it. Before paint, so the old offset never shows.
+  const view =
+    state.status === "active"
+      ? state.onReview
+        ? "review"
+        : `question-${state.index}`
+      : state.status === "result" && reviewing
+        ? "mistakes"
+        : state.status;
+  useLayoutEffect(() => {
+    window.scrollTo(0, (view === "review" && restoreScrollRef.current) || 0);
+    restoreScrollRef.current = null;
+  }, [view]);
+
   const syncFromServer = useCallback(() => {
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index });
+          setState(activeScreen(response));
         } else if (response.last_result) {
           setState({ status: "result", result: response.last_result });
         } else {
@@ -108,7 +145,7 @@ export function ExamScreen({
     fetchExamState(initData)
       .then((response) => {
         if (response.active) {
-          setState({ status: "active", data: response, index: response.current_index });
+          setState(activeScreen(response));
         } else {
           setState({ status: "framing", lastResult: response.last_result });
         }
@@ -120,7 +157,7 @@ export function ExamScreen({
     setStarting(true);
     startExam(initData)
       .then((data) => {
-        setState({ status: "active", data, index: data.current_index });
+        setState(activeScreen(data));
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -209,7 +246,12 @@ export function ExamScreen({
   }
 
   function goTo(index: number) {
-    setState((prev) => (prev.status === "active" ? { ...prev, index } : prev));
+    setState((prev) => (prev.status === "active" ? { ...prev, index, onReview: false } : prev));
+  }
+
+  function openReview() {
+    if (state.status === "active") markReviewReached(state.data.session_id);
+    setState((prev) => (prev.status === "active" ? { ...prev, onReview: true, reviewReached: true } : prev));
   }
 
   function handleFinish() {
@@ -345,27 +387,53 @@ export function ExamScreen({
 
     const { data, index } = state;
     const total = data.question_count;
-    const question = data.questions[index];
     const answered = Object.keys(data.answers).length;
-    const saved = data.answers[String(index)];
-    let firstUnanswered = -1;
-    for (let i = 0; i < total; i++) {
-      if (data.answers[String(i)] === undefined) {
-        firstUnanswered = i;
-        break;
-      }
-    }
     const unanswered = total - answered;
+    const progress = (shownIndex?: number) => (
+      <ExamProgress
+        index={shownIndex}
+        answered={answered}
+        total={total}
+        timeLeft={formatCountdown(timeLeftMs)}
+        strings={strings}
+      />
+    );
+    const submitConfirm = confirmFinish && (
+      <ConfirmDialog
+        body={strings.examSubmitConfirm}
+        cancelLabel={strings.examNoButton}
+        confirmLabel={strings.examYesButton}
+        onCancel={() => setConfirmFinish(false)}
+        onConfirm={handleFinish}
+      />
+    );
+
+    if (state.onReview) {
+      return (
+        <div className="exam-screen">
+          {progress()}
+          <ExamOverview
+            data={data}
+            notSavedIndex={notSavedIndex}
+            strings={strings}
+            submitDisabled={finishing || submitting}
+            onSubmit={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
+            onOpen={(i) => {
+              listScrollRef.current = window.scrollY;
+              goTo(i);
+            }}
+          />
+          {submitConfirm}
+        </div>
+      );
+    }
+
+    const question = data.questions[index];
+    const saved = data.answers[String(index)];
     const isLast = index === total - 1;
     return (
       <div className="exam-screen">
-        <ExamProgress
-          index={index}
-          answered={answered}
-          total={total}
-          timeLeft={formatCountdown(timeLeftMs)}
-          strings={strings}
-        />
+        {progress(index)}
         <QuestionCard question={question} />
         <OptionList
           options={question.options}
@@ -378,51 +446,31 @@ export function ExamScreen({
             {strings.examNotSaved}
           </p>
         ) : saved === undefined ? (
-          <p className="exam-screen__note">
-            {isLast ? strings.examSelectHintLast : strings.examSelectHint}
-          </p>
+          <p className="exam-screen__note">{strings.examSelectHint}</p>
         ) : (
           <p className="exam-screen__note">{strings.examSavedNote}</p>
-        )}
-        {saved !== undefined && firstUnanswered !== -1 && firstUnanswered !== index && (
-          <button className="btn btn--text exam-screen__return" onClick={() => goTo(firstUnanswered)}>
-            {strings.examReturnFormat.replace("{n}", String(firstUnanswered + 1))}
-          </button>
         )}
         <div className="exam-nav">
           <button className="btn" onClick={() => goTo(index - 1)} disabled={index === 0}>
             {strings.examPreviousButton}
           </button>
-          <span className="exam-nav__position">
-            {index + 1} / {total}
-          </span>
-          {isLast ? (
-            <button
-              className="btn btn--primary"
-              onClick={() => (unanswered > 0 ? setConfirmFinish(true) : handleFinish())}
-              disabled={finishing || submitting}
-            >
-              {strings.examFinishButton}
-            </button>
-          ) : (
-            <button className="btn btn--primary" onClick={() => goTo(index + 1)}>
-              {strings.nextButton}
-            </button>
+          <button className="btn btn--primary" onClick={() => (isLast ? openReview() : goTo(index + 1))}>
+            {strings.nextButton}
+          </button>
+          {state.reviewReached && (
+            <div className="exam-nav__back-to-review">
+              <button
+                className="btn btn--text"
+                onClick={() => {
+                  restoreScrollRef.current = listScrollRef.current;
+                  openReview();
+                }}
+              >
+                {strings.examBackToReviewButton}
+              </button>
+            </div>
           )}
         </div>
-        {confirmFinish && (
-          <ConfirmDialog
-            body={
-              unanswered === 1
-                ? strings.examUnansweredConfirmOne
-                : strings.examUnansweredConfirmFormat.replace("{count}", String(unanswered))
-            }
-            cancelLabel={strings.examKeepButton}
-            confirmLabel={strings.examFinishButton}
-            onCancel={() => setConfirmFinish(false)}
-            onConfirm={handleFinish}
-          />
-        )}
       </div>
     );
   }

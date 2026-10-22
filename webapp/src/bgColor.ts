@@ -14,6 +14,7 @@ export interface ColorTokens {
   statusLearned: string; // progress circles: 3:1 on the page and on a row surface
   statusUnseen: string; // drawn as an outline
   statusWrong: string; // progress circle after a wrong answer
+  statusUnanswered: string; // exam review "Not answered": 4.5:1 on the page and on a row
 }
 
 export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorTokens }[] = [
@@ -30,6 +31,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#257a51",
       statusUnseen: "#898377",
       statusWrong: "#c62f2a",
+      statusUnanswered: "#9e5500",
     },
     dark: {
       bg: "#2a251c",
@@ -42,6 +44,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
   {
@@ -57,6 +60,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#257a51",
       statusUnseen: "#848276",
       statusWrong: "#c62f2a",
+      statusUnanswered: "#9e5500",
     },
     dark: {
       bg: "#16271e",
@@ -69,6 +73,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
   {
@@ -84,6 +89,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#257a51",
       statusUnseen: "#817f78",
       statusWrong: "#c62f2a",
+      statusUnanswered: "#9e5500",
     },
     dark: {
       bg: "#15222f",
@@ -96,6 +102,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
   {
@@ -111,6 +118,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#257a51",
       statusUnseen: "#817b76",
       statusWrong: "#c62f2a",
+      statusUnanswered: "#9e5500",
     },
     dark: {
       bg: "#1f1b2e",
@@ -123,6 +131,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
   {
@@ -138,6 +147,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#257a51",
       statusUnseen: "#857b72",
       statusWrong: "#c62f2a",
+      statusUnanswered: "#9e5500",
     },
     dark: {
       bg: "#2c1a20",
@@ -150,6 +160,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
   {
@@ -165,6 +176,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9c988e",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
     dark: {
       bg: "#1e1f22",
@@ -177,6 +189,7 @@ export const BG_COLORS: readonly { key: string; light: ColorTokens; dark: ColorT
       statusLearned: "#4cc38a",
       statusUnseen: "#9a968c",
       statusWrong: "#ff6b6b",
+      statusUnanswered: "#ffa733",
     },
   },
 ];
@@ -192,6 +205,7 @@ const TOKEN_VARS: Record<keyof ColorTokens, string> = {
   statusLearned: "--app-status-learned",
   statusUnseen: "--app-status-unseen",
   statusWrong: "--app-status-wrong",
+  statusUnanswered: "--app-status-unanswered",
 };
 
 const DERIVED_VARS = { tint: "--app-tint", track: "--app-track" };

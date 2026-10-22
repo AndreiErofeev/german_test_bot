@@ -129,8 +129,20 @@ export async function finishExam(page: Page): Promise<void> {
   await expect(framing.or(page.locator(".exam-screen"))).toBeVisible();
   if (await framing.isVisible()) await page.getByRole("button", { name: "Start exam" }).click();
   await answerThroughExam(page);
-  await page.getByRole("button", { name: "Finish exam" }).click();
+  await submitExam(page);
   await expect(page.getByTestId("exam-result")).toBeVisible();
+}
+
+// From question 33: Next opens the review screen, then Submit (and Yes when
+// questions are unanswered).
+export async function submitExam(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByTestId("exam-overview")).toBeVisible();
+  await page.getByRole("button", { name: "Submit" }).click();
+  const dialog = page.getByRole("dialog");
+  const result = page.getByTestId("exam-result");
+  await expect(dialog.or(result)).toBeVisible();
+  if (await dialog.isVisible()) await dialog.getByRole("button", { name: "Yes" }).click();
 }
 
 // From the question on screen to the last one: picks the first option where
@@ -143,9 +155,8 @@ export async function answerThroughExam(page: Page): Promise<void> {
       await options.first().click();
       await expect(options.first()).toHaveAttribute("aria-pressed", "true");
     }
-    const next = page.getByRole("button", { name: "Next", exact: true });
-    if (!(await next.isVisible())) return;
-    await next.click();
+    if (await page.getByText("Question 33 / 33").isVisible()) return;
+    await page.getByRole("button", { name: "Next", exact: true }).click();
   }
   throw new Error("exam has more than 33 questions");
 }
