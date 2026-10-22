@@ -600,6 +600,25 @@ async def test_practice_answer_duplicate_submits_record_separate_attempts(
     assert len(attempts) == 2
 
 
+async def test_practice_answer_records_a_4th_answer_to_a_question_capped_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # Question detail is not blocked: the limit applies only when practice serves a question.
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    payload = {"question_id": question.id, "chosen_index": 0}
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    responses = [
+        await client.post("/api/practice/answer", json=payload, headers=headers) for _ in range(4)
+    ]
+
+    assert [r.status_code for r in responses] == [200] * 4
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 4
+
+
 # --- shared state acceptance criterion -----------------------------------------
 
 
