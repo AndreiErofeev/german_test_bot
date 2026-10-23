@@ -1599,6 +1599,7 @@ button.home__circle {
   padding: 0;
   border: none;
   background: none;
+  color: var(--c-accent);
 }
 
 .question-row__bookmark svg {
