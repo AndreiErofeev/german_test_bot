@@ -102,14 +102,13 @@ class User(Base):
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
 
-    # Auto-mark behaviour (issue #32) for the user-owned QuestionMark set:
-    # both default on (owner decision - matches the incumbent's own
-    # first-run recommendation and makes the marked list self-populate so
-    # it's discoverable). Applied by backend.core.marks.apply_auto_mark.
+    # Auto-mark behaviour for the user-owned QuestionMark set: save on a wrong
+    # answer, unsave once the question is Learned. Both default on so the saved
+    # list fills itself. Applied by backend.core.marks.apply_auto_mark.
     auto_mark_wrong: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
-    auto_unmark_correct: Mapped[bool] = mapped_column(
+    auto_unmark_learned: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
     # Mini App page background colour key (backend.api.routes.settings

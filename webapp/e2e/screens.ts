@@ -33,6 +33,22 @@ export async function ensureDue(page: Page, count = 4): Promise<void> {
   }, count);
 }
 
+// Saves the questions at the given browse positions through the API, so the
+// Saved tab has rows with different progress circles.
+export async function ensureSaved(page: Page, indexes = [1, 2, 3, 4]): Promise<void> {
+  await page.evaluate(async (indexes) => {
+    const headers = {
+      Authorization: `tma ${(window as unknown as { Telegram: { WebApp: { initData: string } } }).Telegram.WebApp.initData}`,
+    };
+    const list = (await (await fetch("/api/questions/list?filter=all&q=", { headers })).json()) as {
+      rows: { question_id: number; index: number }[];
+    };
+    for (const row of list.rows.filter((r) => indexes.includes(r.index))) {
+      await fetch(`/api/me/marks/${row.question_id}`, { method: "POST", headers });
+    }
+  }, indexes);
+}
+
 async function home(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Practice", exact: true })).toBeVisible();
@@ -105,9 +121,27 @@ export async function walkScreens(page: Page, shot: Shot): Promise<void> {
   expect(wanted.size).toBe(0);
   await pressBack(page);
 
+  await ensureSaved(page);
   await page.getByTestId("tab-saved").click();
-  await expect(page.locator(".marked-screen")).toBeVisible();
-  await shot("marked");
+  await expect(page.getByTestId("saved")).toBeVisible();
+  await expect(page.locator(".saved-screen__list li").first()).toBeVisible();
+  await shot("saved");
+  // Practise all N, with the saved round answered empty.
+  await page.route("**/api/practice/next?source=saved", (route) => route.fulfill({ json: { no_more: true } }));
+  await page.getByRole("button", { name: /^Practise all \d+$/ }).click();
+  await expect(page.getByTestId("practice-done")).toBeVisible();
+  await shot("saved-done");
+  await pressBack(page);
+  await page.unroute("**/api/practice/next?source=saved");
+  // The empty state, with the list answered without saved questions.
+  await page.route("**/api/questions/list*", (route) =>
+    route.fulfill({ json: { rows: [], counts: { all: 0, unseen: 0, seen: 0 } } }),
+  );
+  await page.getByTestId("tab-home").click();
+  await page.getByTestId("tab-saved").click();
+  await expect(page.getByTestId("saved-empty")).toBeVisible();
+  await shot("saved-empty");
+  await page.unroute("**/api/questions/list*");
 
   await page.getByTestId("tab-home").click();
   await page.getByRole("button", { name: "Exam", exact: true }).click();

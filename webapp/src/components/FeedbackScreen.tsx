@@ -4,7 +4,7 @@ import { stringsFor } from "../i18n";
 
 type SubmitState = "idle" | "submitting" | "error" | "success";
 
-// Feedback form: its own flow, opened from a link on Home or in Settings.
+// Support message form: its own flow, opened from a link on Home or in Settings.
 // `context` is fixed to "miniapp:dashboard" for both entry points.
 export function FeedbackScreen({
   initData,
@@ -38,6 +38,9 @@ export function FeedbackScreen({
   return (
     <div className="feedback-screen">
       <p className="section-title">{strings.feedbackTitle}</p>
+      <p className="feedback-screen__hint" data-testid="feedback-hint">
+        {strings.feedbackHint}
+      </p>
       <textarea
         className="feedback-screen__textarea"
         value={text}

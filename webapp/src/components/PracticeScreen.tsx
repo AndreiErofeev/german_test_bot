@@ -144,19 +144,21 @@ export function PracticeScreen({
   if (state.status === "error") {
     return (
       <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
+        <p className="notice__title">{strings.genericErrorTitle}</p>
+        <p className="notice__body">{strings.genericErrorBody}</p>
       </div>
     );
   }
 
   if (state.status === "done") {
     const [title, body] =
-      source !== "due"
-        ? [strings.practiceDoneTitle, strings.practiceDoneBody]
-        : state.cappedToday
-          ? [strings.dueDoneTodayTitle, strings.dueDoneTodayBody]
-          : [strings.dueDoneTitle, strings.dueDoneBody];
+      source === "saved"
+        ? [strings.savedDoneTitle, strings.savedDoneBody]
+        : source !== "due"
+          ? [strings.practiceDoneTitle, strings.practiceDoneBody]
+          : state.cappedToday
+            ? [strings.dueDoneTodayTitle, strings.dueDoneTodayBody]
+            : [strings.dueDoneTitle, strings.dueDoneBody];
     return (
       <div className="practice-screen practice-screen--done" data-testid="practice-done">
         <p className="notice__title">{title}</p>

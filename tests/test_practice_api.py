@@ -24,6 +24,7 @@ from backend.core.models import (
     User,
 )
 from backend.core.practice_selection import pick_next_question
+from backend.core.question_status import LEARNED_STREAK
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
 
@@ -703,14 +704,33 @@ async def test_practice_answer_does_not_mark_wrong_answer_when_auto_mark_wrong_i
     assert await _marks_for(db_session, user.id) == []
 
 
-async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_is_on(
+async def _seed_marked_streak(db_session, user, question, reps: int) -> None:
+    """Mark the question and give it a streak last stepped two days ago, so a correct
+    answer now adds one step."""
+    from datetime import UTC, datetime, timedelta
+
+    two_days_ago = datetime.now(tz=UTC) - timedelta(days=2)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    db_session.add(
+        SrsState(
+            user_id=user.id,
+            question_id=question.id,
+            reps=reps,
+            interval_days=1,
+            due_at=two_days_ago,
+            last_reviewed_at=two_days_ago,
+        )
+    )
+    await db_session.commit()
+
+
+async def test_practice_answer_unsaves_the_question_it_makes_learned_when_auto_unmark_learned_is_on(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
     question = await _seed_question(db_session)  # correct_index=0
-    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=True)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
     init_data = build_init_data(user_id=AUTH_TG_ID)
 
     response = await client.post(
@@ -721,18 +741,18 @@ async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_i
 
     assert response.status_code == 200
     body = response.json()
+    assert body["status"] == "learned"
     assert body["marked"] is False
     assert await _marks_for(db_session, user.id) == []
 
 
-async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_correct_is_off(
+async def test_practice_answer_keeps_the_question_it_makes_learned_when_auto_unmark_learned_is_off(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
     question = await _seed_question(db_session)
-    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=False)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=False)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
     init_data = build_init_data(user_id=AUTH_TG_ID)
 
     response = await client.post(
@@ -742,9 +762,29 @@ async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_c
     )
 
     assert response.status_code == 200
+    assert response.json()["marked"] is True
     marks = await _marks_for(db_session, user.id)
-    assert len(marks) == 1
-    assert marks[0].question_id == question.id
+    assert [mark.question_id for mark in marks] == [question.id]
+
+
+async def test_practice_answer_keeps_a_correctly_answered_question_that_is_not_learned_yet(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=0)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},  # correct: streak 1
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["marked"] is True
+    assert len(await _marks_for(db_session, user.id)) == 1
 
 
 # --- due queue: GET /api/practice/due + GET /api/practice/next?source=due ---------
@@ -1061,3 +1101,273 @@ async def test_due_rows_carry_the_status_of_the_questions_list(
     by_id = {row["question_id"]: row for row in listed}
     assert all(by_id[row["question_id"]]["status"] == row["status"] for row in due)
     assert all(by_id[row["question_id"]]["index"] == row["index"] for row in due)
+
+# --- saved round: GET /api/practice/next?source=saved ------------------------------
+
+
+def _saved_headers() -> dict[str, str]:
+    return {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+
+async def _save(db_session, user, *questions) -> None:
+    for question in questions:
+        db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    await db_session.commit()
+
+
+async def _practice_attempt(db_session, user, question, *, is_correct: bool, at=None) -> None:
+    from datetime import UTC, datetime
+
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="practice",
+            chosen_option=0 if is_correct else 1,
+            is_correct=is_correct,
+            answered_at=at or datetime.now(tz=UTC),
+        )
+    )
+    await db_session.commit()
+
+
+async def test_saved_practice_serves_only_saved_questions_then_no_more(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    saved = await _seed_question(db_session, catalog_number=1)
+    await _seed_question(db_session, catalog_number=2)  # not saved
+    await _save(db_session, user, saved)
+
+    first = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+    await client.post(
+        "/api/practice/answer",
+        headers=_saved_headers(),
+        json={"question_id": saved.id, "chosen_index": 0},  # correct: out of today's round
+    )
+    done = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert first["question_id"] == saved.id
+    assert first["no_more"] is False
+    assert first["marked"] is True
+    assert done == {"no_more": True}
+
+
+async def test_saved_practice_ignores_marks_of_other_users(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    await _seed_user(db_session, AUTH_TG_ID)
+    other = await _seed_user(db_session, AUTH_TG_ID + 1)
+    question = await _seed_question(db_session)
+    await _save(db_session, other, question)
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body == {"no_more": True}
+
+
+async def test_saved_practice_skips_a_question_answered_correctly_today_but_not_a_wrong_one(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    correct_today = await _seed_question(db_session, catalog_number=1)
+    wrong_today = await _seed_question(db_session, catalog_number=2)
+    await _save(db_session, user, correct_today, wrong_today)
+    await _practice_attempt(db_session, user, correct_today, is_correct=True)
+    await _practice_attempt(db_session, user, wrong_today, is_correct=False)
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body["question_id"] == wrong_today.id
+
+
+async def test_saved_practice_ignores_exam_answers(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    await _save(db_session, user, question)
+    db_session.add(
+        Attempt(
+            user_id=user.id,
+            question_id=question.id,
+            mode="exam",
+            chosen_option=0,
+            is_correct=True,
+            answered_at=datetime.now(tz=UTC),
+        )
+    )
+    await db_session.commit()
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body["question_id"] == question.id
+
+
+async def test_saved_practice_skips_a_question_with_3_practice_answers_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    capped = await _seed_question(db_session, catalog_number=1)
+    under = await _seed_question(db_session, catalog_number=2)
+    await _save(db_session, user, capped, under)
+    for _ in range(3):
+        await _practice_attempt(db_session, user, capped, is_correct=False)
+    for _ in range(2):
+        await _practice_attempt(db_session, user, under, is_correct=False)
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body["question_id"] == under.id
+
+
+async def test_saved_practice_ends_with_no_more_when_every_saved_question_is_capped_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    await _save(db_session, user, question)
+    for _ in range(3):
+        await _practice_attempt(db_session, user, question, is_correct=False)
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body == {"no_more": True}
+
+
+async def test_saved_practice_serves_the_least_recently_answered_first_never_answered_first(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    from datetime import UTC, datetime, timedelta
+
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    answered_long_ago = await _seed_question(db_session, catalog_number=1)
+    answered_recently = await _seed_question(db_session, catalog_number=2)
+    never_b = await _seed_question(db_session, catalog_number=3)
+    never_a = await _seed_question(db_session, catalog_number=4)
+    # Saved in an order that differs from every expected order.
+    await _save(db_session, user, never_a, answered_recently, never_b, answered_long_ago)
+    now = datetime.now(tz=UTC)
+    await _practice_attempt(
+        db_session, user, answered_long_ago, is_correct=False, at=now - timedelta(days=5)
+    )
+    await _practice_attempt(
+        db_session, user, answered_recently, is_correct=False, at=now - timedelta(minutes=5)
+    )
+
+    served = []
+    for _ in range(4):
+        body = (
+            await client.get("/api/practice/next?source=saved", headers=_saved_headers())
+        ).json()
+        served.append(body["question_id"])
+        await client.post(
+            "/api/practice/answer",
+            headers=_saved_headers(),
+            json={"question_id": body["question_id"], "chosen_index": 1},  # wrong: stays in round
+        )
+
+    # Never answered first (ties by question id), then by the time of the last answer.
+    assert served == [never_b.id, never_a.id, answered_long_ago.id, answered_recently.id]
+
+
+async def test_saved_practice_uses_the_berlin_day_for_a_correct_answer_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    import backend.api.routes.practice as practice_route
+
+    # 2026-07-15 10:00 UTC is 12:00 in Berlin (UTC+2); the Berlin day began 2026-07-14 22:00 UTC.
+    fixed_now = datetime(2026, 7, 15, 10, 0, tzinfo=UTC)
+
+    class _FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now
+
+    monkeypatch.setattr(practice_route, "datetime", _FixedClock)
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    after_midnight = await _seed_question(db_session, catalog_number=1)
+    before_midnight = await _seed_question(db_session, catalog_number=2)
+    await _save(db_session, user, after_midnight, before_midnight)
+    # 00:30 Berlin today (22:30 UTC the day before), and 23:30 Berlin yesterday.
+    await _practice_attempt(
+        db_session,
+        user,
+        after_midnight,
+        is_correct=True,
+        at=datetime(2026, 7, 14, 22, 30, tzinfo=UTC),
+    )
+    await _practice_attempt(
+        db_session,
+        user,
+        before_midnight,
+        is_correct=True,
+        at=datetime(2026, 7, 14, 21, 30, tzinfo=UTC),
+    )
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body["question_id"] == before_midnight.id
+
+
+async def test_saved_practice_skips_a_saved_question_outside_the_users_pool(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
+    own = await _seed_question(db_session, catalog_number=1, scope="BY")
+    foreign = await _seed_question(db_session, catalog_number=1, scope="BE")
+    await _save(db_session, user, foreign, own)
+
+    first = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+    await client.post(
+        "/api/practice/answer",
+        headers=_saved_headers(),
+        json={"question_id": own.id, "chosen_index": 0},  # correct: out of today's round
+    )
+    done = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert first["question_id"] == own.id
+    assert done == {"no_more": True}
+
+
+async def test_saved_practice_skips_an_answer_given_after_berlin_midnight_but_before_utc_midnight(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    import backend.api.routes.practice as practice_route
+
+    # 2026-07-15 10:00 UTC is 12:00 in Berlin (UTC+2). 22:30 UTC on the 14th is 00:30 Berlin
+    # today: today in Berlin, but yesterday in UTC.
+    fixed_now = datetime(2026, 7, 15, 10, 0, tzinfo=UTC)
+
+    class _FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now
+
+    monkeypatch.setattr(practice_route, "datetime", _FixedClock)
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    await _save(db_session, user, question)
+    await _practice_attempt(
+        db_session, user, question, is_correct=True, at=datetime(2026, 7, 14, 22, 30, tzinfo=UTC)
+    )
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body == {"no_more": True}

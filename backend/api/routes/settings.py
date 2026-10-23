@@ -15,8 +15,8 @@ Response JSON (GET, and PATCH's updated echo):
   "bundesland": "BW" | ... | null,
   "reminder_time": "07:00" | null,           # HH:MM, Europe/Berlin wall-clock
   "reminder_hour_choices": [7, 8, 12, 18, 20, 21],
-  "auto_mark_wrong": true,                    # issue #32, default on
-  "auto_unmark_correct": true,                # issue #32, default on
+  "auto_mark_wrong": true,                    # save a wrong answer, default on
+  "auto_unmark_learned": true,               # unsave a Learned question, default on
   "bg_color": "cream" | "mint" | ... | "graphite" | null  # BG_COLORS; null = theme default
 }
 ```
@@ -27,9 +27,9 @@ matching onboarding step (issue #5) has run.
 
 Request JSON (PATCH): any subset of `ui_lang`, `translation_lang`,
 `show_translations`, `bundesland`, `reminder_time`, `auto_mark_wrong`,
-`auto_unmark_correct`, `bg_color`; omitted fields are left unchanged.
+`auto_unmark_learned`, `bg_color`; omitted fields are left unchanged.
 Whitelist-validated server-side (422 on an unrecognized language/Bundesland
-code, a non-bool `show_translations`/`auto_mark_wrong`/`auto_unmark_correct`,
+code, a non-bool `show_translations`/`auto_mark_wrong`/`auto_unmark_learned`,
 an unknown `bg_color` (`null` resets it to the default), or a `reminder_time`
 that isn't one of the preset hours or `null` to opt out). `ui_lang`/`translation_lang`/
 `bundesland` cannot be cleared back to
@@ -71,7 +71,7 @@ def _settings_payload(user: User) -> dict:
         "reminder_time": user.reminder_time.strftime("%H:%M") if user.reminder_time else None,
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
         "auto_mark_wrong": user.auto_mark_wrong,
-        "auto_unmark_correct": user.auto_unmark_correct,
+        "auto_unmark_learned": user.auto_unmark_learned,
         "bg_color": user.bg_color,
     }
 
@@ -88,7 +88,7 @@ class SettingsPatchRequest(BaseModel):
     bundesland: str | None = None
     reminder_time: str | None = None
     auto_mark_wrong: bool | None = None
-    auto_unmark_correct: bool | None = None
+    auto_unmark_learned: bool | None = None
     bg_color: str | None = None
 
 
@@ -127,8 +127,8 @@ async def patch_settings_endpoint(
         raise HTTPException(status_code=422, detail="invalid show_translations")
     if "auto_mark_wrong" in updates and not isinstance(updates["auto_mark_wrong"], bool):
         raise HTTPException(status_code=422, detail="invalid auto_mark_wrong")
-    if "auto_unmark_correct" in updates and not isinstance(updates["auto_unmark_correct"], bool):
-        raise HTTPException(status_code=422, detail="invalid auto_unmark_correct")
+    if "auto_unmark_learned" in updates and not isinstance(updates["auto_unmark_learned"], bool):
+        raise HTTPException(status_code=422, detail="invalid auto_unmark_learned")
     bg_color = updates.get("bg_color")
     if bg_color is not None and bg_color not in BG_COLORS:
         raise HTTPException(status_code=422, detail="invalid bg_color")
@@ -146,8 +146,8 @@ async def patch_settings_endpoint(
         user.bundesland = updates["bundesland"]
     if "auto_mark_wrong" in updates:
         user.auto_mark_wrong = updates["auto_mark_wrong"]
-    if "auto_unmark_correct" in updates:
-        user.auto_unmark_correct = updates["auto_unmark_correct"]
+    if "auto_unmark_learned" in updates:
+        user.auto_unmark_learned = updates["auto_unmark_learned"]
     if "bg_color" in updates:
         user.bg_color = updates["bg_color"]
     if "reminder_time" in updates:

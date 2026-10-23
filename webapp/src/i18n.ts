@@ -59,6 +59,8 @@ export interface Strings {
   loading: string;
   errorTitle: string;
   errorBody: string;
+  genericErrorTitle: string; // any failure outside the dashboard
+  genericErrorBody: string;
   openInTelegramTitle: string;
   openInTelegramBody: string;
   // Dashboard navigation (issue #11)
@@ -120,6 +122,7 @@ export interface Strings {
   // Feedback (issue #12)
   feedbackLinkLabel: string;
   feedbackTitle: string;
+  feedbackHint: string;
   feedbackPlaceholder: string;
   feedbackSubmitButton: string;
   feedbackSuccessTitle: string;
@@ -151,10 +154,18 @@ export interface Strings {
   colorLavender: string;
   colorRose: string;
   colorGraphite: string;
-  markedTitle: string;
-  markedEmpty: string;
+  // Saved tab: {count} is a number.
+  savedTitle: string;
+  savedSubtitle: string;
+  savedHint: string;
+  savedPractiseButton: string;
+  savedEmpty: string;
+  savedUnsaveLabel: string;
+  savedUnsaveError: string;
+  savedDoneTitle: string;
+  savedDoneBody: string;
   settingsAutoMarkWrongLabel: string;
-  settingsAutoUnmarkCorrectLabel: string;
+  settingsAutoUnmarkLearnedLabel: string;
   // Browse mode (issue #33): "N <browsePositionLabel> TOTAL", e.g. "55 von 310".
   browsePrevButton: string;
   browseNextButton: string;
@@ -218,6 +229,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
     errorBody: "Dein Dashboard konnte nicht geladen werden. Versuche es später erneut.",
+    genericErrorTitle: "Etwas ist schiefgelaufen",
+    genericErrorBody: "Bitte versuche es später erneut.",
     openInTelegramTitle: "In Telegram öffnen",
     openInTelegramBody:
       "Diese App funktioniert nur innerhalb von Telegram. Öffne sie über den Menü-Button im Bot.",
@@ -267,13 +280,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examYesButton: "Ja",
     examNoButton: "Nein",
     examBackToReviewButton: "Zurück zur Übersicht",
-    feedbackLinkLabel: "Feedback geben",
-    feedbackTitle: "Dein Feedback",
-    feedbackPlaceholder: "Was möchtest du uns mitteilen?",
+    feedbackLinkLabel: "An den Support schreiben",
+    feedbackTitle: "Support",
+    feedbackHint: "Du startest ein Gespräch mit dem Support. Stell eine Frage, melde einen Fehler, schlag eine Idee oder eine Zusammenarbeit vor. Wir antworten hier im Bot-Chat.",
+    feedbackPlaceholder: "Deine Nachricht",
     feedbackSubmitButton: "Senden",
-    feedbackSuccessTitle: "Danke!",
-    feedbackSuccessBody: "Wir haben dein Feedback erhalten und lesen alles.",
-    feedbackErrorBody: "Dein Feedback konnte nicht gesendet werden. Versuche es später erneut.",
+    feedbackSuccessTitle: "Nachricht gesendet",
+    feedbackSuccessBody: "Wir antworten dir hier im Bot-Chat.",
+    feedbackErrorBody: "Deine Nachricht konnte nicht gesendet werden. Versuche es später erneut.",
     settingsTitle: "Einstellungen",
     settingsUiLangLabel: "Sprache",
     settingsTranslationLangLabel: "Übersetzungssprache",
@@ -297,10 +311,17 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavendel",
     colorRose: "Rosa",
     colorGraphite: "Graphit",
-    markedTitle: "Markierte Fragen",
-    markedEmpty: "Noch keine markierten Fragen.",
+    savedTitle: "Gemerkte Fragen",
+    savedSubtitle: "{count} gemerkt · von dir oder nach einer falschen Antwort",
+    savedHint: "Tippe auf eine Frage, um sie zu öffnen. Tippe auf ihr Lesezeichen, um sie zu entfernen.",
+    savedPractiseButton: "Alle {count} üben",
+    savedEmpty: "Merke eine Frage mit ihrem Lesezeichen. Ist die Einstellung an, merkt auch eine falsche Antwort die Frage.",
+    savedUnsaveLabel: "Aus Gemerkt entfernen",
+    savedUnsaveError: "Die Frage konnte nicht entfernt werden. Bitte versuche es erneut.",
+    savedDoneTitle: "Für heute geschafft",
+    savedDoneBody: "Keine gemerkte Frage ist heute noch offen.",
     settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
-    settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
+    settingsAutoUnmarkLearnedLabel: "Aus Gemerkt entfernen, wenn gelernt",
     browsePrevButton: "Zurück",
     browseNextButton: "Weiter",
     browsePositionLabel: "von",
@@ -357,6 +378,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
     errorBody: "Something went wrong loading your dashboard. Please try again later.",
+    genericErrorTitle: "Something went wrong",
+    genericErrorBody: "Please try again later.",
     openInTelegramTitle: "Open in Telegram",
     openInTelegramBody: "This app only works inside Telegram. Open it from the bot's menu button.",
     practiceButton: "Practice",
@@ -404,13 +427,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examYesButton: "Yes",
     examNoButton: "No",
     examBackToReviewButton: "Back to review",
-    feedbackLinkLabel: "Send feedback",
-    feedbackTitle: "Your feedback",
-    feedbackPlaceholder: "What would you like to tell us?",
+    feedbackLinkLabel: "Write to support",
+    feedbackTitle: "Support",
+    feedbackHint: "You are starting a conversation with support. Ask a question, report a bug, suggest an idea or a partnership. We reply here in the bot chat.",
+    feedbackPlaceholder: "Your message",
     feedbackSubmitButton: "Send",
-    feedbackSuccessTitle: "Thanks!",
-    feedbackSuccessBody: "We've received your feedback and read everything.",
-    feedbackErrorBody: "Couldn't send your feedback. Please try again later.",
+    feedbackSuccessTitle: "Message sent",
+    feedbackSuccessBody: "We'll reply here in the bot chat.",
+    feedbackErrorBody: "Couldn't send your message. Please try again later.",
     settingsTitle: "Settings",
     settingsUiLangLabel: "Language",
     settingsTranslationLangLabel: "Translation language",
@@ -434,10 +458,17 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavender",
     colorRose: "Rose",
     colorGraphite: "Graphite",
-    markedTitle: "Marked questions",
-    markedEmpty: "No marked questions yet.",
+    savedTitle: "Saved questions",
+    savedSubtitle: "{count} saved · by you or after a wrong answer",
+    savedHint: "Tap a question to open it. Tap its bookmark to remove.",
+    savedPractiseButton: "Practise all {count}",
+    savedEmpty: "Save a question with its bookmark. With the setting on, a wrong answer saves it too.",
+    savedUnsaveLabel: "Remove from Saved",
+    savedUnsaveError: "Couldn't remove the question. Please try again.",
+    savedDoneTitle: "Done for today",
+    savedDoneBody: "No saved question is left for today.",
     settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
-    settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
+    settingsAutoUnmarkLearnedLabel: "Remove from Saved when learned",
     browsePrevButton: "Previous",
     browseNextButton: "Next",
     browsePositionLabel: "of",
@@ -494,6 +525,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
     errorBody: "Не удалось загрузить ваш дашборд. Попробуйте позже.",
+    genericErrorTitle: "Что-то пошло не так",
+    genericErrorBody: "Попробуйте позже.",
     openInTelegramTitle: "Откройте в Telegram",
     openInTelegramBody:
       "Это приложение работает только внутри Telegram. Откройте его через кнопку меню в боте.",
@@ -542,13 +575,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examYesButton: "Да",
     examNoButton: "Нет",
     examBackToReviewButton: "Назад к обзору",
-    feedbackLinkLabel: "Оставить отзыв",
-    feedbackTitle: "Ваш отзыв",
-    feedbackPlaceholder: "Что бы вы хотели нам сообщить?",
+    feedbackLinkLabel: "Написать в поддержку",
+    feedbackTitle: "Поддержка",
+    feedbackHint: "Вы начинаете диалог с поддержкой. Задайте вопрос, сообщите об ошибке, предложите идею или сотрудничество. Мы ответим здесь, в чате с ботом.",
+    feedbackPlaceholder: "Ваше сообщение",
     feedbackSubmitButton: "Отправить",
-    feedbackSuccessTitle: "Спасибо!",
-    feedbackSuccessBody: "Мы получили ваш отзыв и читаем всё.",
-    feedbackErrorBody: "Не удалось отправить отзыв. Попробуйте позже.",
+    feedbackSuccessTitle: "Сообщение отправлено",
+    feedbackSuccessBody: "Мы ответим вам здесь, в чате с ботом.",
+    feedbackErrorBody: "Не удалось отправить сообщение. Попробуйте позже.",
     settingsTitle: "Настройки",
     settingsUiLangLabel: "Язык",
     settingsTranslationLangLabel: "Язык перевода",
@@ -572,10 +606,17 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Лавандовый",
     colorRose: "Розовый",
     colorGraphite: "Графит",
-    markedTitle: "Отмеченные вопросы",
-    markedEmpty: "Пока нет отмеченных вопросов.",
+    savedTitle: "Отмеченные вопросы",
+    savedSubtitle: "{count} отмечено · вами или после неверного ответа",
+    savedHint: "Нажмите на вопрос, чтобы открыть его. Нажмите на закладку, чтобы убрать.",
+    savedPractiseButton: "Тренировать все {count}",
+    savedEmpty: "Отметьте вопрос закладкой. Если настройка включена, вопрос отмечается и после неверного ответа.",
+    savedUnsaveLabel: "Убрать из отмеченных",
+    savedUnsaveError: "Не удалось убрать вопрос. Попробуйте ещё раз.",
+    savedDoneTitle: "На сегодня всё",
+    savedDoneBody: "Сегодня не осталось отмеченных вопросов.",
     settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
-    settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
+    settingsAutoUnmarkLearnedLabel: "Убирать из отмеченных, когда выучено",
     browsePrevButton: "Назад",
     browseNextButton: "Далее",
     browsePositionLabel: "из",
@@ -632,6 +673,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
     errorBody: "Panonuz yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+    genericErrorTitle: "Bir şeyler ters gitti",
+    genericErrorBody: "Lütfen daha sonra tekrar deneyin.",
     openInTelegramTitle: "Telegram'da açın",
     openInTelegramBody: "Bu uygulama yalnızca Telegram içinde çalışır. Botun menü düğmesinden açın.",
     practiceButton: "Alıştırma",
@@ -679,13 +722,14 @@ export const STRINGS: Record<Lang, Strings> = {
     examYesButton: "Evet",
     examNoButton: "Hayır",
     examBackToReviewButton: "Genel bakışa dönün",
-    feedbackLinkLabel: "Geri bildirim gönder",
-    feedbackTitle: "Geri bildiriminiz",
-    feedbackPlaceholder: "Bize ne iletmek istersiniz?",
+    feedbackLinkLabel: "Desteğe yaz",
+    feedbackTitle: "Destek",
+    feedbackHint: "Destek ile bir konuşma başlatıyorsunuz. Soru sorun, hata bildirin, bir fikir ya da iş birliği önerin. Size burada, bot sohbetinde cevap veririz.",
+    feedbackPlaceholder: "Mesajınız",
     feedbackSubmitButton: "Gönder",
-    feedbackSuccessTitle: "Teşekkürler!",
-    feedbackSuccessBody: "Geri bildiriminizi aldık ve her şeyi okuyoruz.",
-    feedbackErrorBody: "Geri bildiriminiz gönderilemedi. Lütfen daha sonra tekrar deneyin.",
+    feedbackSuccessTitle: "Mesaj gönderildi",
+    feedbackSuccessBody: "Size burada, bot sohbetinde cevap vereceğiz.",
+    feedbackErrorBody: "Mesajınız gönderilemedi. Lütfen daha sonra tekrar deneyin.",
     settingsTitle: "Ayarlar",
     settingsUiLangLabel: "Dil",
     settingsTranslationLangLabel: "Çeviri dili",
@@ -709,10 +753,17 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavanta",
     colorRose: "Gül",
     colorGraphite: "Grafit",
-    markedTitle: "İşaretli sorular",
-    markedEmpty: "Henüz işaretli soru yok.",
+    savedTitle: "Kayıtlı sorular",
+    savedSubtitle: "{count} kayıtlı · sizin tarafınızdan veya yanlış cevaptan sonra",
+    savedHint: "Açmak için bir soruya dokunun. Kaldırmak için yer imine dokunun.",
+    savedPractiseButton: "Tümünü çalış ({count})",
+    savedEmpty: "Bir soruyu yer imiyle kaydedin. Ayar açıksa yanlış cevap da soruyu kaydeder.",
+    savedUnsaveLabel: "Kayıtlılardan kaldır",
+    savedUnsaveError: "Soru kaldırılamadı. Lütfen tekrar deneyin.",
+    savedDoneTitle: "Bugünlük bu kadar",
+    savedDoneBody: "Bugün kayıtlı soru kalmadı.",
     settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
-    settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
+    settingsAutoUnmarkLearnedLabel: "Öğrenilince kayıtlılardan kaldır",
     browsePrevButton: "Önceki",
     browseNextButton: "Sonraki",
     browsePositionLabel: "/",

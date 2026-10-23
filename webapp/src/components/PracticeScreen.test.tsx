@@ -87,6 +87,26 @@ describe("PracticeScreen", () => {
     expect(screen.queryByText("All done!")).not.toBeInTheDocument();
   });
 
+  it("shows the generic error when the question fails to load", async () => {
+    vi.mocked(fetchPracticeNext).mockRejectedValue(new Error("network error"));
+
+    render(<PracticeScreen initData="x" uiLang="en" />);
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Please try again later.")).toBeInTheDocument();
+  });
+
+  it("asks for the saved round with source saved and ends with the saved done texts", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+
+    render(<PracticeScreen initData="x" uiLang="en" source="saved" />);
+
+    await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
+    expect(fetchPracticeNext).toHaveBeenCalledWith("x", "saved");
+    expect(screen.getByText("Done for today")).toBeInTheDocument();
+    expect(screen.getByText("No saved question is left for today.")).toBeInTheDocument();
+  });
+
   it.each([
     ["de", "Das war's für heute", "Der Rest kommt morgen wieder."],
     ["en", "That's all for today", "The rest comes back tomorrow."],
@@ -272,7 +292,7 @@ describe("PracticeScreen", () => {
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
   });
 
-  it("reflects the answer response's marked=false after answering correctly (auto_unmark_correct)", async () => {
+  it("reflects the answer response's marked=false after the question becomes Learned (auto_unmark_learned)", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: true });
     vi.mocked(submitPracticeAnswer).mockResolvedValue({
       is_correct: true,

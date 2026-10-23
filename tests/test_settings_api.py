@@ -78,7 +78,7 @@ async def test_get_settings_returns_defaults_for_new_user(
         "reminder_time": None,
         "reminder_hour_choices": REMINDER_HOUR_CHOICES,
         "auto_mark_wrong": True,
-        "auto_unmark_correct": True,
+        "auto_unmark_learned": True,
         "bg_color": None,
     }
 
@@ -372,18 +372,18 @@ async def test_patch_settings_round_trips_auto_mark_booleans(
 
     response = await client.patch(
         "/api/me/settings",
-        json={"auto_mark_wrong": False, "auto_unmark_correct": False},
+        json={"auto_mark_wrong": False, "auto_unmark_learned": False},
         headers=headers,
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["auto_mark_wrong"] is False
-    assert body["auto_unmark_correct"] is False
+    assert body["auto_unmark_learned"] is False
 
     get_response = await client.get("/api/me/settings", headers=headers)
     assert get_response.json()["auto_mark_wrong"] is False
-    assert get_response.json()["auto_unmark_correct"] is False
+    assert get_response.json()["auto_unmark_learned"] is False
 
 
 async def test_patch_settings_rejects_non_boolean_auto_mark_wrong(
@@ -401,7 +401,7 @@ async def test_patch_settings_rejects_non_boolean_auto_mark_wrong(
     assert response.status_code == 422
 
 
-async def test_patch_settings_rejects_non_boolean_auto_unmark_correct(
+async def test_patch_settings_rejects_non_boolean_auto_unmark_learned(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
@@ -409,7 +409,7 @@ async def test_patch_settings_rejects_non_boolean_auto_unmark_correct(
 
     response = await client.patch(
         "/api/me/settings",
-        json={"auto_unmark_correct": "not-a-bool"},
+        json={"auto_unmark_learned": "not-a-bool"},
         headers={"Authorization": f"tma {init_data}"},
     )
 

@@ -42,8 +42,8 @@ export function ExamReview({
   if (state.status === "error") {
     return (
       <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
+        <p className="notice__title">{strings.genericErrorTitle}</p>
+        <p className="notice__body">{strings.genericErrorBody}</p>
       </div>
     );
   }
@@ -59,8 +59,8 @@ export function ExamReview({
   if (!item) {
     return (
       <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
+        <p className="notice__title">{strings.genericErrorTitle}</p>
+        <p className="notice__body">{strings.genericErrorBody}</p>
       </div>
     );
   }
