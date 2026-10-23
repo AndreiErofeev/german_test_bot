@@ -92,6 +92,18 @@ describe("DueScreen", () => {
     expect(screen.getAllByText("Tomorrow")).toHaveLength(2);
   });
 
+  it("offers normal practice when every due question is capped today", async () => {
+    vi.mocked(fetchDueQuestions).mockResolvedValue({
+      questions: due.questions.map((q) => ({ ...q, capped_today: true })),
+    });
+    const onPractice = vi.fn();
+    renderScreen("en", { onPractice });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Practice" }));
+
+    expect(onPractice).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the progress circles per row, and a tap opens the question by its pool index", async () => {
     vi.mocked(fetchDueQuestions).mockResolvedValue(due);
     const onOpen = vi.fn();

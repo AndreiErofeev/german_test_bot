@@ -150,9 +150,13 @@ export function DueScreen({
         {rows}
       </ul>
       <p className="due-screen__note">{strings.dueNote}</p>
-      {reviewCount > 0 && (
+      {reviewCount > 0 ? (
         <button className="btn btn--primary due-screen__action" onClick={onReview}>
           {strings.dueReviewButton.replace("{count}", String(reviewCount))}
+        </button>
+      ) : (
+        <button className="btn btn--primary due-screen__action" onClick={onPractice}>
+          {strings.practiceButton}
         </button>
       )}
     </div>
