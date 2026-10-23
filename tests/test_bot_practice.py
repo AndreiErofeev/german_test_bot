@@ -574,6 +574,29 @@ async def test_send_question_with_no_questions_left_has_dashboard_button_when_we
     assert button.web_app.url == webapp_url
 
 
+async def test_send_question_does_not_serve_a_question_with_3_practice_answers_today(
+    db_session, no_webapp_url
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, ui_lang="ru", reminder_time=time(8, 0))
+    for _ in range(3):
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=question.id,
+                mode="practice",
+                chosen_option=0,
+                is_correct=True,
+            )
+        )
+    await db_session.commit()
+    target = _FakeTarget()
+
+    await send_question(target, db_session, user)
+
+    assert target.calls == [("text", t("ru", "no_more_questions"), None)]
+
+
 # --- one-tap reminder offer (issue #20, UX review F4) -------------------------
 # Both practice end states (Stop, no-more-questions) offer the reminder at
 # most once ever, gated on backend.core.reminders.should_offer_reminder.

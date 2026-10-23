@@ -1,7 +1,8 @@
 """The user's due set: pool questions whose SRS review is due.
 
 One rule for the Home `due_count`, the due list and due-only practice, so they
-cannot drift apart.
+cannot drift apart. The due count and due-only practice also leave out the
+questions capped today (``backend.core.practice_selection.capped_question_ids``).
 """
 
 from __future__ import annotations

@@ -124,6 +124,19 @@ async def test_due_count_only_counts_pool_questions_due_now(db_session):
     assert dashboard.due_count == 1
 
 
+async def test_due_count_leaves_out_due_questions_with_3_practice_answers_today(db_session):
+    capped, open_ = await _seed_questions(db_session, "general", 2)
+    user = await _seed_user(db_session, bundesland=None)
+    for question in (capped, open_):
+        await _seed_srs(db_session, user, question, due_at=NOW - timedelta(hours=1))
+    for _ in range(3):
+        await _seed_attempt(db_session, user, capped, False, when=NOW - timedelta(hours=2))
+
+    dashboard = await _build_dashboard(db_session, user, now=NOW)
+
+    assert dashboard.due_count == 1
+
+
 async def test_full_coverage_and_high_accuracy_gives_high_readiness(db_session):
     general = await _seed_questions(db_session, "general", 5)
     user = await _seed_user(db_session)

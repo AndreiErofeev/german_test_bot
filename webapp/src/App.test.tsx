@@ -377,7 +377,7 @@ describe("App navigation", () => {
   describe("reviews due", () => {
     const dueRows = {
       questions: [
-        { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Erste Frage?", streak: 0, last_wrong: false, marked: false },
+        { question_id: 1, index: 43, catalog_number: 43, scope: "general", text_de: "Erste Frage?", streak: 0, last_wrong: false, marked: false, capped_today: false },
       ],
     };
 

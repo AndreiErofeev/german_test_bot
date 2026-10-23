@@ -24,7 +24,7 @@ type PracticeState =
       explanation: ExplanationPayload | null;
       showExplanation: boolean;
     }
-  | { status: "done" }
+  | { status: "done"; cappedToday: boolean }
   | { status: "error" };
 
 // Practice loop (issue #11): GET next -> render -> POST answer -> reveal
@@ -69,7 +69,7 @@ export function PracticeScreen({
     fetchPracticeNext(initData, source)
       .then((response) => {
         if (response.no_more) {
-          setState({ status: "done" });
+          setState({ status: "done", cappedToday: response.capped_today === true });
           return;
         }
         setState({ status: "question", question: response });
@@ -151,14 +151,16 @@ export function PracticeScreen({
   }
 
   if (state.status === "done") {
+    const [title, body] =
+      source !== "due"
+        ? [strings.practiceDoneTitle, strings.practiceDoneBody]
+        : state.cappedToday
+          ? [strings.dueDoneTodayTitle, strings.dueDoneTodayBody]
+          : [strings.dueDoneTitle, strings.dueDoneBody];
     return (
       <div className="practice-screen practice-screen--done" data-testid="practice-done">
-        <p className="notice__title">
-          {source === "due" ? strings.dueDoneTitle : strings.practiceDoneTitle}
-        </p>
-        <p className="notice__body">
-          {source === "due" ? strings.dueDoneBody : strings.practiceDoneBody}
-        </p>
+        <p className="notice__title">{title}</p>
+        <p className="notice__body">{body}</p>
         <AdBanner ad={ad} uiLang={uiLang} />
       </div>
     );

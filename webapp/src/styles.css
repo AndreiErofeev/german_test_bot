@@ -1256,6 +1256,11 @@ body {
   color: var(--c-hint);
 }
 
+.question-row__note {
+  margin-left: 6px;
+  color: var(--c-accent);
+}
+
 .question-row__preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
