@@ -151,8 +151,16 @@ export interface Strings {
   colorLavender: string;
   colorRose: string;
   colorGraphite: string;
-  markedTitle: string;
-  markedEmpty: string;
+  // Saved tab: {count} is a number.
+  savedTitle: string;
+  savedSubtitle: string;
+  savedHint: string;
+  savedPractiseButton: string;
+  savedEmpty: string;
+  savedUnsaveLabel: string;
+  savedUnsaveError: string;
+  savedDoneTitle: string;
+  savedDoneBody: string;
   settingsAutoMarkWrongLabel: string;
   settingsAutoUnmarkCorrectLabel: string;
   // Browse mode (issue #33): "N <browsePositionLabel> TOTAL", e.g. "55 von 310".
@@ -297,8 +305,15 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavendel",
     colorRose: "Rosa",
     colorGraphite: "Graphit",
-    markedTitle: "Markierte Fragen",
-    markedEmpty: "Noch keine markierten Fragen.",
+    savedTitle: "Gemerkte Fragen",
+    savedSubtitle: "{count} gemerkt · von dir oder nach einer falschen Antwort",
+    savedHint: "Tippe auf eine Frage, um sie zu öffnen. Tippe auf ihr Lesezeichen, um sie zu entfernen.",
+    savedPractiseButton: "Alle {count} üben",
+    savedEmpty: "Merke eine Frage mit ihrem Lesezeichen. Ist die Einstellung an, merkt auch eine falsche Antwort die Frage.",
+    savedUnsaveLabel: "Aus Gemerkt entfernen",
+    savedUnsaveError: "Die Frage konnte nicht entfernt werden. Bitte versuche es erneut.",
+    savedDoneTitle: "Für heute geschafft",
+    savedDoneBody: "Keine gemerkte Frage ist heute noch offen.",
     settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
     settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
     browsePrevButton: "Zurück",
@@ -434,8 +449,15 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavender",
     colorRose: "Rose",
     colorGraphite: "Graphite",
-    markedTitle: "Marked questions",
-    markedEmpty: "No marked questions yet.",
+    savedTitle: "Saved questions",
+    savedSubtitle: "{count} saved · by you or after a wrong answer",
+    savedHint: "Tap a question to open it. Tap its bookmark to remove.",
+    savedPractiseButton: "Practise all {count}",
+    savedEmpty: "Save a question with its bookmark. With the setting on, a wrong answer saves it too.",
+    savedUnsaveLabel: "Remove from Saved",
+    savedUnsaveError: "Couldn't remove the question. Please try again.",
+    savedDoneTitle: "Done for today",
+    savedDoneBody: "No saved question is left for today.",
     settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
     settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
     browsePrevButton: "Previous",
@@ -572,8 +594,15 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Лавандовый",
     colorRose: "Розовый",
     colorGraphite: "Графит",
-    markedTitle: "Отмеченные вопросы",
-    markedEmpty: "Пока нет отмеченных вопросов.",
+    savedTitle: "Отмеченные вопросы",
+    savedSubtitle: "{count} отмечено · вами или после неверного ответа",
+    savedHint: "Нажмите на вопрос, чтобы открыть его. Нажмите на закладку, чтобы убрать.",
+    savedPractiseButton: "Тренировать все {count}",
+    savedEmpty: "Отметьте вопрос закладкой. Если настройка включена, вопрос отмечается и после неверного ответа.",
+    savedUnsaveLabel: "Убрать из отмеченных",
+    savedUnsaveError: "Не удалось убрать вопрос. Попробуйте ещё раз.",
+    savedDoneTitle: "На сегодня всё",
+    savedDoneBody: "Сегодня не осталось отмеченных вопросов.",
     settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
     settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
     browsePrevButton: "Назад",
@@ -709,8 +738,15 @@ export const STRINGS: Record<Lang, Strings> = {
     colorLavender: "Lavanta",
     colorRose: "Gül",
     colorGraphite: "Grafit",
-    markedTitle: "İşaretli sorular",
-    markedEmpty: "Henüz işaretli soru yok.",
+    savedTitle: "Kayıtlı sorular",
+    savedSubtitle: "{count} kayıtlı · sizin tarafınızdan veya yanlış cevaptan sonra",
+    savedHint: "Açmak için bir soruya dokunun. Kaldırmak için yer imine dokunun.",
+    savedPractiseButton: "Tümünü çalış ({count})",
+    savedEmpty: "Bir soruyu yer imiyle kaydedin. Ayar açıksa yanlış cevap da soruyu kaydeder.",
+    savedUnsaveLabel: "Kayıtlılardan kaldır",
+    savedUnsaveError: "Soru kaldırılamadı. Lütfen tekrar deneyin.",
+    savedDoneTitle: "Bugünlük bu kadar",
+    savedDoneBody: "Bugün kayıtlı soru kalmadı.",
     settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
     settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
     browsePrevButton: "Önceki",

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import {
@@ -6,14 +6,14 @@ import {
   fetchDashboard,
   fetchDueQuestions,
   fetchExamState,
-  fetchMarks,
   fetchPracticeNext,
   fetchQuestionList,
   fetchSettings,
   patchSettings,
+  unmarkQuestion,
 } from "./api";
 import { BG_COLORS } from "./bgColor";
-import type { DashboardResponse, SettingsResponse } from "./types";
+import type { DashboardResponse, QuestionListResponse, SettingsResponse } from "./types";
 
 vi.mock("./api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api")>();
@@ -23,11 +23,11 @@ vi.mock("./api", async (importOriginal) => {
     fetchDashboard: vi.fn(),
     fetchDueQuestions: vi.fn(),
     fetchExamState: vi.fn(),
-    fetchMarks: vi.fn(),
     fetchPracticeNext: vi.fn(),
     fetchQuestionList: vi.fn(),
     fetchSettings: vi.fn(),
     patchSettings: vi.fn(),
+    unmarkQuestion: vi.fn(),
   };
 });
 
@@ -281,8 +281,17 @@ describe("App practice translate toggle and Settings", () => {
   });
 });
 
+const savedList: QuestionListResponse = {
+  counts: { all: 10, unseen: 6, seen: 4 },
+  rows: [
+    { question_id: 1, index: 1, scope: "general", catalog_number: 1, text_de: "Erste?", streak: 1, last_wrong: false, marked: true },
+    { question_id: 2, index: 2, scope: "general", catalog_number: 2, text_de: "Zweite?", streak: 0, last_wrong: true, marked: true },
+  ],
+};
+
 describe("App navigation", () => {
-  const tab = (name: RegExp | string) => screen.getByRole("button", { name });
+  const tab = (name: RegExp | string) =>
+    within(screen.getByRole("navigation")).getByRole("button", { name });
 
   beforeEach(() => {
     backHandlers.clear();
@@ -291,7 +300,6 @@ describe("App navigation", () => {
     installTelegram({ BackButton: backButton, isVersionAtLeast: () => true });
     vi.mocked(fetchDashboard).mockResolvedValue({ ...dashboard, marked_count: 5 });
     vi.mocked(fetchSettings).mockResolvedValue(settings);
-    vi.mocked(fetchMarks).mockResolvedValue({ marks: [] } as never);
     vi.mocked(fetchBrowseQuestion).mockReturnValue(new Promise(() => {}));
     vi.mocked(fetchQuestionList).mockReturnValue(new Promise(() => {}));
     vi.mocked(fetchPracticeNext).mockReturnValue(new Promise(() => {}));
@@ -321,8 +329,9 @@ describe("App navigation", () => {
     await waitFor(() => expect(container.querySelector(".questions")).not.toBeNull());
     expect(tab("Questions")).toHaveAttribute("aria-current", "page");
 
+    vi.mocked(fetchQuestionList).mockResolvedValue(savedList);
     fireEvent.click(tab(/Saved/));
-    await waitFor(() => expect(container.querySelector(".marked-screen")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(".saved-screen")).not.toBeNull());
     expect(tab(/Saved/)).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(tab("Settings"));
@@ -519,6 +528,39 @@ describe("App navigation", () => {
     pressBack();
 
     await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("9"));
+  });
+
+  it("starts the saved round from Practise all N; the done screen's Back returns to the Saved tab", async () => {
+    vi.mocked(fetchQuestionList).mockResolvedValue(savedList);
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+    render(<App />);
+    await screen.findByRole("navigation");
+    fireEvent.click(tab(/Saved/));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Practise all 2" }));
+
+    await waitFor(() => expect(fetchPracticeNext).toHaveBeenCalledWith("init", "saved"));
+    expect(await screen.findByTestId("practice-done")).toHaveTextContent("No saved question is left for today.");
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+
+    pressBack();
+
+    expect(await screen.findByTestId("saved")).toBeInTheDocument();
+    expect(tab(/Saved/)).toHaveAttribute("aria-current", "page");
+  });
+
+  it("updates the Saved tab count when a question is unsaved", async () => {
+    vi.mocked(fetchQuestionList).mockResolvedValue(savedList);
+    vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
+    render(<App />);
+    await screen.findByRole("navigation");
+    fireEvent.click(tab(/Saved/));
+    await screen.findByTestId("saved");
+    await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("2"));
+
+    fireEvent.click(screen.getByTestId("unsave-1"));
+
+    await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("1"));
   });
 
   function deferred() {

@@ -113,6 +113,15 @@ export default function App() {
     loadDashboard();
   }, [loadDashboard]);
 
+  // The Saved tab owns the live count: unsaving there updates the tab label.
+  const changeSavedCount = useCallback((count: number) => {
+    setState((prev) =>
+      prev.status === "ready" && prev.data.marked_count !== count
+        ? { status: "ready", data: { ...prev.data, marked_count: count } }
+        : prev,
+    );
+  }, []);
+
   function startPractice(source: PracticeSource) {
     setPracticeSource(source);
     setFlow("practice");
@@ -237,7 +246,14 @@ export default function App() {
       {tab === "questions" && (
         <QuestionsScreen initData={initData} uiLang={data.ui_lang} memory={questionsMemory.current} />
       )}
-      {tab === "saved" && <MarkedScreen initData={initData} uiLang={data.ui_lang} />}
+      {tab === "saved" && (
+        <MarkedScreen
+          initData={initData}
+          uiLang={data.ui_lang}
+          onPractice={() => startPractice("saved")}
+          onCountChange={changeSavedCount}
+        />
+      )}
       {tab === "settings" && (
         <SettingsScreen
           initData={initData}

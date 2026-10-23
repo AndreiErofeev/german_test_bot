@@ -87,6 +87,17 @@ describe("PracticeScreen", () => {
     expect(screen.queryByText("All done!")).not.toBeInTheDocument();
   });
 
+  it("asks for the saved round with source saved and ends with the saved done texts", async () => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
+
+    render(<PracticeScreen initData="x" uiLang="en" source="saved" />);
+
+    await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
+    expect(fetchPracticeNext).toHaveBeenCalledWith("x", "saved");
+    expect(screen.getByText("Done for today")).toBeInTheDocument();
+    expect(screen.getByText("No saved question is left for today.")).toBeInTheDocument();
+  });
+
   it.each([
     ["de", "Das war's für heute", "Der Rest kommt morgen wieder."],
     ["en", "That's all for today", "The rest comes back tomorrow."],

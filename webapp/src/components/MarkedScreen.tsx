@@ -1,45 +1,111 @@
-import { useEffect, useState } from "react";
-import { fetchMarks, unmarkQuestion } from "../api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchQuestionList, unmarkQuestion } from "../api";
 import { scopeLabel, stringsFor } from "../i18n";
-import type { MarkedQuestion } from "../types";
+import type { QuestionRowData } from "../types";
+import { useBackButton } from "../useBackButton";
+import { BrowseScreen } from "./BrowseScreen";
+import { QuestionRow } from "./QuestionRow";
 
 type LoadState =
   | { status: "loading" }
-  | { status: "ready"; marks: MarkedQuestion[] }
+  | { status: "ready"; rows: QuestionRowData[] }
   | { status: "error" };
 
-// Marked-questions list (issue #32): the review surface for the user-owned
-// mark set (backend/api/routes/marks.py). Reachable from the dashboard's
-// "Marked questions (N)" entry point. Unmarking here (not just from the
-// practice screen) matters because auto-mark can populate this list with
-// questions the user may not see again soon under SRS - marking never
-// affects question selection.
+// Saved tab: the saved questions of the user's pool as Questions-tab rows.
+// A tap opens the question; the bookmark unsaves it at once and rolls back,
+// with an error, when the server refuses. "Practise all N" starts the saved
+// round, so N is exactly the set that round draws from.
 export function MarkedScreen({
   initData,
   uiLang,
+  onPractice,
+  onCountChange,
 }: {
   initData: string;
   uiLang: string | null;
+  onPractice: () => void;
+  onCountChange: (count: number) => void;
 }) {
   const strings = stringsFor(uiLang);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [unsaveFailed, setUnsaveFailed] = useState(false);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchMarks(initData)
-      .then((data) => setState({ status: "ready", marks: data.marks }))
-      .catch(() => setState({ status: "error" }));
-  }, [initData]);
+    if (openIndex !== null) return;
+    fetchQuestionList(initData, "all", "")
+      .then((data) => setState({ status: "ready", rows: data.rows.filter((r) => r.marked) }))
+      .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
+  }, [initData, openIndex]);
 
-  function handleUnmark(questionId: number) {
-    unmarkQuestion(initData, questionId)
-      .then(() => {
-        setState((prev) =>
-          prev.status === "ready"
-            ? { status: "ready", marks: prev.marks.filter((m) => m.question_id !== questionId) }
-            : prev,
-        );
-      })
-      .catch(() => {});
+  const count = state.status === "ready" ? state.rows.length : null;
+  useEffect(() => {
+    if (count !== null) onCountChange(count);
+  }, [count, onCountChange]);
+
+  const open = useCallback((index: number) => setOpenIndex(index), []);
+  const close = useCallback(() => setOpenIndex(null), []);
+  const hasNativeBack = useBackButton(openIndex !== null ? close : null);
+
+  const shownRows = useRef<QuestionRowData[]>([]);
+  shownRows.current = state.status === "ready" ? state.rows : [];
+
+  const unsave = useCallback(
+    (questionId: number) => {
+      const position = shownRows.current.findIndex((r) => r.question_id === questionId);
+      const removed = shownRows.current[position];
+      setUnsaveFailed(false);
+      setState((prev) =>
+        prev.status === "ready"
+          ? { status: "ready", rows: prev.rows.filter((r) => r.question_id !== questionId) }
+          : prev,
+      );
+      unmarkQuestion(initData, questionId).catch(() => {
+        setUnsaveFailed(true);
+        setState((prev) => {
+          if (prev.status !== "ready" || !removed) return prev;
+          const rows = [...prev.rows];
+          rows.splice(Math.min(position, rows.length), 0, removed);
+          return { status: "ready", rows };
+        });
+      });
+    },
+    [initData],
+  );
+
+  const rows = useMemo(
+    () =>
+      state.status === "ready"
+        ? state.rows.map((row) => (
+            <QuestionRow
+              key={row.question_id}
+              index={row.index}
+              label={`${scopeLabel(row.scope, strings)} #${row.catalog_number}`}
+              preview={row.text_de}
+              streak={row.streak}
+              lastWrong={row.last_wrong}
+              strings={strings}
+              onOpen={open}
+              questionId={row.question_id}
+              unsaveLabel={strings.savedUnsaveLabel}
+              onUnsave={unsave}
+            />
+          ))
+        : null,
+    [state, strings, open, unsave],
+  );
+
+  if (openIndex !== null) {
+    return (
+      <>
+        {!hasNativeBack && (
+          <button className="btn btn--text flow-back" onClick={close}>
+            {strings.backButton}
+          </button>
+        )}
+        <BrowseScreen initData={initData} uiLang={uiLang} initialIndex={openIndex} />
+      </>
+    );
   }
 
   if (state.status === "loading") {
@@ -55,29 +121,32 @@ export function MarkedScreen({
     );
   }
 
+  const total = state.rows.length;
   return (
-    <div className="marked-screen">
-      <p className="section-title">{strings.markedTitle}</p>
+    <div className="saved-screen" data-testid="saved">
+      <header>
+        <h1 className="saved-screen__title">{strings.savedTitle}</h1>
+        <p className="saved-screen__subtitle">{strings.savedSubtitle.replace("{count}", String(total))}</p>
+      </header>
 
-      {state.marks.length === 0 ? (
-        <p className="notice__body">{strings.markedEmpty}</p>
+      {unsaveFailed && (
+        <p className="saved-screen__error" role="alert">
+          {strings.savedUnsaveError}
+        </p>
+      )}
+
+      {total === 0 ? (
+        <p className="notice__body" data-testid="saved-empty">
+          {strings.savedEmpty}
+        </p>
       ) : (
-        <ul className="marked-screen__list">
-          {state.marks.map((mark) => (
-            <li className="marked-screen__item" key={mark.question_id}>
-              <span className="marked-screen__text">
-                {scopeLabel(mark.scope, strings)} #{mark.catalog_number} — {mark.text_de}
-              </span>
-              <button
-                className="btn btn--text"
-                onClick={() => handleUnmark(mark.question_id)}
-                data-testid={`unmark-${mark.question_id}`}
-              >
-                {strings.unmarkButton}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="saved-screen__list">{rows}</ul>
+          <p className="saved-screen__note">{strings.savedHint}</p>
+          <button className="btn btn--primary saved-screen__action" onClick={onPractice}>
+            {strings.savedPractiseButton.replace("{count}", String(total))}
+          </button>
+        </>
       )}
     </div>
   );

@@ -152,11 +152,13 @@ export function PracticeScreen({
 
   if (state.status === "done") {
     const [title, body] =
-      source !== "due"
-        ? [strings.practiceDoneTitle, strings.practiceDoneBody]
-        : state.cappedToday
-          ? [strings.dueDoneTodayTitle, strings.dueDoneTodayBody]
-          : [strings.dueDoneTitle, strings.dueDoneBody];
+      source === "saved"
+        ? [strings.savedDoneTitle, strings.savedDoneBody]
+        : source !== "due"
+          ? [strings.practiceDoneTitle, strings.practiceDoneBody]
+          : state.cappedToday
+            ? [strings.dueDoneTodayTitle, strings.dueDoneTodayBody]
+            : [strings.dueDoneTitle, strings.dueDoneBody];
     return (
       <div className="practice-screen practice-screen--done" data-testid="practice-done">
         <p className="notice__title">{title}</p>

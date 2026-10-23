@@ -95,8 +95,8 @@ export interface DueQuestionsResponse {
   questions: DueQuestion[];
 }
 
-// Which questions GET /api/practice/next serves; "due" = only due reviews.
-export type PracticeSource = "mixed" | "due";
+// Which questions GET /api/practice/next serves; "due" = only due reviews, "saved" = today's saved round.
+export type PracticeSource = "mixed" | "due" | "saved";
 
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
