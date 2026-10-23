@@ -72,7 +72,7 @@ describe("MarkedScreen", () => {
     expect(screen.getByText("2 saved · by you or after a wrong answer")).toBeInTheDocument();
     expect(screen.getByText("Tap a question to open it. Tap its bookmark to remove.")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Remove from Saved" })).toHaveLength(2);
-    expect(onCountChange).toHaveBeenLastCalledWith(2);
+    await waitFor(() => expect(onCountChange).toHaveBeenLastCalledWith(2));
   });
 
   it("unsaves at once, updates the count and keeps the row gone on success", async () => {
@@ -87,7 +87,7 @@ describe("MarkedScreen", () => {
     expect(screen.queryByText("Erste Frage?")).not.toBeInTheDocument();
     expect(screen.getByText("1 saved · by you or after a wrong answer")).toBeInTheDocument();
     expect(screen.getByText("Practise all 1")).toBeInTheDocument();
-    expect(onCountChange).toHaveBeenLastCalledWith(1);
+    await waitFor(() => expect(onCountChange).toHaveBeenLastCalledWith(1));
     await waitFor(() => expect(unmarkQuestion).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -103,7 +103,7 @@ describe("MarkedScreen", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't remove the question. Please try again.");
     expect(screen.getByText("Erste Frage?")).toBeInTheDocument();
     expect(screen.getByText("2 saved · by you or after a wrong answer")).toBeInTheDocument();
-    expect(onCountChange).toHaveBeenLastCalledWith(2);
+    await waitFor(() => expect(onCountChange).toHaveBeenLastCalledWith(2));
   });
 
   it("opens the question when its row is tapped, and Back returns to the list", async () => {
@@ -143,7 +143,7 @@ describe("MarkedScreen", () => {
       "Save a question with its bookmark. With the setting on, a wrong answer saves it too.",
     );
     expect(screen.queryByRole("button", { name: /Practise all/ })).not.toBeInTheDocument();
-    expect(onCountChange).toHaveBeenLastCalledWith(0);
+    await waitFor(() => expect(onCountChange).toHaveBeenLastCalledWith(0));
   });
 
   it("shows the generic error when the list fails to load", async () => {
