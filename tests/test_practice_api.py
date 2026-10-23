@@ -1341,3 +1341,33 @@ async def test_saved_practice_skips_a_saved_question_outside_the_users_pool(
 
     assert first["question_id"] == own.id
     assert done == {"no_more": True}
+
+
+async def test_saved_practice_skips_an_answer_given_after_berlin_midnight_but_before_utc_midnight(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    import backend.api.routes.practice as practice_route
+
+    # 2026-07-15 10:00 UTC is 12:00 in Berlin (UTC+2). 22:30 UTC on the 14th is 00:30 Berlin
+    # today: today in Berlin, but yesterday in UTC.
+    fixed_now = datetime(2026, 7, 15, 10, 0, tzinfo=UTC)
+
+    class _FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now
+
+    monkeypatch.setattr(practice_route, "datetime", _FixedClock)
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    await _save(db_session, user, question)
+    await _practice_attempt(
+        db_session, user, question, is_correct=True, at=datetime(2026, 7, 14, 22, 30, tzinfo=UTC)
+    )
+
+    body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert body == {"no_more": True}
