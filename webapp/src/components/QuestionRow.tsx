@@ -18,9 +18,9 @@ export interface QuestionRowProps {
 }
 
 // One question in a list: scope and number, two lines of German, the
-// progress circles, a chevron (or a bookmark that unsaves the question). Memoised on primitives, so typing in the search
-// field does not render the rows again. Reused by every list that shows
-// question progress.
+// progress circles, a chevron (or a bookmark that unsaves the question).
+// Memoised on primitives, so typing in the search field does not render the
+// rows again. Reused by every list that shows question progress.
 export const QuestionRow = memo(function QuestionRow({
   index,
   label,
