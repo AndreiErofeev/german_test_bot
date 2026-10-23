@@ -224,6 +224,45 @@ async def test_dashboard_marked_count_reflects_the_users_marks(
     assert response.json()["marked_count"] == 2
 
 
+async def test_dashboard_marked_count_leaves_out_saved_questions_outside_the_users_pool(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    own = Question(
+        catalog_number=1,
+        scope="BY",
+        text_de="Frage 1?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    foreign = Question(
+        catalog_number=1,
+        scope="BE",
+        text_de="Frage 2?",
+        options=["A", "B", "C", "D"],
+        correct_index=0,
+        catalog_version="test",
+    )
+    user = User(tg_user_id=555666779, bundesland="BY")
+    db_session.add_all([own, foreign, user])
+    await db_session.commit()
+    db_session.add_all(
+        [
+            QuestionMark(user_id=user.id, question_id=own.id),
+            QuestionMark(user_id=user.id, question_id=foreign.id),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get(
+        "/api/me/dashboard",
+        headers={"Authorization": f"tma {build_init_data(user_id=555666779)}"},
+    )
+
+    assert response.json()["marked_count"] == 1
+
+
 async def test_dashboard_lists_weakest_questions_with_truncated_text(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):

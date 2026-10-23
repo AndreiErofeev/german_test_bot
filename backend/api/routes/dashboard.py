@@ -41,10 +41,9 @@ Response JSON:
                                # nudges to Settings when this is null. Read
                                # straight off the already-loaded `User` row,
                                # not build_dashboard - no extra query needed.
-  "marked_count": 5            # issue #32: size of the user's manual mark
-                               # set (backend.core.models.QuestionMark) -
-                               # the Mini App's "Marked questions" entry
-                               # point count.
+  "marked_count": 5            # saved questions in the user's pool
+                               # (general + their Bundesland): the same set
+                               # as the Saved list and source=saved.
   "bg_color": null,            # the Mini App background colour key (see
                                # settings.py), null = Telegram theme; rides
                                # here so the app paints it on first load
@@ -67,9 +66,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
 from backend.core.ads import MINIAPP_SLOTS, image_url, load_enabled_ads
+from backend.core.browse import pool_scopes
 from backend.core.dashboard import build_dashboard
 from backend.core.db import get_session
-from backend.core.models import QuestionMark, User
+from backend.core.models import Question, QuestionMark, User
 
 router = APIRouter(prefix="/api")
 
@@ -81,7 +81,10 @@ async def get_dashboard(
 ) -> dict:
     dashboard = await build_dashboard(session, user)
     marked_count = await session.scalar(
-        select(func.count()).select_from(QuestionMark).where(QuestionMark.user_id == user.id)
+        select(func.count())
+        .select_from(QuestionMark)
+        .join(Question, Question.id == QuestionMark.question_id)
+        .where(QuestionMark.user_id == user.id, Question.scope.in_(pool_scopes(user.bundesland)))
     )
     body = {
         "ui_lang": user.ui_lang,
