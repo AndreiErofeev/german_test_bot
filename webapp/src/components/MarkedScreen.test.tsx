@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchBrowseQuestion, fetchQuestionList, unmarkQuestion } from "../api";
@@ -263,5 +264,15 @@ describe("MarkedScreen", () => {
     await act(async () => unsave.resolve({ marked: false }));
 
     expect(await screen.findByTestId("saved-empty")).toBeInTheDocument();
+  });
+
+  it("shows the list under StrictMode, where the first load runs twice", async () => {
+    render(
+      <StrictMode>
+        <MarkedScreen initData="init-data" uiLang="en" onPractice={vi.fn()} dashboardCount={0} onCountChange={vi.fn()} />
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText("Erste Frage?")).toBeInTheDocument();
   });
 });

@@ -33,20 +33,23 @@ export function MarkedScreen({
   const [unsaveFailed, setUnsaveFailed] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  // Counts list requests and unsaves. A list response that started before the
-  // latest of either is stale: it may still show a row that was just unsaved.
-  // A dropped response is made up for by one more load once no unsave is open.
-  const epoch = useRef(0);
+  // The latest list request wins. A response that started before an unsave is
+  // stale too: it may still show the unsaved row. It is made up for by one
+  // more load once no unsave is open.
+  const listSeq = useRef(0);
+  const unsaveEpoch = useRef(0);
   const unsavesOpen = useRef(0);
   const reloadWanted = useRef(false);
   const detailOpen = useRef(false);
   detailOpen.current = openIndex !== null;
 
   const loadList = useCallback(() => {
-    const started = ++epoch.current;
+    const seq = ++listSeq.current;
+    const epochAtStart = unsaveEpoch.current;
     fetchQuestionList(initData, "all", "")
       .then((data) => {
-        if (started !== epoch.current) {
+        if (seq !== listSeq.current) return;
+        if (epochAtStart !== unsaveEpoch.current) {
           if (unsavesOpen.current > 0) reloadWanted.current = true;
           else if (!detailOpen.current) loadList();
           return;
@@ -77,7 +80,7 @@ export function MarkedScreen({
   const unsave = useCallback(
     (questionId: number) => {
       const removed = shownRows.current.find((r) => r.question_id === questionId);
-      epoch.current += 1;
+      unsaveEpoch.current += 1;
       setUnsaveFailed(false);
       setState((prev) =>
         prev.status === "ready"
