@@ -31,10 +31,19 @@ export function MarkedScreen({
   const [unsaveFailed, setUnsaveFailed] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
+  // Counts list requests and unsaves. A list response that started before the
+  // latest of either is stale: it may still show a row that was just unsaved.
+  const epoch = useRef(0);
+
   useEffect(() => {
     if (openIndex !== null) return;
+    const started = ++epoch.current;
     fetchQuestionList(initData, "all", "")
-      .then((data) => setState({ status: "ready", rows: data.rows.filter((r) => r.marked) }))
+      .then((data) => {
+        if (started !== epoch.current) return;
+        setUnsaveFailed(false);
+        setState({ status: "ready", rows: data.rows.filter((r) => r.marked) });
+      })
       .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
   }, [initData, openIndex]);
 
@@ -52,8 +61,8 @@ export function MarkedScreen({
 
   const unsave = useCallback(
     (questionId: number) => {
-      const position = shownRows.current.findIndex((r) => r.question_id === questionId);
-      const removed = shownRows.current[position];
+      const removed = shownRows.current.find((r) => r.question_id === questionId);
+      epoch.current += 1;
       setUnsaveFailed(false);
       setState((prev) =>
         prev.status === "ready"
@@ -64,9 +73,8 @@ export function MarkedScreen({
         setUnsaveFailed(true);
         setState((prev) => {
           if (prev.status !== "ready" || !removed) return prev;
-          const rows = [...prev.rows];
-          rows.splice(Math.min(position, rows.length), 0, removed);
-          return { status: "ready", rows };
+          if (prev.rows.some((r) => r.question_id === questionId)) return prev;
+          return { status: "ready", rows: [...prev.rows, removed].sort((a, b) => a.index - b.index) };
         });
       });
     },

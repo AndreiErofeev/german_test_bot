@@ -152,4 +152,95 @@ describe("MarkedScreen", () => {
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
     expect(screen.getByText("Please try again later.")).toBeInTheDocument();
   });
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  async function openAndCloseSecondRow() {
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    pressBack();
+  }
+
+  it("ignores a list response that started before an unsave", async () => {
+    vi.mocked(unmarkQuestion).mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    const refetch = deferred<QuestionListResponse>();
+    vi.mocked(fetchQuestionList).mockReturnValue(refetch.promise);
+    pressBack();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+
+    await act(async () => refetch.resolve(LIST));
+
+    expect(screen.queryByText("Erste Frage?")).not.toBeInTheDocument();
+    expect(screen.getByText("1 saved · by you or after a wrong answer")).toBeInTheDocument();
+  });
+
+  it("does not show a row twice when a failed unsave comes after a refetch restored it", async () => {
+    const unsave = deferred<{ marked: boolean }>();
+    vi.mocked(unmarkQuestion).mockReturnValue(unsave.promise);
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    pressBack();
+    await screen.findByText("Erste Frage?"); // the refetch brought it back
+
+    await act(async () => unsave.reject(new Error("network error")));
+
+    expect(screen.getAllByText("Erste Frage?")).toHaveLength(1);
+    expect(screen.getByText("2 saved · by you or after a wrong answer")).toBeInTheDocument();
+  });
+
+  it("restores rows in their original order when failed unsaves come back out of order", async () => {
+    const three: QuestionListResponse = {
+      ...LIST,
+      rows: [
+        row({ question_id: 1, index: 1, catalog_number: 1, text_de: "Eins?" }),
+        row({ question_id: 2, index: 2, catalog_number: 2, text_de: "Zwei?" }),
+        row({ question_id: 3, index: 3, catalog_number: 3, text_de: "Drei?" }),
+      ],
+    };
+    vi.mocked(fetchQuestionList).mockResolvedValue(three);
+    const calls = [1, 2, 3].map(() => deferred<{ marked: boolean }>());
+    calls.forEach((call) => vi.mocked(unmarkQuestion).mockReturnValueOnce(call.promise));
+    renderScreen();
+    for (const id of [1, 2, 3]) fireEvent.click(await screen.findByTestId(`unsave-${id}`));
+
+    for (const call of calls) await act(async () => call.reject(new Error("x")));
+
+    expect(screen.getAllByText(/\?$/).map((el) => el.textContent)).toEqual(["Eins?", "Zwei?", "Drei?"]);
+  });
+
+  it("clears the unsave error when the list loads again", async () => {
+    vi.mocked(unmarkQuestion).mockRejectedValue(new Error("network error"));
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    await screen.findByRole("alert");
+
+    await openAndCloseSecondRow();
+
+    await screen.findByText("Erste Frage?");
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("clears the unsave error after the next successful unsave", async () => {
+    vi.mocked(unmarkQuestion).mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce({ marked: false });
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByTestId("unsave-2"));
+
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
 });
