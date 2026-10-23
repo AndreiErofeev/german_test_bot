@@ -37,7 +37,7 @@ from backend.core.models import (
     SrsState,
     User,
 )
-from backend.core.question_status import question_progress
+from backend.core.question_status import LEARNED_STREAK, question_progress
 from backend.core.reminders import REMINDER_HOUR_CHOICES
 from tests.telegram_fakes import callback_update, make_bot, message_update
 
@@ -373,48 +373,71 @@ async def test_bot_wrong_answer_does_not_mark_when_auto_mark_wrong_is_off(
     await bot.session.close()
 
 
-async def test_bot_correct_answer_unmarks_when_auto_unmark_correct_is_on(
+async def _seed_marked_streak(db_session, user, question, reps: int) -> None:
+    """Mark the question and give it a streak last stepped two days ago, so a correct
+    answer now adds one step."""
+    two_days_ago = datetime.now(tz=UTC) - timedelta(days=2)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    db_session.add(
+        SrsState(
+            user_id=user.id,
+            question_id=question.id,
+            reps=reps,
+            interval_days=1,
+            due_at=two_days_ago,
+            last_reviewed_at=two_days_ago,
+        )
+    )
+    await db_session.commit()
+
+
+async def _answer_correctly(db_sessionmaker, question) -> None:
+    bot = make_bot()
+    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    await dp.feed_update(
+        bot,
+        callback_update(
+            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
+        ),
+    )
+    await bot.session.close()
+
+
+async def test_bot_correct_answer_unsaves_the_question_it_makes_learned_when_setting_is_on(
     db_session, db_sessionmaker
 ):
     question = await _seed_question(db_session)  # correct_index=0
-    user = await _seed_user(db_session, auto_unmark_correct=True)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
-    bot = make_bot()
-    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    user = await _seed_user(db_session, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
 
-    await dp.feed_update(
-        bot,
-        callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
-        ),
-    )
+    await _answer_correctly(db_sessionmaker, question)
 
     assert await _marks_for(db_session, user.id) == []
-    await bot.session.close()
 
 
-async def test_bot_correct_answer_does_not_unmark_when_auto_unmark_correct_is_off(
+async def test_bot_correct_answer_keeps_the_question_it_makes_learned_when_setting_is_off(
     db_session, db_sessionmaker
 ):
     question = await _seed_question(db_session)
-    user = await _seed_user(db_session, auto_unmark_correct=False)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
-    bot = make_bot()
-    dp = build_dispatcher(sessionmaker=db_sessionmaker)
+    user = await _seed_user(db_session, auto_unmark_learned=False)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
 
-    await dp.feed_update(
-        bot,
-        callback_update(
-            update_id=1, chat_id=42, message_id=10, data=f"ans:{question.id}:0:0123", text="..."
-        ),
-    )
+    await _answer_correctly(db_sessionmaker, question)
 
     marks = await _marks_for(db_session, user.id)
-    assert len(marks) == 1
-    assert marks[0].question_id == question.id
-    await bot.session.close()
+    assert [mark.question_id for mark in marks] == [question.id]
+
+
+async def test_bot_correct_answer_keeps_a_question_that_is_not_learned_yet(
+    db_session, db_sessionmaker
+):
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=0)
+
+    await _answer_correctly(db_sessionmaker, question)
+
+    assert len(await _marks_for(db_session, user.id)) == 1
 
 
 # --- reveal verdict line (issue #19, QW2) -------------------------------------

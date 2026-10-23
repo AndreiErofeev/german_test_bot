@@ -135,8 +135,8 @@ export function SettingsScreen({
   if (state.status === "error") {
     return (
       <div className="notice">
-        <p className="notice__title">{strings.errorTitle}</p>
-        <p className="notice__body">{strings.errorBody}</p>
+        <p className="notice__title">{strings.genericErrorTitle}</p>
+        <p className="notice__body">{strings.genericErrorBody}</p>
       </div>
     );
   }
@@ -215,11 +215,11 @@ export function SettingsScreen({
       </label>
 
       <label className="settings-screen__field settings-screen__field--checkbox">
-        <span>{strings.settingsAutoUnmarkCorrectLabel}</span>
+        <span>{strings.settingsAutoUnmarkLearnedLabel}</span>
         <input
           type="checkbox"
-          checked={data.auto_unmark_correct}
-          onChange={(event) => save({ auto_unmark_correct: event.target.checked })}
+          checked={data.auto_unmark_learned}
+          onChange={(event) => save({ auto_unmark_learned: event.target.checked })}
         />
       </label>
 

@@ -7,7 +7,6 @@ import type {
   ExamResultPayload,
   ExamReviewResponse,
   ExamStateResponse,
-  MarksResponse,
   PracticeAnswerResponse,
   PracticeNextResponse,
   PracticeSource,
@@ -172,11 +171,6 @@ export function patchSettings(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patch),
   });
-}
-
-// GET /api/me/marks (backend/api/routes/marks.py, issue #32).
-export function fetchMarks(initData: string): Promise<MarksResponse> {
-  return authedJson<MarksResponse>("/api/me/marks", initData);
 }
 
 // POST /api/me/marks/{question_id} (backend/api/routes/marks.py, issue #32).

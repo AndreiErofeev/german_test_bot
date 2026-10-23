@@ -14,10 +14,10 @@ flowchart TD
     H --> P["Practice (1.2)"]
     H -->|"Due circle: always<br/>Reviews card: only when the due count is not 0"| D["Reviews due: list, then Review (1.2)<br/>questions with 3 answers today: last, label Tomorrow"]
     H --> E["Exam (1.4)"]
-    H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
+    H --> FB["Write to support<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
     Q["Questions tab<br/>all 310, search, Seen/Unseen filters, progress circles"] --> QD["Question detail (1.2)"]
-    SV["Saved tab: marked questions (1.3)"]
-    ST["Settings tab<br/>language, Land, translations, reminder, auto-mark"]
+    SV["Saved tab: saved questions, Practise all N (1.3)"]
+    ST["Settings tab<br/>language, Land, translations, reminder<br/>colour, Save on wrong answer, Remove from Saved when learned"]
     P --> Stats["Home stats: readiness, due count, streak, explored, saved count<br/>due count (also reminder, /stats): not the questions with 3 answers today"]
     D --> Stats
     QD --> Stats
@@ -54,9 +54,9 @@ flowchart TD
     CARD["Question card<br/>progress circles, Mark or Unmark button"] --> ANS["User answers"]
     ANS --> W[("Practice attempt + SRS update (section 2)")]
     W --> AM{"Correct?"}
-    AM -->|"no, auto-mark on"| MK["Question marked"]
-    AM -->|"yes, auto-unmark on"| UM["Question unmarked"]
-    AM -->|"setting off: mark unchanged"| FBK
+    AM -->|"no, Save on wrong answer on"| MK["Question saved"]
+    AM -->|"yes, question is now Learned, Remove from Saved when learned on"| UM["Question removed from Saved"]
+    AM -->|"any other case: saved state unchanged"| FBK
     MK --> FBK["Feedback: right option, explanation<br/>new circles, mark state"]
     UM --> FBK
     FBK -->|"Next"| PICK
@@ -64,12 +64,14 @@ flowchart TD
 
 - **Length.** A question gets at most 3 practice answers per Europe/Berlin day (constant in code, no setting). After the 3rd, no practice source serves it until the next Berlin day. Practice answers in Question detail count, but that screen is not blocked. Exam answers do not count. Mixed practice ends (done screen) only when the pool is empty or each pool question has 3 answers today. Due practice ends when each due question has 1 correct answer or 3 answers today. A wrong answer makes the question due now, so it goes to the end of the due queue and comes back in the same session. SRS data does not change. The Home due count, the reminder and `/stats` leave out due questions with 3 answers today. The due list keeps them at the end with the label "Tomorrow"; a tap still opens Question detail. The Review button counts only the other due questions. When every due question has 3 answers today (Home due count 0, so only the Due circle or Back from Question detail leads there), the due list shows "These questions come back tomorrow." and the Practice button (mixed practice) in place of the Review button.
 - **Leave.** Back leaves at any time. No session state is kept; each answer is saved at once.
-- **Marks.** Auto-mark on wrong and auto-unmark on correct are both on by default (Settings). The Mark button changes the mark by hand. Marks do not change which question comes next.
+- **Marks.** Save on wrong answer and Remove from Saved when learned are both on by default (Settings). A correct answer does not unsave a question unless it is now Learned (streak 3 or more). The Mark button changes the mark by hand. Marks do not change which question comes next.
 - **Exam** does not change marks, SRS, circles or coverage (1.4).
 
-### 1.3 Saved (proposal, GitHub #29)
+### 1.3 Saved (as built)
 
-Now: the Saved tab is a list of marked questions with an Unmark button. Rows do not open, and there is no saved-only practice. The diagram below shows the flow after #29.
+Sources: `webapp/src/components/MarkedScreen.tsx`, `backend/api/routes/practice.py` (`source=saved`), `backend/core/marks.py`.
+
+The tab lists the saved questions of the user's pool (`GET /api/questions/list`, rows with `marked`). N is that count, the same set that Practise all N serves.
 
 ```mermaid
 flowchart TD
@@ -91,9 +93,9 @@ flowchart TD
 ```
 
 - **Today's round** = saved questions with no correct practice answer today and fewer than 3 practice answers today (Europe/Berlin day). No session state: leave and come back the same day, and the round continues.
-- **Order (proposal):** least recently answered first. A question that was just answered wrong goes to the end of the queue.
+- **Order:** least recently answered first. A question that was just answered wrong goes to the end of the queue.
 - **Circles** change as in section 2: at most 1 step per day, so one round cannot make a question Learned.
-- **Marks after #29 (all practice surfaces, bot too):**
+- **Marks (all practice surfaces, bot too):**
   - The user can save or unsave a question at any time.
   - Setting "Save on wrong answer" (default on): a wrong answer saves the question. No change.
   - Setting "Remove from Saved when learned" (default on): an answer that leaves the question Learned unsaves it. It replaces "auto-unmark on correct", which is removed.

@@ -134,7 +134,7 @@ describe("Home", () => {
     const { container } = renderHome({ ads: { home_banner: { text: "Hi", link_url: null, image_url: null } } }, { onOpenFeedback });
     const link = screen.getByTestId("home-feedback-link");
 
-    expect(link).toHaveTextContent("Send feedback");
+    expect(link).toHaveTextContent("Write to support");
     expect(container.querySelector(".home__actions")!.compareDocumentPosition(link)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );

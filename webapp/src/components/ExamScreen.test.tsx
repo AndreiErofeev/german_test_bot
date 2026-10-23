@@ -144,6 +144,15 @@ describe("ExamScreen", () => {
     expect(screen.getByText("Please finish setup first")).toBeInTheDocument();
   });
 
+  it("shows the generic error when the exam state fails to load", async () => {
+    vi.mocked(fetchExamState).mockRejectedValue(new Error("network error"));
+
+    render(<ExamScreen initData="x" uiLang="en" onExit={noop} />);
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Please try again later.")).toBeInTheDocument();
+  });
+
   // --- last-result entry point (issue #26) -------------------------------
 
   const lastResult: ExamResultPayload = {

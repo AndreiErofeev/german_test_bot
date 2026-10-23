@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.berlin_time import BERLIN_TZ
 from backend.core.browse import pool_scopes
 from backend.core.due import due_questions_stmt, due_queue_stmt
-from backend.core.models import Attempt, Question, SrsState
+from backend.core.models import Attempt, Question, QuestionMark, SrsState
 from backend.core.question_status import LEARNED_STREAK
 
 # Interleave policy: every NEW_QUESTION_EVERY-th practice attempt serves an
@@ -33,6 +33,16 @@ from backend.core.question_status import LEARNED_STREAK
 NEW_QUESTION_EVERY = 4
 
 DAILY_PRACTICE_LIMIT = 3
+
+
+def _berlin_day_bounds(now: datetime) -> tuple[datetime, datetime]:
+    """Return the UTC start and end (exclusive) of the Europe/Berlin day of `now`."""
+    today = now.astimezone(BERLIN_TZ).date()
+    day_start = datetime.combine(today, time(0), tzinfo=BERLIN_TZ).astimezone(UTC)
+    next_day_start = datetime.combine(
+        today + timedelta(days=1), time(0), tzinfo=BERLIN_TZ
+    ).astimezone(UTC)
+    return day_start, next_day_start
 
 
 async def capped_question_ids(session: AsyncSession, user_id: int, now: datetime) -> set[int]:
@@ -49,11 +59,7 @@ async def capped_question_ids(session: AsyncSession, user_id: int, now: datetime
     """
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    today = now.astimezone(BERLIN_TZ).date()
-    day_start = datetime.combine(today, time(0), tzinfo=BERLIN_TZ).astimezone(UTC)
-    next_day_start = datetime.combine(
-        today + timedelta(days=1), time(0), tzinfo=BERLIN_TZ
-    ).astimezone(UTC)
+    day_start, next_day_start = _berlin_day_bounds(now)
     stmt = (
         select(Attempt.question_id)
         .where(
@@ -171,6 +177,56 @@ async def pick_next_due_question(
     stmt = (
         due_queue_stmt(user_id, pool_scopes(bundesland), now)
         .where(Question.id.not_in(capped))
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def pick_next_saved_question(
+    session: AsyncSession,
+    user_id: int,
+    bundesland: str | None,
+    now: datetime | None = None,
+) -> Question | None:
+    """Return the next question of today's saved round, or None when it is over.
+
+    The round = the user's saved questions in their pool (general + their
+    Bundesland) with no correct practice answer on the
+    current Europe/Berlin day and under the daily limit. Least recently answered
+    first (never answered first), ties by question id. Nothing is stored: the
+    round is derived from the saved set and today's answers.
+    """
+    now = now or datetime.now(tz=UTC)
+    day_start, next_day_start = _berlin_day_bounds(now)
+    capped = await capped_question_ids(session, user_id, now)
+    correct_today = (
+        select(Attempt.question_id)
+        .where(
+            Attempt.user_id == user_id,
+            Attempt.mode == "practice",
+            Attempt.is_correct.is_(True),
+            Attempt.answered_at >= day_start,
+            Attempt.answered_at < next_day_start,
+        )
+        .scalar_subquery()
+    )
+    last_answered = (
+        select(Attempt.question_id, func.max(Attempt.answered_at).label("last_at"))
+        .where(Attempt.user_id == user_id, Attempt.mode == "practice")
+        .group_by(Attempt.question_id)
+        .subquery()
+    )
+    stmt = (
+        select(Question)
+        .join(QuestionMark, QuestionMark.question_id == Question.id)
+        .outerjoin(last_answered, last_answered.c.question_id == Question.id)
+        .where(
+            QuestionMark.user_id == user_id,
+            Question.scope.in_(pool_scopes(bundesland)),
+            Question.id.not_in(capped),
+            Question.id.not_in(correct_today),
+        )
+        .order_by(last_answered.c.last_at.asc().nulls_first(), Question.id)
         .limit(1)
     )
     return (await session.execute(stmt)).scalar_one_or_none()

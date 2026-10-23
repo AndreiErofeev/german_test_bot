@@ -9,10 +9,13 @@ wiring; this file exercises the core module directly).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 
 from backend.core.marks import apply_auto_mark, is_marked, mark_question, unmark_question
-from backend.core.models import Question, QuestionMark, User
+from backend.core.models import Question, QuestionMark, SrsState, User
+from backend.core.question_status import LEARNED_STREAK
 
 
 async def _seed_question(db_session, **overrides) -> Question:
@@ -144,11 +147,19 @@ async def test_apply_auto_mark_does_not_mark_on_wrong_answer_when_auto_mark_wron
     assert await is_marked(db_session, user.id, question.id) is False
 
 
-async def test_apply_auto_mark_unmarks_on_correct_answer_when_auto_unmark_correct_is_on(
+async def _seed_streak(db_session, user, question, reps: int) -> None:
+    db_session.add(
+        SrsState(user_id=user.id, question_id=question.id, reps=reps, due_at=datetime.now(tz=UTC))
+    )
+    await db_session.commit()
+
+
+async def test_apply_auto_mark_unmarks_a_learned_question_when_auto_unmark_learned_is_on(
     db_session,
 ):
-    user = await _seed_user(db_session, auto_unmark_correct=True)
+    user = await _seed_user(db_session, auto_unmark_learned=True)
     question = await _seed_question(db_session)
+    await _seed_streak(db_session, user, question, reps=LEARNED_STREAK)
     await mark_question(db_session, user.id, question.id)
     await db_session.commit()
 
@@ -158,11 +169,27 @@ async def test_apply_auto_mark_unmarks_on_correct_answer_when_auto_unmark_correc
     assert await is_marked(db_session, user.id, question.id) is False
 
 
-async def test_apply_auto_mark_does_not_unmark_on_correct_answer_when_auto_unmark_correct_is_off(
+async def test_apply_auto_mark_keeps_a_learned_question_when_auto_unmark_learned_is_off(
     db_session,
 ):
-    user = await _seed_user(db_session, auto_unmark_correct=False)
+    user = await _seed_user(db_session, auto_unmark_learned=False)
     question = await _seed_question(db_session)
+    await _seed_streak(db_session, user, question, reps=LEARNED_STREAK)
+    await mark_question(db_session, user.id, question.id)
+    await db_session.commit()
+
+    await apply_auto_mark(db_session, user, question.id, is_correct=True)
+    await db_session.commit()
+
+    assert await is_marked(db_session, user.id, question.id) is True
+
+
+async def test_apply_auto_mark_keeps_a_correctly_answered_question_that_is_not_learned_yet(
+    db_session,
+):
+    user = await _seed_user(db_session, auto_unmark_learned=True)
+    question = await _seed_question(db_session)
+    await _seed_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
     await mark_question(db_session, user.id, question.id)
     await db_session.commit()
 

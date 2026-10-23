@@ -238,6 +238,6 @@ describe("BrowseScreen", () => {
 
     render(<BrowseScreen initData="x" uiLang="en" />);
 
-    await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Something went wrong")).toBeInTheDocument());
   });
 });

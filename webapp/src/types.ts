@@ -95,8 +95,8 @@ export interface DueQuestionsResponse {
   questions: DueQuestion[];
 }
 
-// Which questions GET /api/practice/next serves; "due" = only due reviews.
-export type PracticeSource = "mixed" | "due";
+// Which questions GET /api/practice/next serves; "due" = only due reviews, "saved" = today's saved round.
+export type PracticeSource = "mixed" | "due" | "saved";
 
 // Mirrors the JSON contract documented in backend/api/routes/settings.py
 // (issue #16).
@@ -108,7 +108,7 @@ export interface SettingsResponse {
   reminder_time: string | null; // "HH:MM" or null (opted out)
   reminder_hour_choices: number[];
   auto_mark_wrong: boolean; // issue #32, default true
-  auto_unmark_correct: boolean; // issue #32, default true
+  auto_unmark_learned: boolean; // default true: unsave a question once it is Learned
   bg_color: string | null; // "cream" | "mint" | "sky" | "lavender" | "rose"; null = Telegram theme background
 }
 
@@ -119,7 +119,7 @@ export type SettingsPatch = Partial<{
   bundesland: string;
   reminder_time: string | null;
   auto_mark_wrong: boolean;
-  auto_unmark_correct: boolean;
+  auto_unmark_learned: boolean;
   bg_color: string | null;
 }>;
 
@@ -151,19 +151,6 @@ export interface QuestionRowData extends QuestionProgress {
 export interface QuestionListResponse {
   rows: QuestionRowData[];
   counts: Record<QuestionFilter, number>;
-}
-
-// Mirrors the JSON contract documented in backend/api/routes/marks.py
-// (issue #32).
-export interface MarkedQuestion {
-  question_id: number;
-  catalog_number: number;
-  scope: string;
-  text_de: string;
-}
-
-export interface MarksResponse {
-  marks: MarkedQuestion[];
 }
 
 export interface ExplanationPayload {
