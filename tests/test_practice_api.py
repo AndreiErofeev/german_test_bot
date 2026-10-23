@@ -1320,3 +1320,24 @@ async def test_saved_practice_uses_the_berlin_day_for_a_correct_answer_today(
     body = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
 
     assert body["question_id"] == before_midnight.id
+
+
+async def test_saved_practice_skips_a_saved_question_outside_the_users_pool(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID, bundesland="BY")
+    own = await _seed_question(db_session, catalog_number=1, scope="BY")
+    foreign = await _seed_question(db_session, catalog_number=1, scope="BE")
+    await _save(db_session, user, foreign, own)
+
+    first = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+    await client.post(
+        "/api/practice/answer",
+        headers=_saved_headers(),
+        json={"question_id": own.id, "chosen_index": 0},  # correct: out of today's round
+    )
+    done = (await client.get("/api/practice/next?source=saved", headers=_saved_headers())).json()
+
+    assert first["question_id"] == own.id
+    assert done == {"no_more": True}

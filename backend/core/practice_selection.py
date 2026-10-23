@@ -185,11 +185,13 @@ async def pick_next_due_question(
 async def pick_next_saved_question(
     session: AsyncSession,
     user_id: int,
+    bundesland: str | None,
     now: datetime | None = None,
 ) -> Question | None:
     """Return the next question of today's saved round, or None when it is over.
 
-    The round = the user's saved questions with no correct practice answer on the
+    The round = the user's saved questions in their pool (general + their
+    Bundesland) with no correct practice answer on the
     current Europe/Berlin day and under the daily limit. Least recently answered
     first (never answered first), ties by question id. Nothing is stored: the
     round is derived from the saved set and today's answers.
@@ -220,6 +222,7 @@ async def pick_next_saved_question(
         .outerjoin(last_answered, last_answered.c.question_id == Question.id)
         .where(
             QuestionMark.user_id == user_id,
+            Question.scope.in_(pool_scopes(bundesland)),
             Question.id.not_in(capped),
             Question.id.not_in(correct_today),
         )

@@ -45,8 +45,9 @@ first) and returns `{"no_more": true}` when none is due, or
 3 practice answers today.
 
 `GET /api/practice/next?source=saved` serves today's saved round: saved questions
-with no correct practice answer today (Europe/Berlin day) and under the 3-answer
-limit, least recently answered first (never answered first, ties by question id).
+in the user's pool (general + their Bundesland) with no correct practice answer today
+(Europe/Berlin day) and under the 3-answer limit, least recently answered first
+(never answered first, ties by question id).
 It returns `{"no_more": true}` when none is left. Answers are normal practice answers.
 
 `source` defaults to "mixed" (the SRS interleave above) and rejects other values with 422.
@@ -160,7 +161,7 @@ async def get_next_question(
     if source == "due":
         question = await pick_next_due_question(session, user.id, user.bundesland, now)
     elif source == "saved":
-        question = await pick_next_saved_question(session, user.id, now)
+        question = await pick_next_saved_question(session, user.id, user.bundesland, now)
     else:
         question = await pick_next_question(session, user.id, user.bundesland, now)
     if question is None:
