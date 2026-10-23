@@ -54,7 +54,7 @@ const settings: SettingsResponse = {
   reminder_time: null,
   reminder_hour_choices: [7],
   auto_mark_wrong: true,
-  auto_unmark_correct: true,
+  auto_unmark_learned: true,
   bg_color: null,
 };
 

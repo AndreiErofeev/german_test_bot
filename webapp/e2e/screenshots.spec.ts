@@ -23,7 +23,7 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
     await (await request.get("/api/me/settings", { headers: { Authorization: `tma ${initData}` } })).json()
   ).ui_lang;
   // One switch off, so the settings shots show both switch states.
-  expect((await patch({ auto_unmark_correct: false })).ok()).toBe(true);
+  expect((await patch({ auto_unmark_learned: false })).ok()).toBe(true);
   try {
     for (const scheme of SCHEMES) {
       for (const key of COLORS) {
@@ -141,6 +141,6 @@ test("every screen x colour x scheme", async ({ browser, initData, baseURL, requ
     }
   } finally {
     // Leave the e2e user as the other specs expect it.
-    await patch({ auto_unmark_correct: true, bg_color: null, ui_lang: originalUiLang });
+    await patch({ auto_unmark_learned: true, bg_color: null, ui_lang: originalUiLang });
   }
 });

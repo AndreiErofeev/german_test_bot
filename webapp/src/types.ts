@@ -108,7 +108,7 @@ export interface SettingsResponse {
   reminder_time: string | null; // "HH:MM" or null (opted out)
   reminder_hour_choices: number[];
   auto_mark_wrong: boolean; // issue #32, default true
-  auto_unmark_correct: boolean; // issue #32, default true
+  auto_unmark_learned: boolean; // default true: unsave a question once it is Learned
   bg_color: string | null; // "cream" | "mint" | "sky" | "lavender" | "rose"; null = Telegram theme background
 }
 
@@ -119,7 +119,7 @@ export type SettingsPatch = Partial<{
   bundesland: string;
   reminder_time: string | null;
   auto_mark_wrong: boolean;
-  auto_unmark_correct: boolean;
+  auto_unmark_learned: boolean;
   bg_color: string | null;
 }>;
 

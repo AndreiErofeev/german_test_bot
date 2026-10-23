@@ -18,7 +18,7 @@ const baseSettings: SettingsResponse = {
   reminder_time: null,
   reminder_hour_choices: [7, 8, 12, 18, 20, 21],
   auto_mark_wrong: true,
-  auto_unmark_correct: true,
+  auto_unmark_learned: true,
   bg_color: null,
 };
 
@@ -60,7 +60,7 @@ describe("SettingsScreen", () => {
     expect(screen.getByLabelText("Federal state (Bundesland)")).toHaveValue("BW");
     expect(screen.getByLabelText("Daily reminder (Berlin time)")).toHaveValue("off");
     expect(screen.getByLabelText("Automatically mark wrong answers")).toBeChecked();
-    expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked();
+    expect(screen.getByLabelText("Remove from Saved when learned")).toBeChecked();
   });
 
   it("enables the show-translation toggle once a real translation language is set", async () => {
@@ -259,9 +259,9 @@ describe("SettingsScreen", () => {
     );
   });
 
-  it("PATCHes auto_unmark_correct when its checkbox is toggled off", async () => {
+  it("PATCHes auto_unmark_learned when its checkbox is toggled off", async () => {
     vi.mocked(fetchSettings).mockResolvedValue(baseSettings);
-    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, auto_unmark_correct: false });
+    vi.mocked(patchSettings).mockResolvedValue({ ...baseSettings, auto_unmark_learned: false });
 
     render(
       <SettingsScreen
@@ -274,14 +274,14 @@ describe("SettingsScreen", () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("Automatically unmark once answered right")).toBeChecked(),
+      expect(screen.getByLabelText("Remove from Saved when learned")).toBeChecked(),
     );
 
-    fireEvent.click(screen.getByLabelText("Automatically unmark once answered right"));
+    fireEvent.click(screen.getByLabelText("Remove from Saved when learned"));
 
-    expect(patchSettings).toHaveBeenCalledWith("init-data", { auto_unmark_correct: false });
+    expect(patchSettings).toHaveBeenCalledWith("init-data", { auto_unmark_learned: false });
     await waitFor(() =>
-      expect(screen.getByLabelText("Automatically unmark once answered right")).not.toBeChecked(),
+      expect(screen.getByLabelText("Remove from Saved when learned")).not.toBeChecked(),
     );
   });
 

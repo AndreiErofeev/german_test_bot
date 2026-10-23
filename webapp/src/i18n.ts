@@ -162,7 +162,7 @@ export interface Strings {
   savedDoneTitle: string;
   savedDoneBody: string;
   settingsAutoMarkWrongLabel: string;
-  settingsAutoUnmarkCorrectLabel: string;
+  settingsAutoUnmarkLearnedLabel: string;
   // Browse mode (issue #33): "N <browsePositionLabel> TOTAL", e.g. "55 von 310".
   browsePrevButton: string;
   browseNextButton: string;
@@ -315,7 +315,7 @@ export const STRINGS: Record<Lang, Strings> = {
     savedDoneTitle: "Für heute geschafft",
     savedDoneBody: "Keine gemerkte Frage ist heute noch offen.",
     settingsAutoMarkWrongLabel: "Falsche Antworten automatisch markieren",
-    settingsAutoUnmarkCorrectLabel: "Richtige Antworten automatisch entmarkieren",
+    settingsAutoUnmarkLearnedLabel: "Aus Gemerkt entfernen, wenn gelernt",
     browsePrevButton: "Zurück",
     browseNextButton: "Weiter",
     browsePositionLabel: "von",
@@ -459,7 +459,7 @@ export const STRINGS: Record<Lang, Strings> = {
     savedDoneTitle: "Done for today",
     savedDoneBody: "No saved question is left for today.",
     settingsAutoMarkWrongLabel: "Automatically mark wrong answers",
-    settingsAutoUnmarkCorrectLabel: "Automatically unmark once answered right",
+    settingsAutoUnmarkLearnedLabel: "Remove from Saved when learned",
     browsePrevButton: "Previous",
     browseNextButton: "Next",
     browsePositionLabel: "of",
@@ -604,7 +604,7 @@ export const STRINGS: Record<Lang, Strings> = {
     savedDoneTitle: "На сегодня всё",
     savedDoneBody: "Сегодня не осталось отмеченных вопросов.",
     settingsAutoMarkWrongLabel: "Автоматически отмечать неправильные ответы",
-    settingsAutoUnmarkCorrectLabel: "Автоматически снимать отметку при правильном ответе",
+    settingsAutoUnmarkLearnedLabel: "Убирать из отмеченных, когда выучено",
     browsePrevButton: "Назад",
     browseNextButton: "Далее",
     browsePositionLabel: "из",
@@ -748,7 +748,7 @@ export const STRINGS: Record<Lang, Strings> = {
     savedDoneTitle: "Bugünlük bu kadar",
     savedDoneBody: "Bugün kayıtlı soru kalmadı.",
     settingsAutoMarkWrongLabel: "Yanlış cevapları otomatik işaretle",
-    settingsAutoUnmarkCorrectLabel: "Doğru cevaplananları otomatik işaretten kaldır",
+    settingsAutoUnmarkLearnedLabel: "Öğrenilince kayıtlılardan kaldır",
     browsePrevButton: "Önceki",
     browseNextButton: "Sonraki",
     browsePositionLabel: "/",

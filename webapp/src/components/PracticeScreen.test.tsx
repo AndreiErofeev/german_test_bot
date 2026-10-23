@@ -283,7 +283,7 @@ describe("PracticeScreen", () => {
     await waitFor(() => expect(screen.getByTestId("mark-toggle")).toHaveTextContent("Unmark"));
   });
 
-  it("reflects the answer response's marked=false after answering correctly (auto_unmark_correct)", async () => {
+  it("reflects the answer response's marked=false after the question becomes Learned (auto_unmark_learned)", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ ...question, marked: true });
     vi.mocked(submitPracticeAnswer).mockResolvedValue({
       is_correct: true,
