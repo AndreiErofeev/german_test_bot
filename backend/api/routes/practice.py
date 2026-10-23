@@ -42,8 +42,14 @@ question has 3 practice answers today.
 `GET /api/practice/next?source=due` serves only due questions (most overdue
 first) and returns `{"no_more": true}` when none is due, or
 `{"no_more": true, "capped_today": true}` when the questions still due all have
-3 practice answers today; `source` defaults to
-"mixed" (the SRS interleave above) and rejects other values with 422.
+3 practice answers today.
+
+`GET /api/practice/next?source=saved` serves today's saved round: saved questions
+with no correct practice answer today (Europe/Berlin day) and under the 3-answer
+limit, least recently answered first (never answered first, ties by question id).
+It returns `{"no_more": true}` when none is left. Answers are normal practice answers.
+
+`source` defaults to "mixed" (the SRS interleave above) and rejects other values with 422.
 
 `GET /api/practice/due` lists the due set, most overdue first, then the
 questions capped today (3 practice answers today; the dashboard's `due_count`
@@ -94,6 +100,7 @@ from backend.core.practice_selection import (
     capped_question_ids,
     pick_next_due_question,
     pick_next_question,
+    pick_next_saved_question,
 )
 from backend.core.question_list import list_questions
 from backend.core.randomization import generate_perm, is_placeholder_options
@@ -137,7 +144,7 @@ def question_payload(
 
 @router.get("/next")
 async def get_next_question(
-    source: Literal["mixed", "due"] = "mixed",
+    source: Literal["mixed", "due", "saved"] = "mixed",
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
@@ -146,11 +153,14 @@ async def get_next_question(
     Args:
         source: "mixed" (default) interleaves new and due questions; "due" serves only
             due questions and ends with `no_more` when none is left (`capped_today` when
-            the questions still due are all capped today).
+            the questions still due are all capped today); "saved" serves today's saved
+            round (see `pick_next_saved_question`) and ends with `no_more`.
     """
     now = datetime.now(tz=UTC)
     if source == "due":
         question = await pick_next_due_question(session, user.id, user.bundesland, now)
+    elif source == "saved":
+        question = await pick_next_saved_question(session, user.id, now)
     else:
         question = await pick_next_question(session, user.id, user.bundesland, now)
     if question is None:
