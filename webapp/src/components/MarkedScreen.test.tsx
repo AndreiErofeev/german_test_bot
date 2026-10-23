@@ -194,10 +194,11 @@ describe("MarkedScreen", () => {
     fireEvent.click(await screen.findByTestId("question-row-3"));
     await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
     pressBack();
-    await screen.findByText("Erste Frage?"); // the refetch brought it back
+    await act(async () => {});
 
     await act(async () => unsave.reject(new Error("network error")));
 
+    expect(await screen.findByText("Erste Frage?")).toBeInTheDocument();
     expect(screen.getAllByText("Erste Frage?")).toHaveLength(1);
     expect(screen.getByText("2 saved · by you or after a wrong answer")).toBeInTheDocument();
   });
@@ -274,5 +275,38 @@ describe("MarkedScreen", () => {
     );
 
     expect(await screen.findByText("Erste Frage?")).toBeInTheDocument();
+  });
+
+  it("treats a list request that started during an unsave as stale", async () => {
+    const unsave = deferred<{ marked: boolean }>();
+    vi.mocked(unmarkQuestion).mockReturnValue(unsave.promise);
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    // The server still has the row when this request is answered.
+    pressBack();
+    await act(async () => {});
+
+    expect(screen.queryByText("Erste Frage?")).not.toBeInTheDocument();
+    expect(screen.getByText("1 saved · by you or after a wrong answer")).toBeInTheDocument();
+  });
+
+  it("keeps the unsave error when the reload after a failed unsave succeeds", async () => {
+    const unsave = deferred<{ marked: boolean }>();
+    vi.mocked(unmarkQuestion).mockReturnValue(unsave.promise);
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    pressBack();
+    await act(async () => {});
+
+    await act(async () => unsave.reject(new Error("network error")));
+
+    expect(await screen.findByText("Erste Frage?")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove the question. Please try again.");
+    expect(screen.getAllByText("Erste Frage?")).toHaveLength(1);
+    expect(screen.getByText("2 saved · by you or after a wrong answer")).toBeInTheDocument();
   });
 });

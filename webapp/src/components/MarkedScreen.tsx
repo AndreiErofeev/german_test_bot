@@ -43,25 +43,27 @@ export function MarkedScreen({
   const detailOpen = useRef(false);
   detailOpen.current = openIndex !== null;
 
-  const loadList = useCallback(() => {
+  // `userCaused`: the load answers a user action; a make-up load must not clear the unsave error.
+  const loadList = useCallback((userCaused: boolean) => {
     const seq = ++listSeq.current;
     const epochAtStart = unsaveEpoch.current;
+    const unsaveOpenAtStart = unsavesOpen.current > 0;
     fetchQuestionList(initData, "all", "")
       .then((data) => {
         if (seq !== listSeq.current) return;
-        if (epochAtStart !== unsaveEpoch.current) {
+        if (epochAtStart !== unsaveEpoch.current || unsaveOpenAtStart) {
           if (unsavesOpen.current > 0) reloadWanted.current = true;
-          else if (!detailOpen.current) loadList();
+          else if (!detailOpen.current) loadList(false);
           return;
         }
-        setUnsaveFailed(false);
+        if (userCaused) setUnsaveFailed(false);
         setState({ status: "ready", rows: data.rows.filter((r) => r.marked) });
       })
       .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
   }, [initData]);
 
   useEffect(() => {
-    if (openIndex === null) loadList();
+    if (openIndex === null) loadList(true);
   }, [loadList, openIndex]);
 
   // The dashboard count may come from before an unsave: the list count wins.
@@ -92,7 +94,7 @@ export function MarkedScreen({
         unsavesOpen.current -= 1;
         if (unsavesOpen.current === 0 && reloadWanted.current) {
           reloadWanted.current = false;
-          if (!detailOpen.current) loadList();
+          if (!detailOpen.current) loadList(false);
         }
       };
       unmarkQuestion(initData, questionId).then(settle, () => {
