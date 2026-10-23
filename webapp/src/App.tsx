@@ -251,6 +251,7 @@ export default function App() {
           initData={initData}
           uiLang={data.ui_lang}
           onPractice={() => startPractice("saved")}
+          dashboardCount={data.marked_count}
           onCountChange={changeSavedCount}
         />
       )}

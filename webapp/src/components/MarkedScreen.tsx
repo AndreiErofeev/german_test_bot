@@ -19,11 +19,13 @@ export function MarkedScreen({
   initData,
   uiLang,
   onPractice,
+  dashboardCount,
   onCountChange,
 }: {
   initData: string;
   uiLang: string | null;
   onPractice: () => void;
+  dashboardCount: number;
   onCountChange: (count: number) => void;
 }) {
   const strings = stringsFor(uiLang);
@@ -33,24 +35,37 @@ export function MarkedScreen({
 
   // Counts list requests and unsaves. A list response that started before the
   // latest of either is stale: it may still show a row that was just unsaved.
+  // A dropped response is made up for by one more load once no unsave is open.
   const epoch = useRef(0);
+  const unsavesOpen = useRef(0);
+  const reloadWanted = useRef(false);
+  const detailOpen = useRef(false);
+  detailOpen.current = openIndex !== null;
 
-  useEffect(() => {
-    if (openIndex !== null) return;
+  const loadList = useCallback(() => {
     const started = ++epoch.current;
     fetchQuestionList(initData, "all", "")
       .then((data) => {
-        if (started !== epoch.current) return;
+        if (started !== epoch.current) {
+          if (unsavesOpen.current > 0) reloadWanted.current = true;
+          else if (!detailOpen.current) loadList();
+          return;
+        }
         setUnsaveFailed(false);
         setState({ status: "ready", rows: data.rows.filter((r) => r.marked) });
       })
       .catch(() => setState((prev) => (prev.status === "ready" ? prev : { status: "error" })));
-  }, [initData, openIndex]);
+  }, [initData]);
 
+  useEffect(() => {
+    if (openIndex === null) loadList();
+  }, [loadList, openIndex]);
+
+  // The dashboard count may come from before an unsave: the list count wins.
   const count = state.status === "ready" ? state.rows.length : null;
   useEffect(() => {
     if (count !== null) onCountChange(count);
-  }, [count, onCountChange]);
+  }, [count, dashboardCount, onCountChange]);
 
   const open = useCallback((index: number) => setOpenIndex(index), []);
   const close = useCallback(() => setOpenIndex(null), []);
@@ -69,7 +84,16 @@ export function MarkedScreen({
           ? { status: "ready", rows: prev.rows.filter((r) => r.question_id !== questionId) }
           : prev,
       );
-      unmarkQuestion(initData, questionId).catch(() => {
+      unsavesOpen.current += 1;
+      const settle = () => {
+        unsavesOpen.current -= 1;
+        if (unsavesOpen.current === 0 && reloadWanted.current) {
+          reloadWanted.current = false;
+          if (!detailOpen.current) loadList();
+        }
+      };
+      unmarkQuestion(initData, questionId).then(settle, () => {
+        settle();
         setUnsaveFailed(true);
         setState((prev) => {
           if (prev.status !== "ready" || !removed) return prev;
@@ -78,7 +102,7 @@ export function MarkedScreen({
         });
       });
     },
-    [initData],
+    [initData, loadList],
   );
 
   const rows = useMemo(

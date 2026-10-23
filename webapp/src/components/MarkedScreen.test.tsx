@@ -52,7 +52,7 @@ afterEach(() => {
 
 const renderScreen = (props: Partial<React.ComponentProps<typeof MarkedScreen>> = {}) =>
   render(
-    <MarkedScreen initData="init-data" uiLang="en" onPractice={vi.fn()} onCountChange={vi.fn()} {...props} />,
+    <MarkedScreen initData="init-data" uiLang="en" onPractice={vi.fn()} dashboardCount={0} onCountChange={vi.fn()} {...props} />,
   );
 
 describe("MarkedScreen", () => {
@@ -242,5 +242,26 @@ describe("MarkedScreen", () => {
     fireEvent.click(screen.getByTestId("unsave-2"));
 
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("loads the list again after a dropped stale response, once the unsave has settled", async () => {
+    const unsave = deferred<{ marked: boolean }>();
+    vi.mocked(unmarkQuestion).mockReturnValue(unsave.promise);
+    renderScreen();
+    fireEvent.click(await screen.findByTestId("question-row-3"));
+    await waitFor(() => expect(fetchBrowseQuestion).toHaveBeenCalled());
+    const stale = deferred<QuestionListResponse>();
+    vi.mocked(fetchQuestionList).mockReset().mockReturnValueOnce(stale.promise);
+    pressBack();
+    fireEvent.click(await screen.findByTestId("unsave-2"));
+    // The server state after the unmark in the detail and the unsave here: nothing saved.
+    const settled: QuestionListResponse = { ...LIST, rows: LIST.rows.map((r) => ({ ...r, marked: false })) };
+    vi.mocked(fetchQuestionList).mockResolvedValue(settled);
+
+    await act(async () => stale.resolve(LIST));
+    expect(screen.getByText("Erste Frage?")).toBeInTheDocument();
+    await act(async () => unsave.resolve({ marked: false }));
+
+    expect(await screen.findByTestId("saved-empty")).toBeInTheDocument();
   });
 });

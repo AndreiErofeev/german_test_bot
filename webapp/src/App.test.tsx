@@ -563,6 +563,23 @@ describe("App navigation", () => {
     await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("1"));
   });
 
+  it("keeps the Saved tab count of the list when an older dashboard answers after an unsave", async () => {
+    vi.mocked(fetchQuestionList).mockResolvedValue(savedList);
+    vi.mocked(unmarkQuestion).mockResolvedValue({ marked: false });
+    render(<App />);
+    await screen.findByRole("navigation");
+    const late = deferred();
+    vi.mocked(fetchDashboard).mockReturnValueOnce(late.promise);
+    fireEvent.click(tab(/Saved/));
+    await screen.findByTestId("saved");
+    fireEvent.click(await screen.findByTestId("unsave-1"));
+    await waitFor(() => expect(tab(/Saved/)).toHaveTextContent("1"));
+
+    await act(async () => late.resolve({ ...dashboard, marked_count: 2 }));
+
+    expect(tab(/Saved/)).toHaveTextContent("1");
+  });
+
   function deferred() {
     let resolve: (value: DashboardResponse) => void = () => {};
     let reject: (reason: unknown) => void = () => {};
