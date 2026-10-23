@@ -12,7 +12,7 @@ Sources: `webapp/src/components/`, `backend/bot/handlers/`, `backend/core/`.
 flowchart TD
     S["/start: UI language, translation language, Bundesland"] --> H["Home tab"]
     H --> P["Practice (1.2)"]
-    H --> D["Reviews due: list, then Review (1.2)<br/>questions with 3 answers today: last, label Tomorrow"]
+    H -->|"Due circle: always<br/>Reviews card: only when the due count is not 0"| D["Reviews due: list, then Review (1.2)<br/>questions with 3 answers today: last, label Tomorrow"]
     H --> E["Exam (1.4)"]
     H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
     Q["Questions tab<br/>all 310, search, Seen/Unseen filters, progress circles"] --> QD["Question detail (1.2)"]
@@ -62,7 +62,7 @@ flowchart TD
     FBK -->|"Next"| PICK
 ```
 
-- **Length.** A question gets at most 3 practice answers per Europe/Berlin day (constant in code, no setting). After the 3rd, no practice source serves it until the next Berlin day. Practice answers in Question detail count, but that screen is not blocked. Exam answers do not count. Mixed practice ends (done screen) only when the pool is empty or each pool question has 3 answers today. Due practice ends when each due question has 1 correct answer or 3 answers today. A wrong answer makes the question due now, so it goes to the end of the due queue and comes back in the same session. SRS data does not change. The Home due count, the reminder and `/stats` leave out due questions with 3 answers today. The due list keeps them at the end with the label "Tomorrow"; a tap still opens Question detail. The Review button counts only the other due questions. When every due question has 3 answers today, the due list shows "These questions come back tomorrow." and the Practice button (mixed practice) in place of the Review button.
+- **Length.** A question gets at most 3 practice answers per Europe/Berlin day (constant in code, no setting). After the 3rd, no practice source serves it until the next Berlin day. Practice answers in Question detail count, but that screen is not blocked. Exam answers do not count. Mixed practice ends (done screen) only when the pool is empty or each pool question has 3 answers today. Due practice ends when each due question has 1 correct answer or 3 answers today. A wrong answer makes the question due now, so it goes to the end of the due queue and comes back in the same session. SRS data does not change. The Home due count, the reminder and `/stats` leave out due questions with 3 answers today. The due list keeps them at the end with the label "Tomorrow"; a tap still opens Question detail. The Review button counts only the other due questions. When every due question has 3 answers today (Home due count 0, so only the Due circle or Back from Question detail leads there), the due list shows "These questions come back tomorrow." and the Practice button (mixed practice) in place of the Review button.
 - **Leave.** Back leaves at any time. No session state is kept; each answer is saved at once.
 - **Marks.** Auto-mark on wrong and auto-unmark on correct are both on by default (Settings). The Mark button changes the mark by hand. Marks do not change which question comes next.
 - **Exam** does not change marks, SRS, circles or coverage (1.4).
