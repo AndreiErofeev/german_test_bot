@@ -153,19 +153,6 @@ export interface QuestionListResponse {
   counts: Record<QuestionFilter, number>;
 }
 
-// Mirrors the JSON contract documented in backend/api/routes/marks.py
-// (issue #32).
-export interface MarkedQuestion {
-  question_id: number;
-  catalog_number: number;
-  scope: string;
-  text_de: string;
-}
-
-export interface MarksResponse {
-  marks: MarkedQuestion[];
-}
-
 export interface ExplanationPayload {
   why: string;
   hint: string;
