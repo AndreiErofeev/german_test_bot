@@ -21,8 +21,11 @@ export async function ensureDue(page: Page, count = 4): Promise<void> {
         correct_index: number;
       };
     for (let guard = 0; guard < 60; guard++) {
-      const due = (await (await fetch("/api/practice/due", { headers })).json()) as { questions: unknown[] };
-      if (due.questions.length >= count) return;
+      const due = (await (await fetch("/api/practice/due", { headers })).json()) as {
+        questions: { capped_today: boolean }[];
+      };
+      // Home counts only the due questions not capped today.
+      if (due.questions.filter((q) => !q.capped_today).length >= count) return;
       const next = (await (await fetch("/api/practice/next", { headers })).json()) as { question_id: number };
       const first = await answer(next.question_id, 0);
       if (first.is_correct) await answer(next.question_id, 1);

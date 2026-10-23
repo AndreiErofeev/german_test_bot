@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from backend.core.dashboard import build_dashboard
 from backend.core.i18n import t
-from backend.core.models import Attempt, Question, User
+from backend.core.models import Attempt, Question, SrsState, User
 from backend.core.reminders import (
     BERLIN_TZ,
     REMINDER_HOUR_CHOICES,
@@ -182,6 +182,43 @@ async def test_render_reminder_message_matches_dashboard_numbers(db_session):
     assert text == t("en", "reminder_daily").format(
         streak=dashboard.streak_days, due=dashboard.due_count
     )
+
+
+async def test_reminder_due_count_leaves_out_questions_with_3_practice_answers_today(db_session):
+    user = await _seed_user(db_session, ui_lang="en")
+    now = BERLIN_SUMMER_NOON
+    for number in (1, 2):
+        question = Question(
+            catalog_number=number,
+            scope="general",
+            text_de="Frage?",
+            options=["a", "b", "c", "d"],
+            correct_index=0,
+            catalog_version="test",
+        )
+        db_session.add(question)
+        await db_session.commit()
+        await db_session.refresh(question)
+        db_session.add(
+            SrsState(user_id=user.id, question_id=question.id, due_at=now - timedelta(hours=1))
+        )
+        answers = 3 if number == 1 else 1
+        for _ in range(answers):
+            db_session.add(
+                Attempt(
+                    user_id=user.id,
+                    question_id=question.id,
+                    mode="practice",
+                    chosen_option=1,
+                    is_correct=False,
+                    answered_at=now - timedelta(hours=2),
+                )
+            )
+        await db_session.commit()
+
+    text = await render_reminder_message(db_session, user, now)
+
+    assert text == t("en", "reminder_daily").format(streak=1, due=1)
 
 
 # --- one-tap reminder offer (issue #20, UX review F4) -------------------------

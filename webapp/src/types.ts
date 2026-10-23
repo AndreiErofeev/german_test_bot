@@ -71,7 +71,7 @@ export interface QuestionProgress {
 // than on it - QuestionPayload is also used by the exam routes, which never
 // mark and show no progress.
 export type PracticeNextResponse =
-  | { no_more: true }
+  | { no_more: true; capped_today?: boolean } // capped_today: due practice, the rest is capped for today
   | ({
       no_more: false;
       marked: boolean;
@@ -88,6 +88,7 @@ export interface DueQuestion extends QuestionProgress {
   catalog_number: number;
   text_de: string;
   marked: boolean;
+  capped_today: boolean; // 3 practice answers today: due practice serves it again tomorrow
 }
 
 export interface DueQuestionsResponse {

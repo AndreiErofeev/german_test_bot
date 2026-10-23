@@ -87,6 +87,21 @@ describe("PracticeScreen", () => {
     expect(screen.queryByText("All done!")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["de", "Das war's für heute", "Der Rest kommt morgen wieder."],
+    ["en", "That's all for today", "The rest comes back tomorrow."],
+    ["ru", "На сегодня всё", "Остальное вернётся завтра."],
+    ["tr", "Bugünlük bu kadar", "Kalanlar yarın geri gelecek."],
+  ])("ends due practice with the for-today texts in %s when the rest is capped", async (lang, title, body) => {
+    vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true, capped_today: true });
+
+    render(<PracticeScreen initData="x" uiLang={lang} source="due" />);
+
+    await waitFor(() => expect(screen.getByTestId("practice-done")).toBeInTheDocument());
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByText(body)).toBeInTheDocument();
+  });
+
   it("does not render the AdBanner on the done state when there is no ad", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
 

@@ -10,7 +10,7 @@ Response JSON:
   "ui_lang": "de" | "en" | "ru" | "tr" | null,   # authed user's UI language
   "readiness": 0.83,          # P(pass) estimate, 0..1 - backend.core.readiness
   "streak_days": 4,           # consecutive Europe/Berlin calendar days with >=1 attempt
-  "due_count": 12,            # pool questions currently due for SRS review
+  "due_count": 12,            # pool questions due for SRS review, less those capped today
   "pool_size": 310,           # user's pool: 300 general + their Bundesland's
                                # 10 (300 if Bundesland unset)
   "mastery": [

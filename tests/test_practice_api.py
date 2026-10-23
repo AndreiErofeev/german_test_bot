@@ -600,6 +600,25 @@ async def test_practice_answer_duplicate_submits_record_separate_attempts(
     assert len(attempts) == 2
 
 
+async def test_practice_answer_records_a_4th_answer_to_a_question_capped_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    # Question detail is not blocked: the limit applies only when practice serves a question.
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    await _seed_user(db_session, AUTH_TG_ID)
+    payload = {"question_id": question.id, "chosen_index": 0}
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    responses = [
+        await client.post("/api/practice/answer", json=payload, headers=headers) for _ in range(4)
+    ]
+
+    assert [r.status_code for r in responses] == [200] * 4
+    attempts = (await db_session.execute(select(Attempt))).scalars().all()
+    assert len(attempts) == 4
+
+
 # --- shared state acceptance criterion -----------------------------------------
 
 
@@ -789,6 +808,7 @@ async def test_due_list_rows_carry_label_fields_and_mark(
         "status": "in_progress",  # an SRS row at streak 0
         "streak": 0,
         "last_wrong": True,
+        "capped_today": False,
     }
     assert rows[1]["marked"] is False
 
@@ -822,6 +842,88 @@ async def test_practice_next_source_due_serves_only_due_questions_then_no_more(
     # An unseen question and a future one exist, but neither is due.
     done = await client.get("/api/practice/next?source=due", headers=headers)
     assert done.json() == {"no_more": True}
+
+
+async def test_due_practice_ends_with_no_more_when_every_due_question_has_3_answers_today(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    _, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    for _ in range(3):
+        for question in (due_oldest, due_newer):
+            wrong = await client.post(
+                "/api/practice/answer",
+                headers=headers,
+                json={"question_id": question.id, "chosen_index": 1},
+            )
+            assert wrong.json()["is_correct"] is False  # stays due
+    listed = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+    dashboard = (await client.get("/api/me/dashboard", headers=headers)).json()
+    done = await client.get("/api/practice/next?source=due", headers=headers)
+
+    assert done.json() == {"no_more": True, "capped_today": True}
+    # The due list keeps them; the Home due count leaves them out.
+    assert sorted(row["question_id"] for row in listed) == sorted([due_oldest.id, due_newer.id])
+    assert dashboard["due_count"] == 0
+
+
+async def test_due_list_marks_questions_capped_today_and_lists_them_last(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    user, due_oldest, due_newer, _, _ = await _seed_due_scenario(db_session)
+    for _ in range(3):
+        db_session.add(
+            Attempt(
+                user_id=user.id,
+                question_id=due_oldest.id,
+                mode="practice",
+                chosen_option=1,
+                is_correct=False,
+            )
+        )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    rows = (await client.get("/api/practice/due", headers=headers)).json()["questions"]
+
+    assert [(row["question_id"], row["capped_today"]) for row in rows] == [
+        (due_newer.id, False),
+        (due_oldest.id, True),
+    ]
+
+
+async def test_due_practice_reads_the_clock_once_per_request(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    # The route's clock says a question is due; every check in the request must agree.
+    from datetime import UTC, datetime, timedelta
+
+    import backend.api.routes.practice as practice_route
+
+    later = datetime.now(tz=UTC) + timedelta(hours=2)
+
+    class _LaterClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return later
+
+    monkeypatch.setattr(practice_route, "datetime", _LaterClock)
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    db_session.add(
+        SrsState(user_id=user.id, question_id=question.id, due_at=later - timedelta(hours=1))
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    body = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert body["no_more"] is False
+    assert body["question_id"] == question.id
 
 
 async def test_practice_next_rejects_an_unknown_source(

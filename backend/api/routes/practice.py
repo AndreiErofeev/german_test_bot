@@ -36,17 +36,21 @@ it on the current card without a refetch; the client gates display on
 Its options carry the same permutation as the
 German ones so the two lists stay index-aligned. The mixed source serves
 not-due questions when nothing is new or due, so it returns
-`{"no_more": true}` (not a 404) only for an empty pool.
+`{"no_more": true}` (not a 404) only for an empty pool or when every pool
+question has 3 practice answers today.
 
 `GET /api/practice/next?source=due` serves only due questions (most overdue
-first) and returns `{"no_more": true}` when none is due; `source` defaults to
+first) and returns `{"no_more": true}` when none is due, or
+`{"no_more": true, "capped_today": true}` when the questions still due all have
+3 practice answers today; `source` defaults to
 "mixed" (the SRS interleave above) and rejects other values with 422.
 
-`GET /api/practice/due` lists the due set (same rule as the dashboard's
-`due_count`), most overdue first:
+`GET /api/practice/due` lists the due set, most overdue first, then the
+questions capped today (3 practice answers today; the dashboard's `due_count`
+leaves them out):
 `{"questions": [{"question_id", "index", "scope", "catalog_number", "text_de", "status",
-"streak", "last_wrong", "marked"}]}`; `index`, `status`, `streak` and `last_wrong`
-are those of `GET /api/questions/list`.
+"streak", "last_wrong", "marked", "capped_today"}]}`; `index`, `status`, `streak` and
+`last_wrong` are those of `GET /api/questions/list`.
 
 Request/response JSON (`POST /api/practice/answer`):
 ```
@@ -86,7 +90,11 @@ from backend.core.models import (
     QuestionTranslation,
     User,
 )
-from backend.core.practice_selection import pick_next_due_question, pick_next_question
+from backend.core.practice_selection import (
+    capped_question_ids,
+    pick_next_due_question,
+    pick_next_question,
+)
 from backend.core.question_list import list_questions
 from backend.core.randomization import generate_perm, is_placeholder_options
 from backend.core.srs import load_progress, record_review
@@ -137,13 +145,19 @@ async def get_next_question(
 
     Args:
         source: "mixed" (default) interleaves new and due questions; "due" serves only
-            due questions and ends with `no_more` when none is left.
+            due questions and ends with `no_more` when none is left (`capped_today` when
+            the questions still due are all capped today).
     """
+    now = datetime.now(tz=UTC)
     if source == "due":
-        question = await pick_next_due_question(session, user.id, user.bundesland)
+        question = await pick_next_due_question(session, user.id, user.bundesland, now)
     else:
-        question = await pick_next_question(session, user.id, user.bundesland)
+        question = await pick_next_question(session, user.id, user.bundesland, now)
     if question is None:
+        if source == "due":
+            still_due = due_queue_stmt(user.id, pool_scopes(user.bundesland), now).limit(1)
+            if await session.scalar(still_due) is not None:
+                return {"no_more": True, "capped_today": True}
         return {"no_more": True}
 
     translation = None
@@ -172,9 +186,14 @@ async def get_due_questions(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    """List the user's due questions, most overdue first, as rows of the questions list."""
-    stmt = due_queue_stmt(user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC))
+    """List the user's due questions as rows of the questions list: most overdue first,
+    the questions capped today last.
+    """
+    now = datetime.now(tz=UTC)
+    stmt = due_queue_stmt(user.id, pool_scopes(user.bundesland), now)
     due_ids = [q.id for q in (await session.execute(stmt)).scalars().all()]
+    capped = await capped_question_ids(session, user.id, now)
+    due_ids.sort(key=lambda question_id: question_id in capped)  # stable: queue order kept
     rows = {row.question_id: row for row in (await list_questions(session, user)).rows}
     return {
         "questions": [
@@ -188,6 +207,7 @@ async def get_due_questions(
                 "streak": row.streak,
                 "last_wrong": row.last_wrong,
                 "marked": row.marked,
+                "capped_today": row.question_id in capped,
             }
             for row in (rows[question_id] for question_id in due_ids)
         ]
