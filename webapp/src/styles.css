@@ -1610,3 +1610,10 @@ button.home__circle {
   stroke-width: 1.8;
   stroke-linejoin: round;
 }
+
+.feedback-screen__hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--c-hint);
+}

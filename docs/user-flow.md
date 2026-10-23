@@ -14,7 +14,7 @@ flowchart TD
     H --> P["Practice (1.2)"]
     H -->|"Due circle: always<br/>Reviews card: only when the due count is not 0"| D["Reviews due: list, then Review (1.2)<br/>questions with 3 answers today: last, label Tomorrow"]
     H --> E["Exam (1.4)"]
-    H --> FB["Send feedback<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
+    H --> FB["Write to support<br/>link under Practice and Exam, also in Settings<br/>Back returns to the tab it was opened from"]
     Q["Questions tab<br/>all 310, search, Seen/Unseen filters, progress circles"] --> QD["Question detail (1.2)"]
     SV["Saved tab: saved questions, Practise all N (1.3)"]
     ST["Settings tab<br/>language, Land, translations, reminder<br/>colour, Save on wrong answer, Remove from Saved when learned"]
