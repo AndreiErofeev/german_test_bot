@@ -24,6 +24,7 @@ from backend.core.models import (
     User,
 )
 from backend.core.practice_selection import pick_next_question
+from backend.core.question_status import LEARNED_STREAK
 from tests.miniapp_init_data import FAKE_BOT_TOKEN, build_init_data
 
 
@@ -703,14 +704,33 @@ async def test_practice_answer_does_not_mark_wrong_answer_when_auto_mark_wrong_i
     assert await _marks_for(db_session, user.id) == []
 
 
-async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_is_on(
+async def _seed_marked_streak(db_session, user, question, reps: int) -> None:
+    """Mark the question and give it a streak last stepped two days ago, so a correct
+    answer now adds one step."""
+    from datetime import UTC, datetime, timedelta
+
+    two_days_ago = datetime.now(tz=UTC) - timedelta(days=2)
+    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
+    db_session.add(
+        SrsState(
+            user_id=user.id,
+            question_id=question.id,
+            reps=reps,
+            interval_days=1,
+            due_at=two_days_ago,
+            last_reviewed_at=two_days_ago,
+        )
+    )
+    await db_session.commit()
+
+
+async def test_practice_answer_unsaves_the_question_it_makes_learned_when_auto_unmark_learned_is_on(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
     question = await _seed_question(db_session)  # correct_index=0
-    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=True)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
     init_data = build_init_data(user_id=AUTH_TG_ID)
 
     response = await client.post(
@@ -721,18 +741,18 @@ async def test_practice_answer_unmarks_correct_answer_when_auto_unmark_correct_i
 
     assert response.status_code == 200
     body = response.json()
+    assert body["status"] == "learned"
     assert body["marked"] is False
     assert await _marks_for(db_session, user.id) == []
 
 
-async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_correct_is_off(
+async def test_practice_answer_keeps_the_question_it_makes_learned_when_auto_unmark_learned_is_off(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
     _override_session(app, db_sessionmaker)
     question = await _seed_question(db_session)
-    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_correct=False)
-    db_session.add(QuestionMark(user_id=user.id, question_id=question.id))
-    await db_session.commit()
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=False)
+    await _seed_marked_streak(db_session, user, question, reps=LEARNED_STREAK - 1)
     init_data = build_init_data(user_id=AUTH_TG_ID)
 
     response = await client.post(
@@ -742,9 +762,29 @@ async def test_practice_answer_does_not_unmark_correct_answer_when_auto_unmark_c
     )
 
     assert response.status_code == 200
+    assert response.json()["marked"] is True
     marks = await _marks_for(db_session, user.id)
-    assert len(marks) == 1
-    assert marks[0].question_id == question.id
+    assert [mark.question_id for mark in marks] == [question.id]
+
+
+async def test_practice_answer_keeps_a_correctly_answered_question_that_is_not_learned_yet(
+    app, client, db_session, db_sessionmaker, fake_bot_token
+):
+    _override_session(app, db_sessionmaker)
+    question = await _seed_question(db_session)
+    user = await _seed_user(db_session, AUTH_TG_ID, auto_unmark_learned=True)
+    await _seed_marked_streak(db_session, user, question, reps=0)
+    init_data = build_init_data(user_id=AUTH_TG_ID)
+
+    response = await client.post(
+        "/api/practice/answer",
+        json={"question_id": question.id, "chosen_index": 0},  # correct: streak 1
+        headers={"Authorization": f"tma {init_data}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["marked"] is True
+    assert len(await _marks_for(db_session, user.id)) == 1
 
 
 # --- due queue: GET /api/practice/due + GET /api/practice/next?source=due ---------
