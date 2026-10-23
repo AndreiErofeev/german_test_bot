@@ -96,7 +96,7 @@ describe("SettingsScreen", () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Something went wrong")).toBeInTheDocument());
   });
 
   it("PATCHes only the changed field on select change and shows the saved indicator", async () => {

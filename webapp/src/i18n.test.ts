@@ -32,4 +32,10 @@ describe("i18n completeness", () => {
     expect(strings.examPreviousButton).not.toBe(strings.backButton);
     expect(strings.examFramingRules).toContain(strings.examPreviousButton);
   });
+
+  it.each(UI_LANGS)("%s: the generic error is not the dashboard error", (lang) => {
+    const strings = STRINGS[lang];
+    expect(strings.genericErrorTitle).not.toBe(strings.errorTitle);
+    expect(strings.genericErrorBody).not.toBe(strings.errorBody);
+  });
 });

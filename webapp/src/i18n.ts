@@ -59,6 +59,8 @@ export interface Strings {
   loading: string;
   errorTitle: string;
   errorBody: string;
+  genericErrorTitle: string; // any failure outside the dashboard
+  genericErrorBody: string;
   openInTelegramTitle: string;
   openInTelegramBody: string;
   // Dashboard navigation (issue #11)
@@ -226,6 +228,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Lädt…",
     errorTitle: "Fehler beim Laden",
     errorBody: "Dein Dashboard konnte nicht geladen werden. Versuche es später erneut.",
+    genericErrorTitle: "Etwas ist schiefgelaufen",
+    genericErrorBody: "Bitte versuche es später erneut.",
     openInTelegramTitle: "In Telegram öffnen",
     openInTelegramBody:
       "Diese App funktioniert nur innerhalb von Telegram. Öffne sie über den Menü-Button im Bot.",
@@ -372,6 +376,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Loading…",
     errorTitle: "Couldn't load dashboard",
     errorBody: "Something went wrong loading your dashboard. Please try again later.",
+    genericErrorTitle: "Something went wrong",
+    genericErrorBody: "Please try again later.",
     openInTelegramTitle: "Open in Telegram",
     openInTelegramBody: "This app only works inside Telegram. Open it from the bot's menu button.",
     practiceButton: "Practice",
@@ -516,6 +522,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Загрузка…",
     errorTitle: "Не удалось загрузить",
     errorBody: "Не удалось загрузить ваш дашборд. Попробуйте позже.",
+    genericErrorTitle: "Что-то пошло не так",
+    genericErrorBody: "Попробуйте позже.",
     openInTelegramTitle: "Откройте в Telegram",
     openInTelegramBody:
       "Это приложение работает только внутри Telegram. Откройте его через кнопку меню в боте.",
@@ -661,6 +669,8 @@ export const STRINGS: Record<Lang, Strings> = {
     loading: "Yükleniyor…",
     errorTitle: "Yüklenemedi",
     errorBody: "Panonuz yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+    genericErrorTitle: "Bir şeyler ters gitti",
+    genericErrorBody: "Lütfen daha sonra tekrar deneyin.",
     openInTelegramTitle: "Telegram'da açın",
     openInTelegramBody: "Bu uygulama yalnızca Telegram içinde çalışır. Botun menü düğmesinden açın.",
     practiceButton: "Alıştırma",

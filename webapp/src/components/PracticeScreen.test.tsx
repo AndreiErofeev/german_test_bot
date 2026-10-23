@@ -87,6 +87,15 @@ describe("PracticeScreen", () => {
     expect(screen.queryByText("All done!")).not.toBeInTheDocument();
   });
 
+  it("shows the generic error when the question fails to load", async () => {
+    vi.mocked(fetchPracticeNext).mockRejectedValue(new Error("network error"));
+
+    render(<PracticeScreen initData="x" uiLang="en" />);
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Please try again later.")).toBeInTheDocument();
+  });
+
   it("asks for the saved round with source saved and ends with the saved done texts", async () => {
     vi.mocked(fetchPracticeNext).mockResolvedValue({ no_more: true });
 

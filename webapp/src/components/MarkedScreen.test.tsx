@@ -144,4 +144,12 @@ describe("MarkedScreen", () => {
     expect(screen.queryByRole("button", { name: /Practise all/ })).not.toBeInTheDocument();
     expect(onCountChange).toHaveBeenLastCalledWith(0);
   });
+
+  it("shows the generic error when the list fails to load", async () => {
+    vi.mocked(fetchQuestionList).mockRejectedValue(new Error("network error"));
+    renderScreen();
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Please try again later.")).toBeInTheDocument();
+  });
 });
