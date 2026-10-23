@@ -148,15 +148,14 @@ async def get_next_question(
             due questions and ends with `no_more` when none is left (`capped_today` when
             the questions still due are all capped today).
     """
+    now = datetime.now(tz=UTC)
     if source == "due":
-        question = await pick_next_due_question(session, user.id, user.bundesland)
+        question = await pick_next_due_question(session, user.id, user.bundesland, now)
     else:
-        question = await pick_next_question(session, user.id, user.bundesland)
+        question = await pick_next_question(session, user.id, user.bundesland, now)
     if question is None:
         if source == "due":
-            still_due = due_queue_stmt(
-                user.id, pool_scopes(user.bundesland), datetime.now(tz=UTC)
-            ).limit(1)
+            still_due = due_queue_stmt(user.id, pool_scopes(user.bundesland), now).limit(1)
             if await session.scalar(still_due) is not None:
                 return {"no_more": True, "capped_today": True}
         return {"no_more": True}

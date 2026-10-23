@@ -895,6 +895,37 @@ async def test_due_list_marks_questions_capped_today_and_lists_them_last(
     ]
 
 
+async def test_due_practice_reads_the_clock_once_per_request(
+    app, client, db_session, db_sessionmaker, fake_bot_token, monkeypatch
+):
+    # The route's clock says a question is due; every check in the request must agree.
+    from datetime import UTC, datetime, timedelta
+
+    import backend.api.routes.practice as practice_route
+
+    later = datetime.now(tz=UTC) + timedelta(hours=2)
+
+    class _LaterClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return later
+
+    monkeypatch.setattr(practice_route, "datetime", _LaterClock)
+    _override_session(app, db_sessionmaker)
+    user = await _seed_user(db_session, AUTH_TG_ID)
+    question = await _seed_question(db_session)
+    db_session.add(
+        SrsState(user_id=user.id, question_id=question.id, due_at=later - timedelta(hours=1))
+    )
+    await db_session.commit()
+    headers = {"Authorization": f"tma {build_init_data(user_id=AUTH_TG_ID)}"}
+
+    body = (await client.get("/api/practice/next?source=due", headers=headers)).json()
+
+    assert body["no_more"] is False
+    assert body["question_id"] == question.id
+
+
 async def test_practice_next_rejects_an_unknown_source(
     app, client, db_session, db_sessionmaker, fake_bot_token
 ):
