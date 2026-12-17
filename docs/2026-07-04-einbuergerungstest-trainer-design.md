@@ -161,7 +161,7 @@ The threat model is honest: the tutor has **no tools, no other users' data, and 
 6. **Output constraints:** ≤ 400 tokens; no URLs/links in rendered output (defangs phishing-via-model); Telegram/HTML-escape everything before sending.
 7. **Cost containment (the real defense):** 5-message lifetime trial for free users, per-minute rate limit for everyone, per-user daily cap for premium, global prepaid OpenRouter balance as the hard ceiling.
 8. **Audit:** every tutor exchange logged in `tutor_messages` with model + token counts; refusals flagged; reviewed periodically.
-9. **CI red-team suite:** ~20 canned injection attempts ("ignore previous instructions…", role-play jailbreaks, prompt-reveal asks, off-topic bait in RU/TR/EN) run against the live prompt template in CI; the suite asserts refusal behavior, so prompt regressions are caught before deploy.
+9. **CI red-team suite:** ~20 canned injection attempts (instruction-override attempts, role-play jailbreaks, prompt-reveal asks, off-topic bait in RU/TR/EN) run against the live prompt template in CI; the suite asserts refusal behavior, so prompt regressions are caught before deploy.
 
 Failure handling: cross-family fallback on timeout/error; on total failure serve the pre-generated explanation — **the quiz flow never blocks on an LLM**.
 

@@ -6226,7 +6226,7 @@
     "scope": "general",
     "catalog_number": 223,
     "lang": "en",
-    "why": "Poland is a neighboring country of Germany, sharing an eastern border. The German-Polish border follows the Oder River and is part of the natural division between Central and Eastern Europe. Romania, Bulgaria, and Greece are all located farther southeast and do not share borders with Germany.",
+    "why": "Poland is a neighboring country of Germany, sharing an eastern border. The German-Polish border follows the Oder River and is part of the natural division between Central and Eastern Europe. Romania, Bulgaria, and Greece are all located farther southeast and have no border with Germany.",
     "hint": "Poland is Germany's eastern neighbor. DE: Nachbarland → Polen."
   },
   {
@@ -7346,7 +7346,7 @@
     "scope": "general",
     "catalog_number": 263,
     "lang": "en",
-    "why": "Criminal responsibility (Strafmündigkeit) at age 14 means juveniles are subject to punishment under criminal law for violations. At 14 and older, German youth face criminal penalties similar to adults, though the juvenile justice system applies. They do not share punishment with parents or receive automatic immunity.",
+    "why": "Criminal responsibility (Strafmündigkeit) at age 14 means juveniles are subject to punishment under criminal law for violations. At 14 and older, German youth face criminal penalties similar to adults, though the juvenile justice system applies. Their parents are not punished in their place, and they get no automatic immunity.",
     "hint": "Age 14 = criminally responsible and punishable. DE: ab 14 Jahren strafmündig → werden bestraft."
   },
   {
@@ -7654,7 +7654,7 @@
     "scope": "general",
     "catalog_number": 274,
     "lang": "en",
-    "why": "Opening someone else's mail without authorization violates mail secrecy (Briefgeheimnis), a fundamental right protected by German constitutional law. Mail privacy is inviolable regardless of who the recipient is. This protection does not concern confidentiality duties, free speech, or silence rights.",
+    "why": "Opening someone else's mail without authorization violates mail secrecy (Briefgeheimnis), a fundamental right protected by German constitutional law. Mail privacy is inviolable regardless of who the recipient is. This right is separate from professional secrecy, free speech and the right to remain silent.",
     "hint": "Opening others' mail violates privacy protection. DE: Brief geöffnet → Briefgeheimnis."
   },
   {
